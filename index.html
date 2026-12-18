@@ -943,7 +943,7 @@ body.match-mode .brand .name{display:none}
    Jeden plik, 100% offline. Dane w localStorage pod stałym kluczem,
    niezależnym od wersji aplikacji (aktualizacja pliku = dane zostają).
    ================================================================ */
-var APP_VERSION = "2.3.0";
+var APP_VERSION = "2.4.0";
 var SCHEMA_VERSION = 3;
 var STORAGE_KEY = "gospodarze-darta.data";
 /* ================================================================
@@ -2165,7 +2165,7 @@ function randomCheckout(rng){
 
 
 /* ---------------- wprowadzanie głosem: parser polskich liczb ---------------- */
-var PL_ONES={zero:0,jeden:1,jedna:1,jedno:1,dwa:2,dwie:2,trzy:3,cztery:4,piec:5,
+var PL_ONES={zero:0,jeden:1,jedna:1,jedno:1,dwa:2,dwie:2,trzy:3,cztery:4,piec:5,pie:5,szes:6,
   szesc:6,siedem:7,osiem:8,dziewiec:9,dziesiec:10,jedenascie:11,dwanascie:12,
   trzynascie:13,czternascie:14,pietnascie:15,szesnascie:16,siedemnascie:17,
   osiemnascie:18,dziewietnascie:19,jedynka:1,dwojka:2,trojka:3,czworka:4,piatka:5,szostka:6,siodemka:7,osemka:8,dziewiatka:9,dziesiatka:10,jedenastka:11,dwunastka:12,trzynastka:13,czternastka:14,pietnastka:15,szesnastka:16,siedemnastka:17,osiemnastka:18,dziewietnastka:19,dwudziestka:20};
@@ -2179,7 +2179,7 @@ function normalizePl(text){
 }
 /* Zamienia tekst (cyfry i/lub polskie liczebniki) na listę pozycji:
    {value, dart|null, explicitDart} — dart ustawiony dla double/triple/bull/pudło. */
-function parseVoiceItems(text){
+function parseVoiceItems(text,splitTens){
   var norm=normalizePl(text);
   if(!norm) return [];
   var tokens=norm.split(" "), items=[], i=0;
@@ -2189,6 +2189,7 @@ function parseVoiceItems(text){
     if(t===undefined) return null;
     if(/^\d+$/.test(t)) return {value:parseInt(t,10),next:j+1};
     if(t==="sto"){
+      if(splitTens) return {value:100,next:j+1};
       var v=100, k=j+1;
       if(PL_TENS[tokens[k]]!==undefined){ v+=PL_TENS[tokens[k]]; k++; }
       if(PL_ONES[tokens[k]]!==undefined&&PL_ONES[tokens[k]]>0&&PL_ONES[tokens[k]]<10){ v+=PL_ONES[tokens[k]]; k++; }
@@ -2197,7 +2198,7 @@ function parseVoiceItems(text){
     }
     if(PL_TENS[t]!==undefined){
       var v2=PL_TENS[t], k2=j+1;
-      if(PL_ONES[tokens[k2]]!==undefined&&PL_ONES[tokens[k2]]>0&&PL_ONES[tokens[k2]]<10){
+      if(!splitTens&&PL_ONES[tokens[k2]]!==undefined&&PL_ONES[tokens[k2]]>0&&PL_ONES[tokens[k2]]<10){
         v2+=PL_ONES[tokens[k2]]; k2++;
       }
       return {value:v2,next:k2};
@@ -2205,8 +2206,15 @@ function parseVoiceItems(text){
     if(PL_ONES[t]!==undefined) return {value:PL_ONES[t],next:j+1};
     return null;
   }
+  function isNumToken(x){
+    return x!==undefined&&(/^\d+$/.test(x)||PL_ONES[x]!==undefined||PL_TENS[x]!==undefined||
+      x==="sto"||x==="bull"||x==="bul"||x==="pudlo");
+  }
   while(i<tokens.length){
     var t=tokens[i];
+    if(t==="czy"&&isNumToken(tokens[i-1])&&isNumToken(tokens[i+1])){
+      items.push({value:3,dart:null,explicitDart:false}); i++; continue;
+    }
     if(t==="bull"||t==="bul"||t==="srodek"||t==="centrum"){
       items.push({value:50,dart:makeDart(50,1),explicitDart:true}); i++; continue;
     }
@@ -2244,22 +2252,73 @@ function dartFromValue(v){
   return null;
 }
 /* Interpretacja wypowiedzi:
-   - jedna liczba 0-180 (bez modyfikatora) = suma wizyty,
-   - trzy liczby / lotki z modyfikatorami = pojedyncze lotki,
+   - jedna liczba 0-180 (bez modyfikatora) = suma wizyty („czterdzieści pięć" = 45),
+   - lotki oddzielone przecinkami = osobne lotki („dwadzieścia, pięć, jeden" = 20+5+1),
+   - trzy liczby bez przecinków też = lotki („dwadzieścia pięć jeden" = 20+5+1),
    - jedna lotka z modyfikatorem (np. „triple dwadzieścia", „bull") = jedna lotka. */
+function voiceDartsFromItems(items){
+  var darts=[];
+  for(var i=0;i<items.length;i++){
+    var d=items[i].dart||dartFromValue(items[i].value);
+    if(!d) return null;
+    darts.push(d);
+  }
+  return darts;
+}
 function parseVoiceInput(text){
-  var items=parseVoiceItems(text);
+  var raw=String(text||"");
+  /* Lotki oddzielone przecinkami/przerwami („dwadzieścia, pięć, jeden”)
+     to osobne lotki — nie łączymy „dwadzieścia pięć” w jedną liczbę 25. */
+  var segments=raw.split(/[,;\u2022\u00b7]+|\s+i\s+/i)
+    .map(function(x){ return x.trim(); }).filter(function(x){ return x.length>0; });
+  if(segments.length>=2){
+    if(segments.length>3)
+      return {ok:false,error:"Za dużo liczb — powiedz sumę wizyty albo trzy lotki."};
+    var segItems=[], segOk=true;
+    for(var si=0;si<segments.length;si++){
+      var sItems=normalizePl(segments[si])==="czy"
+        ? [{value:3,dart:null,explicitDart:false}]
+        : parseVoiceItems(segments[si]);
+      if(sItems.length!==1){ segOk=false; break; }
+      segItems.push(sItems[0]);
+    }
+    if(segOk){
+      var segDarts=voiceDartsFromItems(segItems);
+      if(!segDarts){
+        var bad=segItems.filter(function(it){ return !it.dart&&!dartFromValue(it.value); })[0];
+        return {ok:false,error:"Wartość "+(bad?bad.value:"?")+" nie jest możliwą lotką."};
+      }
+      var segTotal=segDarts.reduce(function(a,d){ return a+d.value; },0);
+      if(segTotal>180) return {ok:false,error:"Suma lotek przekracza 180."};
+      return {ok:true,type:"darts",darts:segDarts,total:segTotal};
+    }
+    /* segment z kilkoma pozycjami — spróbuj interpretacji całości poniżej */
+  }
+  var items=parseVoiceItems(raw);
   if(!items.length) return {ok:false,error:"Nie rozpoznano żadnej liczby."};
+  /* Bez przecinków: „dwadzieścia pięć jeden” to trzy lotki 20+5+1,
+     a nie 25+1. Jeśli rozbicie dziesiątek daje dokładnie 3 poprawne
+     lotki, a zwykłe złożenie daje mniej pozycji, wybierz lotki.
+     Samo „czterdzieści pięć” nadal jest sumą wizyty 45. */
+  if(items.length<3){
+    var splitItems=parseVoiceItems(raw,true);
+    if(splitItems.length===3){
+      var splitDarts=voiceDartsFromItems(splitItems);
+      if(splitDarts){
+        var splitTotal=splitDarts.reduce(function(a,d){ return a+d.value; },0);
+        if(splitTotal<=180) return {ok:true,type:"darts",darts:splitDarts,total:splitTotal};
+      }
+    }
+  }
   if(items.length===1&&!items[0].explicitDart){
     if(items[0].value>180) return {ok:false,error:"Suma wizyty nie może przekraczać 180."};
     return {ok:true,type:"visit",total:items[0].value};
   }
   if(items.length>3) return {ok:false,error:"Za dużo liczb — powiedz sumę wizyty albo trzy lotki."};
-  var darts=[];
-  for(var i=0;i<items.length;i++){
-    var d=items[i].dart||dartFromValue(items[i].value);
-    if(!d) return {ok:false,error:"Wartość "+items[i].value+" nie jest możliwą lotką."};
-    darts.push(d);
+  var darts=voiceDartsFromItems(items);
+  if(!darts){
+    var badItem=items.filter(function(it){ return !it.dart&&!dartFromValue(it.value); })[0];
+    return {ok:false,error:"Wartość "+(badItem?badItem.value:"?")+" nie jest możliwą lotką."};
   }
   var total=darts.reduce(function(a,d){ return a+d.value; },0);
   if(total>180) return {ok:false,error:"Suma lotek przekracza 180."};
@@ -4262,6 +4321,10 @@ function renderSettings(){
     '<div class="set-row"><div class="grow"><div class="t">🔊 Czytanie wyników głosem</div>'+
     '<div class="d">Po zakończonej wizycie czyta, ile gracz trafił, a przy zmianie zawodnika — kto rzuca i ile ma do końca. Podpowiedź co trafić tylko, gdy można już kończyć lega. Działa na telefonie prowadzącym mecz.</div></div>'+
     '<label class="switch"><input type="checkbox" id="ttsToggle" '+(ttsEnabled()?"checked":"")+'><span class="track"></span></label></div>'+
+    '<h4 style="font-weight:920;margin-top:16px">Nowości w v2.4.0</h4>'+
+    '<ol class="steps">'+
+    "<li><b>Mówienie lotek 🎤</b> — „dwadzieścia, pięć, jeden” liczy się teraz jako trzy lotki 20+5+1, a nie 25+1. Działa też bez przecinków („dwadzieścia pięć jeden”) i przy zniekształceniach typu „pie” zamiast „pięć”. Suma wizyty powiedziana jako jedna liczba („czterdzieści pięć” = 45) działa jak dotychczas.</li>"+
+    "</ol>"+
     '<h4 style="font-weight:920;margin-top:16px">Nowości w v2.3.0</h4>'+
     '<ol class="steps">'+
     "<li><b>Czytanie głosem po polsku 🔊</b> — wynik wizyty czyta dopiero po 3. lotce (ile gracz trafił), przy zmianie zawodnika mówi, kto rzuca i ile ma do końca, a podpowiedź co trafić tylko, gdy można już kończyć lega. Liczby odmienia po polsku: osiemnaście, dwadzieścia, sto czterdzieści.</li>"+
@@ -4973,7 +5036,7 @@ function voicePanelHtml(context){
     '" style="width:100%;min-height:56px;font-size:1.05rem" '+(voiceState.listening?"disabled":"")+">"+
     (voiceState.listening?"🎤 Słucham… mów teraz":"🎤 Powiedz wynik")+"</button>"+
     '<div class="voice-hint" style="color:var(--muted);font-size:.85rem;margin-top:6px;text-align:center">'+
-    "Powiedz sumę wizyty (np. „sto czterdzieści”) albo trzy lotki (np. „triple dwadzieścia, dwadzieścia, pięć”).</div>";
+    "Powiedz sumę wizyty (np. „sto czterdzieści”) albo trzy lotki oddzielone przecinkami (np. „dwadzieścia, pięć, jeden”).</div>";
   if(voiceState.pending&&voiceState.context===context){
     var p=voiceState.pending;
     html+='<div class="card" style="margin-top:12px;border-color:var(--gold)">'+
@@ -5006,6 +5069,13 @@ function voiceListen(context){
   refreshVoiceContext(context);
   rec.onresult=function(ev){
     var alts=[];
+    if(ev.results.length>1){
+      /* osobne fragmenty wypowiedzi = osobne lotki */
+      var parts=[];
+      for(var r=0;r<ev.results.length;r++)
+        if(ev.results[r][0]&&ev.results[r][0].transcript) parts.push(ev.results[r][0].transcript.trim());
+      if(parts.length) alts.push(parts.join(", "));
+    }
     for(var i=0;i<ev.results[0].length;i++) alts.push(ev.results[0][i].transcript);
     voiceState.heard=alts[0]||"";
     var parsed=null;
