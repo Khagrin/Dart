@@ -850,6 +850,41 @@ body.match-mode #toast{bottom:calc(8px + env(safe-area-inset-bottom,0px));paddin
 .match-screen .pcard .pips{display:flex;align-items:center;gap:4px}
 @media(max-width:430px){.match-screen .who-now{font-size:.92rem}}
 
+/* ---------- v3.0: poprzednia wizyta, gratulacje, tarcza trafień ---------- */
+.match-screen .pcard .pavg{overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
+.match-screen .scoreboard.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.match-screen .scoreboard.n3,.match-screen .scoreboard.n4{grid-template-columns:repeat(3,minmax(0,1fr))}
+.match-screen .pcard{min-width:0;grid-template-areas:"who remain" "pips pips"}
+.match-screen .pcard .pprev{margin-left:auto;color:var(--muted);font-size:.72rem;font-weight:800;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.badge-celebration{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;
+  padding:18px;background:rgba(3,7,17,.72);backdrop-filter:blur(3px)}
+.badge-celebration.show{display:flex}
+.badge-celebration .confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.badge-celebration .confetti i{position:absolute;top:-14px;width:9px;height:15px;border-radius:2px;opacity:.95;
+  animation:confettiFall linear forwards}
+@keyframes confettiFall{to{transform:translateY(110vh) rotate(720deg)}}
+.badge-celebration .cele-card{position:relative;width:min(430px,100%);text-align:center;padding:30px 24px 24px;
+  border:2px solid rgba(245,184,46,.75);border-radius:26px;
+  background:linear-gradient(165deg,#26365f,var(--panel) 58%,#2a1c07);box-shadow:var(--shadow);
+  animation:celePop .45s cubic-bezier(.2,1.6,.35,1) both}
+@keyframes celePop{from{transform:scale(.72) translateY(26px);opacity:0}to{transform:scale(1);opacity:1}}
+.badge-celebration .cele-kicker{color:var(--gold2);font-weight:950;letter-spacing:.09em;text-transform:uppercase;font-size:.82rem}
+.badge-celebration .cele-icon{font-size:5.2rem;line-height:1.15;animation:celeBounce .8s ease-in-out infinite alternate;
+  filter:drop-shadow(0 12px 22px rgba(245,184,46,.45))}
+@keyframes celeBounce{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-10px) rotate(3deg)}}
+.badge-celebration h2{font-size:1.75rem;font-weight:980;line-height:1.15}
+.badge-celebration .cele-player{font-size:1.12rem;font-weight:900;color:var(--gold2);margin-top:6px}
+.badge-celebration .cele-desc{color:var(--muted);margin:8px 0 18px}
+.badge-celebration .btn{min-height:54px;width:100%;font-size:1.05rem}
+.heatmap-wrap{max-width:430px;margin:8px auto 0}
+.heatmap-wrap svg{width:100%;height:auto;display:block}
+.heat-legend{display:flex;align-items:center;gap:10px;max-width:430px;margin:10px auto 0;color:var(--muted);font-size:.84rem;font-weight:800}
+.heat-legend .bar{flex:1;height:12px;border-radius:999px;border:1px solid var(--line);
+  background:linear-gradient(90deg,#1d3557,#2a9d8f,#f5b82e,#e8404f)}
+.heat-top{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.heat-top span{background:rgba(10,18,36,.65);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-weight:850}
+
 </style>
 </head>
 <body>
@@ -1093,6 +1128,7 @@ body.match-mode #toast{bottom:calc(8px + env(safe-area-inset-bottom,0px));paddin
 <nav class="bottom" aria-label="Nawigacja"><div class="row" id="navBottom"></div></nav>
 <div class="big180" id="big180"><div class="n">180!</div></div>
 <div class="modal-bg" id="modalBg"><div class="modal card" id="modalBox" role="dialog" aria-modal="true"></div></div>
+<div class="badge-celebration" id="badgeCelebration" role="dialog" aria-modal="true" aria-label="Nowa odznaka"></div>
 <div id="toast" role="status"></div>
 <input type="file" id="importFile" accept="application/json,.json" style="display:none">
 
@@ -1103,7 +1139,7 @@ body.match-mode #toast{bottom:calc(8px + env(safe-area-inset-bottom,0px));paddin
    Jeden plik, 100% offline. Dane w localStorage pod stałym kluczem,
    niezależnym od wersji aplikacji (aktualizacja pliku = dane zostają).
    ================================================================ */
-var APP_VERSION = "2.9.0";
+var APP_VERSION = "3.0.0";
 var SCHEMA_VERSION = 3;
 var STORAGE_KEY = "gospodarze-darta.data";
 /* ================================================================
@@ -1363,27 +1399,57 @@ function startNextLeg(m){
   var setNumber = prev.wonSet ? prev.setNumber + 1 : prev.setNumber;
   return startLeg(m, setNumber);
 }
-/* Cofnięcie: najpierw lotka z bieżącej wizyty, potem cała ostatnia wizyta. */
+/* Cofnięcie PO JEDNEJ LOTCE (v3.0): bieżąca wizyta, potem ostatnia lotka
+   poprzedniej wizyty (też poprzedniego gracza i poprzedniego lega —
+   finish cofa się do gry). Wizyta wpisana szybką sumą/głosem jako suma
+   nie ma znanych lotek, więc cofa się w całości jako jeden krok. */
 function undoLast(m){
-  var leg = currentLeg(m);
+  var leg=currentLeg(m);
   if(m.currentDarts.length){
-    var d = m.currentDarts.pop();
+    var d=m.currentDarts.pop();
     if(d.inBefore !== undefined) leg.inPlayers[m.currentPlayerIdx] = d.inBefore;
+    m.phase="playing";
     return "dart";
   }
-  if(!leg.visits.length && m.legs.length > 1){
+  while(!leg.visits.length && m.legs.length > 1){
     m.legs.pop();
     leg = currentLeg(m);
   }
   if(!leg.visits.length) return null;
   var v = leg.visits.pop();
-  if(v.inBefore !== undefined) leg.inPlayers[v.playerIdx] = v.inBefore;
   if(leg.winnerIdx !== null && v.win){
-    leg.winnerIdx = null; leg.wonSet = false; leg.wonMatch = false; m.winnerIdx = null;
+    leg.winnerIdx = null; leg.wonSet = false; leg.wonMatch = false;
   }
+  m.winnerIdx = null;
   m.currentPlayerIdx = v.playerIdx;
   m.phase = "playing";
+  if(v.darts && v.darts.length){
+    var removed=v.darts[v.darts.length-1];
+    m.currentDarts=v.darts.slice(0,-1);
+    leg.inPlayers[v.playerIdx]=(removed.inBefore!==undefined)?removed.inBefore:
+      ((v.inBefore!==undefined)?v.inBefore:leg.inPlayers[v.playerIdx]);
+    return "dart";
+  }
+  m.currentDarts=[];
+  if(v.inBefore !== undefined) leg.inPlayers[v.playerIdx] = v.inBefore;
   return "visit";
+}
+/* Ostatnia zakończona wizyta gracza w meczu (do pokazania przy średniej). */
+function previousVisitFor(m,playerIdx){
+  if(!m||!m.legs) return null;
+  for(var li=m.legs.length-1;li>=0;li--){
+    var visits=m.legs[li].visits||[];
+    for(var vi=visits.length-1;vi>=0;vi--)
+      if(visits[vi].playerIdx===playerIdx) return visits[vi];
+  }
+  return null;
+}
+function previousVisitText(v){
+  if(!v) return "poprzednio: —";
+  if(v.quick||!v.darts||!v.darts.length)
+    return "poprzednio: suma "+(v.enteredTotal!==undefined?v.enteredTotal:v.total);
+  return "poprzednio: "+v.darts.map(function(d){ return String(d.label).replace(/^S(\d+)$/,"$1"); }).join(" · ")+
+    (v.bust?" (bust)":"");
 }
 /* ---------------- statystyki ---------------- */
 function emptyAgg(){
@@ -1580,7 +1646,7 @@ function seedData(){
     ],
     matches: [], activeMatch: null, updatedAt: 0,
     tournaments: [], leagues: [], events: [], trainingStats: {}, live: null,
-    cancelledGames: []
+    cancelledGames: [], badgeBaseline: {}
   };
 }
 function migrateData(raw){
@@ -1617,6 +1683,9 @@ function migrateData(raw){
   if(data.activeMatch === undefined) data.activeMatch = null;
   if(data.live === undefined) data.live = null;
   if(!Array.isArray(data.cancelledGames)) data.cancelledGames = [];
+  if(data.badgeBaseline===undefined||!data.badgeBaseline||
+     typeof data.badgeBaseline!=="object"||Array.isArray(data.badgeBaseline))
+    data.badgeBaseline = null;
   if(data.trainingSession === undefined) data.trainingSession = null;
   if(typeof data.updatedAt !== "number") data.updatedAt = 0;
   data.schemaVersion = SCHEMA_VERSION;
@@ -1675,6 +1744,7 @@ function teamPayload(data){
     events: data.events || [],
     trainingStats: data.trainingStats || {},
     cancelledGames: data.cancelledGames || [],
+    badgeBaseline: data.badgeBaseline || null,
     live: data.live || null,
     updatedAt: typeof data.updatedAt === "number" ? data.updatedAt : 0
   };
@@ -2238,6 +2308,146 @@ function playerBadges(playerId,matches,tournaments,leagues,trainingStats){
     return {id:b.id,icon:b.icon,name:b.name,desc:b.desc,earned:!!earned[b.id]};
   });
 }
+/* v3.0: wykrywanie NOWYCH odznak do gratulacji. Baseline (zdobyte odznaki
+   graczy) trzymamy w synchronizowanych danych: urządzenie, na którym
+   odznaka wpadła, pokazuje gratulacje i aktualizuje baseline, więc inne
+   telefony nie pokazują jej drugi raz. Brak baseline (stare dane) =
+   inicjalizacja z bieżącego stanu BEZ gratulacji wstecznych. */
+function earnedBadgeIds(data,playerId){
+  return playerBadges(playerId,data.matches,data.tournaments,data.leagues,data.trainingStats)
+    .filter(function(b){ return b.earned; }).map(function(b){ return b.id; });
+}
+function ensureBadgeBaseline(data,initializeMissing){
+  if(!data) return false;
+  var initialized=false;
+  if(!data.badgeBaseline||typeof data.badgeBaseline!=="object"||Array.isArray(data.badgeBaseline)){
+    data.badgeBaseline={}; initialized=true;
+  }
+  if(initialized||initializeMissing){
+    (data.players||[]).forEach(function(p){
+      if(!Array.isArray(data.badgeBaseline[p.id]))
+        data.badgeBaseline[p.id]=earnedBadgeIds(data,p.id);
+    });
+  }
+  return initialized;
+}
+/* Zwraca listę nowo zdobytych odznak [{playerId,playerName,badge}]
+   i aktualizuje baseline do bieżącego stanu (cofnięcie finishu zdejmuje
+   odznakę z baseline, więc ponowne zdobycie znów świętuje). */
+function collectNewBadges(data){
+  if(!data) return [];
+  if(ensureBadgeBaseline(data,false)) return [];
+  var fresh=[];
+  (data.players||[]).forEach(function(p){
+    var before=data.badgeBaseline[p.id]||[];
+    var now=playerBadges(p.id,data.matches,data.tournaments,data.leagues,data.trainingStats);
+    now.forEach(function(b){
+      if(b.earned&&before.indexOf(b.id)<0)
+        fresh.push({playerId:p.id,playerName:p.name,badge:b});
+    });
+    data.badgeBaseline[p.id]=now.filter(function(b){ return b.earned; })
+      .map(function(b){ return b.id; });
+  });
+  return fresh;
+}
+/* v3.0: statystyki trafień na tarczy (heatmapa sektorów).
+   Liczymy lotki znane pojedynczo z zakończonych meczów 301/501/701
+   (bez AI i Cricketa); wizyty wpisane szybką sumą nie mają sektorów. */
+function playerDartHeatmap(matches,playerId){
+  var sectors={};
+  for(var n=1;n<=20;n++) sectors[n]={number:n,count:0,single:0,double:0,triple:0};
+  var heat={sectors:sectors,bull25:0,bull50:0,miss:0,total:0,quickVisits:0,maxSector:0,top:[]};
+  (matches||[]).filter(isCountedMatch).forEach(function(m){
+    var idx=-1;
+    (m.players||[]).forEach(function(p,i){ if(p.playerId===playerId) idx=i; });
+    if(idx<0) return;
+    (m.legs||[]).forEach(function(leg){
+      (leg.visits||[]).forEach(function(v){
+        if(v.playerIdx!==idx) return;
+        if(v.quick||!v.darts||!v.darts.length){ heat.quickVisits++; return; }
+        v.darts.forEach(function(d){
+          heat.total++;
+          if(d.base===0) heat.miss++;
+          else if(d.base===25) heat.bull25++;
+          else if(d.base===50) heat.bull50++;
+          else if(sectors[d.base]){
+            var sec=sectors[d.base];
+            sec.count++;
+            if(d.mult===2) sec.double++;
+            else if(d.mult===3) sec.triple++;
+            else sec.single++;
+          }
+        });
+      });
+    });
+  });
+  Object.keys(sectors).forEach(function(k){
+    if(sectors[k].count>heat.maxSector) heat.maxSector=sectors[k].count;
+  });
+  heat.top=Object.keys(sectors).map(function(k){ return sectors[k]; })
+    .filter(function(sec){ return sec.count>0; })
+    .sort(function(a,b){ return b.count-a.count||a.number-b.number; });
+  heat.bullTotal=heat.bull25+heat.bull50;
+  return heat;
+}
+/* Kolor heatmapy: zimny granat -> turkus -> złoto -> gorąca czerwień. */
+function heatColor(t){
+  t=Math.max(0,Math.min(1,Number(t)||0));
+  var stops=[[29,53,87],[42,157,143],[245,184,46],[232,64,79]];
+  var pos=t*(stops.length-1), i=Math.min(stops.length-2,Math.floor(pos)), f=pos-i;
+  var c=stops[i].map(function(v,k){ return Math.round(v+(stops[i+1][k]-v)*f); });
+  return "rgb("+c[0]+","+c[1]+","+c[2]+")";
+}
+function seededRandom(seed){
+  var a=(seed>>>0)||1;
+  return function(){
+    a|=0; a=(a+0x6D2B79F5)|0;
+    var t=Math.imul(a^(a>>>15),1|a);
+    t=(t+Math.imul(t^(t>>>7),61|t))^t;
+    return ((t^(t>>>14))>>>0)/4294967296;
+  };
+}
+/* Kropki trafień: losowo w obrębie sektora/pierścienia, ale deterministycznie
+   (seed z sektora, mnożnika i numeru kropki), więc nie skaczą przy renderze
+   i dokładane trafienia nie przesuwają wcześniejszych kropek. */
+function heatmapDots(heat){
+  var order=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+  var cx=200,cy=200,dots=[],CAP=80;
+  function add(seed,angleDeg,radius,sector,mult){
+    var a=angleDeg*Math.PI/180;
+    dots.push({x:cx+radius*Math.cos(a),y:cy+radius*Math.sin(a),sector:sector,mult:mult});
+  }
+  order.forEach(function(num,oi){
+    var sec=heat.sectors[num]; if(!sec) return;
+    var center=-90+oi*18;
+    [[1,sec.single],[2,sec.double],[3,sec.triple]].forEach(function(pair){
+      var mult=pair[0],count=Math.min(pair[1],CAP);
+      for(var i=0;i<count;i++){
+        var rng=seededRandom(num*100003+mult*1009+i*37+11);
+        var angle=center-7.5+rng()*15, radius;
+        if(mult===2) radius=160+rng()*8;
+        else if(mult===3) radius=94+rng()*8;
+        else radius=rng()<0.55?(108+rng()*46):(38+rng()*50);
+        add(0,angle,radius,num,mult);
+      }
+    });
+  });
+  var i,rng,angle;
+  for(i=0;i<Math.min(heat.bull25,CAP);i++){
+    rng=seededRandom(250007+i*41); angle=rng()*360;
+    add(0,angle,19+rng()*11,25,1);
+  }
+  for(i=0;i<Math.min(heat.bull50,CAP);i++){
+    rng=seededRandom(500009+i*43); angle=rng()*360;
+    add(0,angle,rng()*12,50,1);
+  }
+  for(i=0;i<Math.min(heat.miss,CAP);i++){
+    rng=seededRandom(900011+i*47); angle=rng()*360;
+    add(0,angle,181+rng()*11,0,1);
+  }
+  return dots;
+}
+
 /* Podsumowanie dnia (wieczoru). */
 function eveningSummary(matches,dayStart,dayEnd){
   var list=matches.filter(function(m){
@@ -2335,7 +2545,7 @@ function cricketUndo(game){
   game.currentDarts=v.darts.slice(0,-1);
   game.winnerIdx=null; game.status="active"; game.finishedAt=null;
   rebuildCricket(game);
-  return "visit";
+  return "dart"; /* zdjęta dokładnie jedna lotka z poprzedniej wizyty */
 }
 function rebuildCricket(game){
   var darts=[];
@@ -2792,6 +3002,88 @@ function abandonCricketRecord(g,now){
   }
   return {resolved:winner!==null,winnerIdx:winner};
 }
+/* v3.0: automatyczny zapis gry po zakończeniu. Zapis jest idempotentny
+   (ten sam mecz nie trafia do historii dwa razy) i obejmuje wynik
+   turniejowy/ligowy. Aktywny obiekt zostaje na ekranie wyniku, żeby
+   Cofnij mógł cofnąć finish — wtedy unrecord usuwa zapis z historii
+   i cofa drabinkę/tabelę. */
+function recordFinishedMatch(data,m,now){
+  if(!data||!m) return false;
+  var winner=matchResolvedWinner(m);
+  if(winner===null) return false;
+  if(!Array.isArray(data.matches)) data.matches=[];
+  m.winnerIdx=winner; m.phase="matchEnd"; m.status="finished"; m.abandoned=false;
+  if(!m.finishedAt) m.finishedAt=typeof now==="number"?now:Date.now();
+  if(!data.matches.some(function(x){ return x.id===m.id; })) data.matches.push(m);
+  var ctx=m.context||{};
+  if(ctx.type==="tournament"){
+    var t=(data.tournaments||[]).filter(function(x){ return x.id===ctx.tournamentId; })[0];
+    if(t){
+      var bm=null;
+      (t.rounds||[]).forEach(function(round){ round.forEach(function(x){
+        if(x.id===ctx.bracketMatchId) bm=x; }); });
+      if(bm&&bm.matchId!==m.id)
+        tournamentRecordResult(t,ctx.bracketMatchId,m.players[winner].playerId,
+          scoreTextForMatch(m),m.id);
+    }
+  }else if(ctx.type==="league"){
+    var lg=(data.leagues||[]).filter(function(x){ return x.id===ctx.leagueId; })[0];
+    if(lg){
+      var fx=(lg.fixtures||[]).filter(function(x){ return x.id===ctx.fixtureId; })[0];
+      if(fx&&fx.matchId!==m.id){
+        var legs=m.players.map(function(_,i){
+          return m.legs.filter(function(l){ return l.winnerIdx===i; }).length;
+        });
+        leagueRecordResult(lg,ctx.fixtureId,m.players[winner].playerId,legs[0],legs[1],m.id);
+      }
+    }
+  }
+  return true;
+}
+function unrecordFinishedMatch(data,m){
+  if(!data||!m) return false;
+  var had=(data.matches||[]).some(function(x){ return x.id===m.id; });
+  data.matches=(data.matches||[]).filter(function(x){ return x.id!==m.id; });
+  var ctx=m.context||{};
+  if(ctx.type==="tournament"){
+    (data.tournaments||[]).forEach(function(t){
+      (t.rounds||[]).forEach(function(round){ round.forEach(function(bm){
+        if(bm.matchId===m.id){
+          bm.winnerId=null; bm.score=null; bm.matchId=null;
+          if(t.status==="finished"){ t.status="active"; t.championId=null; t.finishedAt=null; }
+        }
+      }); });
+    });
+  }else if(ctx.type==="league"){
+    (data.leagues||[]).forEach(function(lg){
+      (lg.fixtures||[]).forEach(function(f){
+        if(f.matchId===m.id){
+          f.played=false; f.winnerId=null; f.legs1=0; f.legs2=0; f.matchId=null;
+          if(lg.status==="finished"){ lg.status="active"; lg.championId=null; lg.finishedAt=null; }
+        }
+      });
+    });
+  }
+  m.status="active"; m.finishedAt=null; m.abandoned=false;
+  return had;
+}
+function recordFinishedCricket(data,g,now){
+  if(!data||!g) return false;
+  var winner=(g.winnerIdx!==null&&g.winnerIdx!==undefined)?g.winnerIdx:cricketWinner(g);
+  if(winner===null) return false;
+  if(!Array.isArray(data.matches)) data.matches=[];
+  g.winnerIdx=winner; g.status="finished"; g.abandoned=false;
+  if(!g.finishedAt) g.finishedAt=typeof now==="number"?now:Date.now();
+  if(!data.matches.some(function(x){ return x.id===g.id; })) data.matches.push(g);
+  return true;
+}
+function unrecordFinishedCricket(data,g){
+  if(!data||!g) return false;
+  var had=(data.matches||[]).some(function(x){ return x.id===g.id; });
+  data.matches=(data.matches||[]).filter(function(x){ return x.id!==g.id; });
+  g.status="active"; g.finishedAt=null; g.abandoned=false; g.winnerIdx=null;
+  return had;
+}
 function trainingSessionActive(sess){
   return !!(sess&&sess.target!==null&&sess.target!==undefined&&
     (sess.attempts>0||(sess.darts&&sess.darts.length>0)));
@@ -2963,7 +3255,7 @@ function activeGamesInfo(data){
   var infos=[];
   if(!data) return infos;
   var m=data.activeMatch;
-  if(m&&!isGameCancelled(data,m,"match")){
+  if(m&&m.phase!=="matchEnd"&&!isGameCancelled(data,m,"match")){
     var leg=currentLeg(m);
     var ctx=m.context&&m.context.type;
     var label=ctx==="tournament"?"Mecz turniejowy":
@@ -2984,7 +3276,7 @@ function activeGamesInfo(data){
           "Zapisze się w historii jako przerwany, bez wpływu na statystyki, Elo i rekordy.")});
   }
   var g=data.activeCricket;
-  if(g&&!isGameCancelled(data,g,"cricket")){
+  if(g&&g.status!=="finished"&&!isGameCancelled(data,g,"cricket")){
     var gResolved=((g.winnerIdx!==null&&g.winnerIdx!==undefined)||cricketWinner(g)!==null);
     infos.push({kind:"cricket",id:g.id,label:"Cricket",contextType:null,
       playersText:g.players.map(function(pl){ return pl.name; }).join(" vs "),
@@ -3012,8 +3304,16 @@ function endActiveGame(data,kind,now,deviceId){
   if(!Array.isArray(data.matches)) data.matches=[];
   if(kind==="match"){
     var m=data.activeMatch; if(!m) return null;
+    if(m.phase==="matchEnd"||matchResolvedWinner(m)!==null&&
+       (data.matches||[]).some(function(x){ return x.id===m.id; })){
+      recordFinishedMatch(data,m,now);
+      var doneCtx=m.context||{};
+      data.activeMatch=null;
+      return {kind:"match",id:m.id,resolved:true,contextType:doneCtx.type||null};
+    }
     var r=abandonMatchRecord(m,now);
-    data.matches.push(m); data.activeMatch=null;
+    if(!data.matches.some(function(x){ return x.id===m.id; })) data.matches.push(m);
+    data.activeMatch=null;
     var ctx=m.context||{};
     if(ctx.type==="tournament"){
       var t=(data.tournaments||[]).filter(function(x){ return x.id===ctx.tournamentId; })[0];
@@ -3054,8 +3354,13 @@ function endActiveGame(data,kind,now,deviceId){
   }
   if(kind==="cricket"){
     var g=data.activeCricket; if(!g) return null;
+    if(g.status==="finished"&&(data.matches||[]).some(function(x){ return x.id===g.id; })){
+      data.activeCricket=null;
+      return {kind:"cricket",id:g.id,resolved:true,contextType:null};
+    }
     var gr=abandonCricketRecord(g,now);
-    data.matches.push(g); data.activeCricket=null;
+    if(!data.matches.some(function(x){ return x.id===g.id; })) data.matches.push(g);
+    data.activeCricket=null;
     addCancelledGame(data,{id:g.id,kind:"cricket",contextKey:null,
       contextType:null,resolved:gr.resolved,deviceId:deviceId||null,
       cancelledAt:typeof now==="number"?now:Date.now()},now);
@@ -3118,7 +3423,13 @@ if(typeof module !== "undefined" && module.exports){
     gameContextKey:gameContextKey,pruneCancelledGames:pruneCancelledGames,
     mergeCancelledGames:mergeCancelledGames,addCancelledGame:addCancelledGame,
     findGameTombstone:findGameTombstone,isGameCancelled:isGameCancelled,
-    applyCancelledGames:applyCancelledGames,CANCELLED_TTL_MS:CANCELLED_TTL_MS};
+    applyCancelledGames:applyCancelledGames,CANCELLED_TTL_MS:CANCELLED_TTL_MS,
+    previousVisitFor:previousVisitFor,previousVisitText:previousVisitText,
+    ensureBadgeBaseline:ensureBadgeBaseline,collectNewBadges:collectNewBadges,
+    earnedBadgeIds:earnedBadgeIds,playerDartHeatmap:playerDartHeatmap,
+    heatColor:heatColor,heatmapDots:heatmapDots,seededRandom:seededRandom,
+    recordFinishedMatch:recordFinishedMatch,unrecordFinishedMatch:unrecordFinishedMatch,
+    recordFinishedCricket:recordFinishedCricket,unrecordFinishedCricket:unrecordFinishedCricket};
 }
 </script>
 <script>
@@ -3375,7 +3686,7 @@ function handleCancelledRemoved(removed){
   if(typeof aiTimer!=="undefined"&&aiTimer) clearTimeout(aiTimer);
   if(removed.some(function(r){ return r.kind==="training"; })&&typeof training!=="undefined")
     training={playerId:training.playerId||null,id:null,createdAt:null,target:null,
-      remaining:null,darts:[],attempts:0,success:0,streak:0,bestStreak:0,lastResult:null};
+      remaining:null,darts:[],attempts:0,success:0,streak:0,bestStreak:0,lastResult:null,history:[]};
   voiceState.pending=null;
   forceGameSetup=false; forceCricketSetup=false;
   var onGameScreen=(currentView==="game"||currentView==="cricket"||currentView==="training");
@@ -3442,10 +3753,11 @@ function guardActiveGames(proceed){
       ended.forEach(function(e){ if(e.id) clearOwnLive(e.id); });
       if(typeof aiTimer!=="undefined"&&aiTimer) clearTimeout(aiTimer);
       training={playerId:training.playerId||null,id:null,createdAt:null,target:null,remaining:null,darts:[],
-        attempts:0,success:0,streak:0,bestStreak:0,lastResult:null};
+        attempts:0,success:0,streak:0,bestStreak:0,lastResult:null,history:[]};
       voiceState.pending=null;
       forceGameSetup=false; forceCricketSetup=false;
       save();
+      checkNewBadges();
       toast("Poprzednia rozgrywka zakończona i zapisana. Startuje nowa.");
       proceed();
     });
@@ -3505,9 +3817,10 @@ function cancelActiveGame(kind){
       if(kind==="match"&&typeof aiTimer!=="undefined"&&aiTimer) clearTimeout(aiTimer);
       if(kind==="training")
         training={playerId:training.playerId||null,id:null,createdAt:null,target:null,remaining:null,darts:[],
-          attempts:0,success:0,streak:0,bestStreak:0,lastResult:null};
+          attempts:0,success:0,streak:0,bestStreak:0,lastResult:null,history:[]};
       voiceState.pending=null;
       save();
+      checkNewBadges();
       toast("Rozgrywka anulowana — zniknie u wszystkich.");
       if(currentView==="home") renderHome();
       else if(currentView==="compete") renderCompete();
@@ -3572,6 +3885,104 @@ function announceVisit(visit){
 function announceDart(remBeforeDart,dartsLeftBefore,inBefore){
   if(state&&state.activeMatch)
     speak(dartAnnouncement(state.activeMatch,remBeforeDart,dartsLeftBefore,inBefore));
+}
+/* v3.0: gratulacje za nowe odznaki — grafika z konfetti + fanfara
+   generowana WebAudio (bez plików). Dźwięk można wyłączyć w ustawieniach. */
+function badgeSoundEnabled(){
+  try{ return localStorage.getItem("gospodarze-darta.badgeSound")!=="0"; }catch(e){ return true; }
+}
+function setBadgeSoundEnabled(on){
+  try{ localStorage.setItem("gospodarze-darta.badgeSound",on?"1":"0"); }catch(e){}
+}
+var badgeAudioCtx=null;
+function playBadgeFanfare(){
+  if(!badgeSoundEnabled()) return false;
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC) return false;
+  try{
+    if(!badgeAudioCtx) badgeAudioCtx=new AC();
+    if(badgeAudioCtx.state==="suspended") badgeAudioCtx.resume();
+    var t0=badgeAudioCtx.currentTime+0.02;
+    [523.25,659.25,783.99,1046.5].forEach(function(freq,i){
+      var osc=badgeAudioCtx.createOscillator(), gain=badgeAudioCtx.createGain();
+      osc.type="triangle"; osc.frequency.value=freq;
+      var start=t0+i*0.13, dur=i===3?0.55:0.24;
+      gain.gain.setValueAtTime(0.0001,start);
+      gain.gain.exponentialRampToValueAtTime(0.22,start+0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001,start+dur);
+      osc.connect(gain); gain.connect(badgeAudioCtx.destination);
+      osc.start(start); osc.stop(start+dur+0.05);
+    });
+    return true;
+  }catch(e){ return false; }
+}
+var badgeQueue=[],badgeShowing=false,badgeTimer=null;
+function queueBadgeCelebrations(list){
+  if(!list||!list.length) return;
+  badgeQueue=badgeQueue.concat(list);
+  if(!badgeShowing) setTimeout(showNextBadgeCelebration,550);
+}
+function showNextBadgeCelebration(){
+  var item=badgeQueue.shift();
+  var box=document.getElementById("badgeCelebration");
+  if(!item||!box){ badgeShowing=false; if(box){ box.className="badge-celebration"; box.innerHTML=""; } return; }
+  badgeShowing=true;
+  var colors=["#f5b82e","#34e39a","#22b8cf","#e8404f","#8b6cf0","#f07f3c"];
+  var confetti="";
+  for(var i=0;i<70;i++){
+    confetti+='<i style="left:'+(Math.random()*100).toFixed(1)+'%;background:'+
+      colors[i%colors.length]+';animation-duration:'+(1.9+Math.random()*1.8).toFixed(2)+
+      's;animation-delay:'+(Math.random()*0.55).toFixed(2)+'s;transform:rotate('+
+      Math.round(Math.random()*360)+'deg)"></i>';
+  }
+  box.innerHTML='<div class="confetti" aria-hidden="true">'+confetti+"</div>"+
+    '<div class="cele-card"><div class="cele-kicker">🎉 Nowa odznaka!</div>'+
+    '<div class="cele-icon">'+item.badge.icon+"</div>"+
+    "<h2>Gratulacje, "+esc(item.playerName)+"!</h2>"+
+    '<div class="cele-player">'+esc(item.badge.name)+"</div>"+
+    '<div class="cele-desc">'+esc(item.badge.desc)+"</div>"+
+    '<button class="btn green" data-badge-ok="1">'+
+    (badgeQueue.length?"Super! Następna odznaka ▶":"Super! 🎯")+"</button></div>";
+  box.className="badge-celebration show";
+  playBadgeFanfare();
+  var btn=box.querySelector("[data-badge-ok]");
+  if(btn) btn.addEventListener("click",function(){
+    clearTimeout(badgeTimer); showNextBadgeCelebration();
+  });
+  clearTimeout(badgeTimer);
+  badgeTimer=setTimeout(showNextBadgeCelebration,8000);
+}
+/* Sprawdza nowe odznaki, aktualizuje baseline i pokazuje gratulacje.
+   Zwraca listę nowych (pustą przy inicjalizacji baseline — bez wstecznych). */
+function checkNewBadges(){
+  if(!state) return [];
+  var fresh=collectNewBadges(state);
+  if(fresh.length){
+    save();
+    queueBadgeCelebrations(fresh);
+  }
+  return fresh;
+}
+/* v3.0: automatyczny zapis po zakończeniu gry — historia + drabinka/tabela
+   + synchronizacja od razu, bez przycisku. Ekran wyniku zostaje, więc
+   Cofnij nadal może cofnąć finish (zapis jest wtedy wycofywany). */
+function finalizeMatchAuto(m){
+  if(!m||m.phase!=="matchEnd") return false;
+  if(!recordFinishedMatch(state,m,Date.now())) return false;
+  clearOwnLive(m.id);
+  var fresh=collectNewBadges(state);
+  save();
+  if(fresh.length) queueBadgeCelebrations(fresh);
+  return true;
+}
+function finalizeCricketAuto(g){
+  if(!g||g.status!=="finished") return false;
+  if(!recordFinishedCricket(state,g,Date.now())) return false;
+  clearOwnLive(g.id);
+  var fresh=collectNewBadges(state);
+  save();
+  if(fresh.length) queueBadgeCelebrations(fresh);
+  return true;
 }
 function updateMatchMode(){
   /* Blokada scrolla TYLKO na ekranie samej rozgrywki. Ekran ustawiania
@@ -3990,7 +4401,9 @@ function renderLive(){
       '<div class="pavg">śr. <b class="num">'+(liveDarts?fmt1(liveAvg):"—")+"</b></div>"+
       '<div class="turn-tag">'+(isCur?"▶ Rzuca teraz":(i===leg.starterIdx?"Zaczynał leg":"&nbsp;"))+"</div></div></div>"+
       '<div class="remain num">'+rem+' <small>ZOSTAŁO</small></div>'+
-      '<div class="pips">'+pipsHtml("Legi",sc.legs[i],legsNeed,"")+"</div>"+
+      '<div class="pips">'+pipsHtml("Legi",sc.legs[i],legsNeed,"")+
+      '<span class="pprev" title="'+esc(previousVisitText(previousVisitFor(m,i)))+'">'+
+      esc(previousVisitText(previousVisitFor(m,i)).replace("poprzednio: ","poprz. ").replace(/ · /g,"·"))+"</span></div>"+
       (cfg.setsEnabled?'<div class="pips">'+pipsHtml("Sety",sc.sets[i],setsNeed,"set")+"</div>":"")+
       '<div class="lstats">'+
       "<div><div class=\"v num\">"+(liveDarts?fmt1(liveAvg):"—")+'</div><div class="l">Średnia</div></div>'+
@@ -4015,10 +4428,14 @@ function renderLive(){
       "<h2>"+esc(title)+"</h2>"+
       '<p class="sub">Finish: <b class="num">'+(winVisit?winVisit.finish:"—")+"</b> · Wynik: <b class=\"num\">"+
       esc(finalScoreText(m))+"</b>"+(cfg.setsEnabled&&!isMatch?" · Sety: "+sc.sets.join(" : "):"")+"</p>"+
+      '<p class="sub">💾 Zapisano automatycznie w historii'+
+      (m.context?" i w "+(m.context.type==="tournament"?"drabince":"tabeli"):"")+
+      ".</p>"+
       '<div class="row">'+
-      (isMatch?'<button class="btn green" data-act="finishMatch">Zapisz mecz w historii</button>':
+      (isMatch?'<button class="btn green" data-act="finishMatch">Zobacz w historii</button>'+
+               '<button class="btn primary" data-act="newMatch">🎯 Nowy mecz</button>':
                '<button class="btn primary" data-act="nextLeg">Następny leg ▶</button>')+
-      '<button class="btn" data-act="undo">↩ Cofnij ostatni rzut</button></div></div>';
+      '<button class="btn" data-act="undo">↩ Cofnij lotkę</button></div></div>';
   }else{
     var cur=m.players[curIdx];
     var remNow=legRemaining(m,leg,curIdx)-currentScored(m);
@@ -4141,7 +4558,9 @@ function commitCurrentVisit(m,outcome){
   if(outcome.bust) toast("💥 BUST — "+outcome.reason+". Wizyta anulowana.");
   else if(!outcome.win&&total===180) show180();
   else if(outcome.win&&m.phase==="playing") toast("Finish!");
-  save({localOnly:true}); renderLive(); announceVisit(visit); maybeAiTurn();
+  if(m.phase==="matchEnd") finalizeMatchAuto(m);
+  else save({localOnly:true});
+  renderLive(); announceVisit(visit); maybeAiTurn();
 }
 function throwDart(dart){
   var m=state.activeMatch; if(!m||m.phase!=="playing") return;
@@ -4197,7 +4616,9 @@ function submitQuickVisit(){
   liveUI.quickValue=""; liveUI.quickDouble=false; liveUI.quickDarts=3;
   if(outcome.bust) toast("💥 BUST — "+outcome.reason+". Wizyta anulowana.");
   else if(!outcome.win&&total===180) show180();
-  save({localOnly:true}); renderLive(); announceVisit(visit); maybeAiTurn();
+  if(m.phase==="matchEnd") finalizeMatchAuto(m);
+  else save({localOnly:true});
+  renderLive(); announceVisit(visit); maybeAiTurn();
 }
 function handleLiveAction(act,v){
   var m=state.activeMatch;
@@ -4207,6 +4628,7 @@ function handleLiveAction(act,v){
     renderLive(); if(ttsEnabled()) announceTurn(); return;
   }
   if(act==="exit"){
+    if(m&&m.phase==="matchEnd"){ finalizeMatchAuto(m); state.activeMatch=null; }
     save({localOnly:true});
     toast("Mecz zapisany — wrócisz do niego przyciskiem Kontynuuj.");
     if(m&&m.context&&(m.context.type==="tournament"||m.context.type==="league")){
@@ -4234,37 +4656,25 @@ function handleLiveAction(act,v){
   if(act==="quickSubmit"){ submitQuickVisit(); return; }
   if(act==="undo"){
     if(!m) return;
+    var wasSaved=(state.matches||[]).some(function(x){ return x.id===m.id; });
+    if(wasSaved) unrecordFinishedMatch(state,m);
     var r=undoLast(m);
-    toast(r==="dart"?"Cofnięto lotkę.":(r==="visit"?"Cofnięto ostatnią wizytę.":"Nie ma czego cofać."));
-    save({localOnly:true}); renderLive(); if(r==="visit") announceTurn(); return;
+    if(!r&&wasSaved) recordFinishedMatch(state,m,Date.now());
+    toast(r==="dart"?"Cofnięto lotkę.":(r==="visit"?"Cofnięto wizytę wpisaną sumą.":"Nie ma czego cofać."));
+    if(r&&wasSaved){ collectNewBadges(state); save(); }
+    else save({localOnly:true});
+    renderLive(); if(r) announceTurn(); return;
   }
   if(act==="nextLeg"){ startNextLeg(m); save({localOnly:true}); renderLive();
     toast("Leg "+currentLeg(m).number+" — zaczyna "+m.players[currentLeg(m).starterIdx].name+".");
     announceTurn(); maybeAiTurn(); return; }
   if(act==="finishMatch"){
-    m.status="finished"; m.finishedAt=Date.now();
-    state.matches.push(m); state.activeMatch=null; clearOwnLive(m.id);
-    var winnerId=m.winnerIdx!==null?m.players[m.winnerIdx].playerId:null;
-    if(m.context&&m.context.type==="tournament"){
-      var t=state.tournaments.filter(function(x){ return x.id===m.context.tournamentId; })[0];
-      if(t){
-        tournamentRecordResult(t,m.context.bracketMatchId,winnerId,finalScoreText(m),m.id);
-        toast(t.status==="finished"?"🏆 Mistrzem turnieju jest "+playerName(t.championId)+"!":"🏆 Mecz turniejowy zapisany — zwycięzca gra dalej.");
-      }
-    }else if(m.context&&m.context.type==="league"){
-      var lg=state.leagues.filter(function(x){ return x.id===m.context.leagueId; })[0];
-      if(lg){
-        var legs=m.players.map(function(_,i){
-          return m.legs.filter(function(l){ return l.winnerIdx===i; }).length;
-        });
-        leagueRecordResult(lg,m.context.fixtureId,winnerId,legs[0],legs[1],m.id);
-        toast(lg.status==="finished"?"🏆 Mistrzem ligi jest "+playerName(lg.championId)+"!":"📋 Mecz ligowy zapisany w tabeli.");
-      }
-    }else{
-      toast(m.aiMatch?"🤖 Mecz z komputerem zapisany w historii.":"🏆 Mecz zapisany w historii.");
-    }
-    save();
-    openMatchDetail(m.id); return;
+    /* zapis nastąpił automatycznie przy finishu; tu tylko porządek */
+    finalizeMatchAuto(m);
+    var mid=m.id;
+    state.activeMatch=null;
+    save({localOnly:true});
+    openMatchDetail(mid); return;
   }
   if(act==="abandon"){
     confirmModal("Przerwać mecz?","Mecz zapisze się w historii jako przerwany (poza statystykami, Elo i rekordami). Mecz turniejowy/ligowy bez rozstrzygnięcia wróci do stanu „do rozegrania”.",
@@ -4272,7 +4682,7 @@ function handleLiveAction(act,v){
         var ended=endActiveGames(state,Date.now(),deviceId());
         ended.forEach(function(e){ if(e.id) clearOwnLive(e.id); });
         if(typeof aiTimer!=="undefined"&&aiTimer) clearTimeout(aiTimer);
-        save(); renderGame(); toast("Mecz przerwany i zapisany w historii.");
+        save(); checkNewBadges(); renderGame(); toast("Mecz przerwany i zapisany w historii.");
       },true);
     return;
   }
@@ -4585,7 +4995,7 @@ function renderProfile(){
     '<div class="kpi-grid">'+kpis.map(function(k){
       return '<div class="stat-box"><div class="v num">'+esc(String(k[0]))+'</div><div class="l">'+esc(k[1])+"</div></div>";
     }).join("")+"</div></div>"+
-    formCardHtml(p)+profileExtrasHtml(p)+
+    formCardHtml(p)+profileExtrasHtml(p)+heatmapCardHtml(p)+
     '<div class="grid2" style="margin-top:16px">'+
     '<div class="card chart-card"><h3>Trend średniej 3-lotkowej</h3>'+
     '<p class="csub">Średnia z kolejnych meczów (M1 = najstarszy). Przerywana linia = trend, wyróżnione punkty = ostatnie mecze liczone do formy.</p>'+
@@ -4609,6 +5019,57 @@ function renderProfile(){
     "</div>";
 }
 
+/* v3.0: tarcza trafień (heatmapa sektorów) w profilu gracza. */
+function heatmapSvg(heat){
+  var order=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+  var cx=200,cy=200,s="";
+  s+='<svg viewBox="0 0 400 400" role="img" aria-label="Tarcza trafień gracza">';
+  s+='<circle cx="200" cy="200" r="197" fill="#101010" stroke="#3a3a3a" stroke-width="3"/>';
+  s+='<circle cx="200" cy="200" r="172" fill="#141c30"/>';
+  for(var i=0;i<20;i++){
+    var num=order[i], sec=heat.sectors[num];
+    var a1=-99+i*18, a2=a1+18;
+    var t=heat.maxSector?sec.count/heat.maxSector:0;
+    var base=sec.count?heatColor(t):(i%2===0?"#1a2438":"#232f49");
+    var wire='stroke="#8f8f8f" stroke-width="1"';
+    s+='<path d="'+sectorPath(cx,cy,158,170,a1,a2)+'" fill="'+base+'" opacity="0.92" '+wire+'/>';
+    s+='<path d="'+sectorPath(cx,cy,104,158,a1,a2)+'" fill="'+base+'" opacity="0.62" '+wire+'/>';
+    s+='<path d="'+sectorPath(cx,cy,92,104,a1,a2)+'" fill="'+base+'" opacity="0.92" '+wire+'/>';
+    s+='<path d="'+sectorPath(cx,cy,33,92,a1,a2)+'" fill="'+base+'" opacity="0.62" '+wire+'/>';
+    var np=polar(cx,cy,185,-90+i*18);
+    s+='<text x="'+np[0].toFixed(1)+'" y="'+(np[1]+6).toFixed(1)+'" text-anchor="middle" '+
+       'font-size="19" font-weight="800" fill="#f4f4f4" font-family="inherit">'+num+"</text>";
+  }
+  var bullT=heat.maxSector?Math.min(1,heat.bullTotal/heat.maxSector):0;
+  s+='<circle cx="200" cy="200" r="33" fill="'+(heat.bull25?heatColor(bullT):"#007a3d")+'" stroke="#8f8f8f"/>';
+  s+='<circle cx="200" cy="200" r="16" fill="'+(heat.bull50?heatColor(Math.min(1,(heat.bull50*2)/(heat.maxSector||1))):"#c8102e")+'" stroke="#8f8f8f"/>';
+  heatmapDots(heat).forEach(function(d){
+    s+='<circle cx="'+d.x.toFixed(1)+'" cy="'+d.y.toFixed(1)+'" r="2.6" fill="#ffffff" '+
+       'fill-opacity="0.88" stroke="#0b1120" stroke-width="0.7"/>';
+  });
+  return s+"</svg>";
+}
+function heatmapCardHtml(p){
+  var heat=playerDartHeatmap(state.matches,p.id);
+  var head='<div class="card" style="margin-top:16px"><h3 style="font-size:1.15rem;font-weight:920">🎯 Gdzie trafia '+esc(p.name)+'</h3>';
+  if(!heat.total){
+    return head+'<p style="color:var(--muted);margin-top:8px">Brak lotek wpisanych pojedynczo w zakończonych meczach — '+
+      "tarcza trafień pojawi się po pierwszym meczu wpisywanym lotka po lotce (szybka suma nie ma sektorów).</p></div>";
+  }
+  var top=heat.top.slice(0,5).map(function(sec){
+    return "<span>"+sec.number+": <b class=\"num\">"+sec.count+"</b> ("+
+      fmt1(sec.count/heat.total*100)+"%)</span>";
+  }).join("");
+  return head+
+    '<p style="color:var(--muted);margin-top:6px">Każda kropka to jedna lotka z zakończonych meczów 301/501/701 ('+
+    heat.total+" lotek). Im cieplejszy kolor sektora, tym częściej tam trafia."+
+    (heat.quickVisits?" Wizyty wpisane szybką sumą ("+heat.quickVisits+") nie mają sektorów i nie są tu liczone.":"")+"</p>"+
+    '<div class="heatmap-wrap">'+heatmapSvg(heat)+"</div>"+
+    '<div class="heat-legend"><span>rzadziej</span><div class="bar"></div><span>częściej</span></div>'+
+    '<div class="heat-top">'+top+
+    "<span>Bull 25/50: <b class=\"num\">"+heat.bull25+"/"+heat.bull50+"</b></span>"+
+    "<span>Pudła: <b class=\"num\">"+heat.miss+"</b></span></div></div>";
+}
 function profileExtrasHtml(p){
   var badges=playerBadges(p.id,state.matches,state.tournaments,state.leagues,state.trainingStats);
   var earned=badges.filter(function(b){ return b.earned; }).length;
@@ -4748,9 +5209,14 @@ function setupSync(){
         matches:data.matches,tournaments:data.tournaments,leagues:data.leagues,
         events:data.events,trainingStats:data.trainingStats,live:null,
         cancelledGames:(state&&state.cancelledGames)||[],
+        badgeBaseline:(data.badgeBaseline!==undefined&&data.badgeBaseline!==null)
+          ?data.badgeBaseline:((state&&state.badgeBaseline)||null),
         activeMatch:active,activeCricket:activeCricket,trainingSession:localTraining,
         updatedAt:ts,seeded:false});
       if(merged){
+        if(data.badgeBaseline===undefined||data.badgeBaseline===null)
+          ensureBadgeBaseline(merged,true);
+        else ensureBadgeBaseline(merged,true);
         mergeCancelledGames(merged,data.cancelledGames||[],Date.now());
         var removed=applyCancelledGames(merged,{now:Date.now(),ownDeviceId:deviceId()});
         state=merged; save({remote:true});
@@ -4930,6 +5396,17 @@ function renderSettings(){
     '<div class="set-row"><div class="grow"><div class="t">🔊 Czytanie wyników głosem</div>'+
     '<div class="d">Po zakończonej wizycie czyta, ile gracz trafił, a przy zmianie zawodnika — kto rzuca i ile ma do końca. W zasięgu finishu po każdej lotce mówi, ile zostało do końca, z podpowiedzią kolejnego celu. Działa na telefonie prowadzącym mecz.</div></div>'+
     '<label class="switch"><input type="checkbox" id="ttsToggle" '+(ttsEnabled()?"checked":"")+'><span class="track"></span></label></div>'+
+    '<div class="set-row"><div class="grow"><div class="t">🎉 Dźwięk osiągnięć</div>'+
+    '<div class="d">Fanfara i grafika z gratulacjami, gdy gracz zdobędzie nową odznakę.</div></div>'+
+    '<label class="switch"><input type="checkbox" id="badgeSoundToggle" '+(badgeSoundEnabled()?"checked":"")+'><span class="track"></span></label></div>'+
+    '<h4 style="font-weight:920;margin-top:16px">Nowości w v3.0.0</h4>'+
+    '<ol class="steps">'+
+    "<li><b>Cofanie po jednej lotce ↩</b> — przycisk Cofnij cofa dokładnie jedną lotkę, także przez granicę wizyty, gracza i lega (finish też da się cofnąć). Wizyta wpisana szybką sumą cofa się w całości, bo jej lotki nie są znane.</li>"+
+    "<li><b>Poprzednia wizyta przy średniej</b> — na karcie gracza widać każdą lotkę z poprzedniego rzutu, np. „poprzednio: T20 · 5 · 1”.</li>"+
+    "<li><b>Automatyczny zapis po zakończeniu</b> — każda gra (mecz, turniej, liga, Cricket, komputer, trening) zapisuje się sama do historii i synchronizuje, bez przycisku zapisu.</li>"+
+    "<li><b>Gratulacje za odznaki 🎉</b> — nowa odznaka pokazuje grafikę z konfetti i gra fanfarę (dźwięk do wyłączenia powyżej).</li>"+
+    "<li><b>Tarcza trafień w profilu 🎯</b> — kropki w sektorach, w które gracz trafia; częstsze sektory mają cieplejszy kolor.</li>"+
+    "</ol>"+
     '<h4 style="font-weight:920;margin-top:16px">Nowości w v2.9.0</h4>'+
     '<ol class="steps">'+
     "<li><b>Więcej odznak dla początkujących 🏅</b> — teraz 39 odznak od najłatwiejszych: pierwszy mecz, pierwszy leg, pierwsza double i triple, średnie 25+/30+/35+/40+/50+, pierwsza wygrana, wizyty 60+/100+/140+, finishy 40+/60+/80+, leg w 30 i 24 lotkach, seria 3, trening i Cricket. W profilu odznaki są pogrupowane na zdobyte i do zdobycia, z opisem, jak je zdobyć. Liczą się też wstecz, z całej historii.</li>"+
@@ -5048,7 +5525,8 @@ function importDataFile(file){
       "Plik zawiera "+parsed.players.length+" graczy i "+parsed.matches.length+
       " meczów. Obecne dane na tym urządzeniu zostaną zastąpione.",
       "Importuj",function(){
-        state=parsed; setup.selected=[]; profilePlayerId=null;
+        state=parsed; ensureBadgeBaseline(state,true);
+        setup.selected=[]; profilePlayerId=null;
         save(); showView("settings"); renderHome();
         toast("Zaimportowano dane.");
       });
@@ -5451,9 +5929,10 @@ function renderCricket(){
     html+='<div class="result-banner"><div class="trophy">🏆</div><h2>'+
       esc(g.players[g.winnerIdx].name)+' wygrywa Cricket!</h2>'+
       '<p class="sub">Punkty: '+g.players.map(function(p,i){ return esc(p.name)+" "+g.points[i]; }).join(" · ")+"</p>"+
-      '<div class="row"><button class="btn green" data-cact="finish">Zapisz w historii</button>'+
+      '<p class="sub">💾 Zapisano automatycznie w historii.</p>'+
+      '<div class="row"><button class="btn green" data-cact="finish">Zobacz w historii</button>'+
       '<button class="btn primary" data-cact="newGame">＋ Nowy mecz</button>'+
-      '<button class="btn" data-cact="undo">↩ Cofnij rzut</button></div></div>';
+      '<button class="btn" data-cact="undo">↩ Cofnij lotkę</button></div></div>';
   }else{
     html+='<div class="card turn-panel"><div class="turn-head">'+
       avatarFor(g.players[cur])+'<div><div class="who-now">Rzuca: '+esc(g.players[cur].name)+"</div>"+
@@ -5486,7 +5965,9 @@ function cricketApplyDart(dart){
   var g=state.activeCricket; if(!g||g.status!=="active") return;
   cricketThrow(g,dart);
   cricketUI.mult=1;
-  save({localOnly:true}); renderCricket();
+  if(g.status==="finished") finalizeCricketAuto(g);
+  else save({localOnly:true});
+  renderCricket();
 }
 
 /* ---------------- GRA Z KOMPUTEREM ---------------- */
@@ -5554,7 +6035,7 @@ function maybeAiTurn(){
 }
 
 /* ---------------- TRENING CHECKOUTÓW ---------------- */
-var training={playerId:null,id:null,createdAt:null,target:null,remaining:null,darts:[],attempts:0,success:0,streak:0,bestStreak:0,lastResult:null};
+var training={playerId:null,id:null,createdAt:null,target:null,remaining:null,darts:[],attempts:0,success:0,streak:0,bestStreak:0,lastResult:null,history:[]};
 function saveTrainingSession(){
   if(!state) return;
   state.trainingSession=JSON.parse(JSON.stringify(training));
@@ -5612,7 +6093,8 @@ function renderTraining(){
     '<div class="special-row"><button class="b25" data-tract="special" data-v="25">25</button>'+
     '<button class="bbull" data-tract="special" data-v="50">BULL 50</button>'+
     '<button class="bmiss" data-tract="special" data-v="0">Pudło 0</button></div>'+
-    '<div class="pad-actions"><button class="btn" data-tract="skip">Pomiń / losuj nowe</button>'+
+    '<div class="pad-actions"><button class="btn" data-tract="undo">↩ Cofnij lotkę</button>'+
+    '<button class="btn" data-tract="skip">Pomiń / losuj nowe</button>'+
     '<button class="btn primary" data-tract="reset">＋ Nowy trening</button></div></div>'+
     '<div class="stat-strip" style="margin-top:16px">'+
     '<div class="stat-box"><div class="v num">'+training.success+"/"+training.attempts+'</div><div class="l">Udane finishy (sesja)</div></div>'+
@@ -5621,8 +6103,37 @@ function renderTraining(){
     '<div class="stat-box"><div class="v num">'+(stats?stats.success+"/"+stats.attempts:"0/0")+'</div><div class="l">Łącznie gracza</div></div></div></div>';
   updateMatchMode();
 }
+function trainingSnapshot(){
+  return {playerId:training.playerId,target:training.target,remaining:training.remaining,
+    darts:JSON.parse(JSON.stringify(training.darts||[])),
+    attempts:training.attempts,success:training.success,streak:training.streak,
+    bestStreak:training.bestStreak,lastResult:training.lastResult,
+    stats:(training.playerId&&state.trainingStats[training.playerId])
+      ?JSON.parse(JSON.stringify(state.trainingStats[training.playerId])):null};
+}
+function trainingUndo(){
+  if(!training.history||!training.history.length) return false;
+  var snap=training.history.pop();
+  training.playerId=snap.playerId; training.target=snap.target;
+  training.remaining=snap.remaining; training.darts=snap.darts;
+  training.attempts=snap.attempts; training.success=snap.success;
+  training.streak=snap.streak; training.bestStreak=snap.bestStreak;
+  training.lastResult=snap.lastResult;
+  if(snap.playerId){
+    if(snap.stats) state.trainingStats[snap.playerId]=snap.stats;
+    else delete state.trainingStats[snap.playerId];
+  }
+  saveTrainingSession();
+  collectNewBadges(state);
+  save();
+  renderTraining();
+  return true;
+}
 function trainingThrow(dart){
   if(training.remaining===null) newTrainingTarget();
+  if(!Array.isArray(training.history)) training.history=[];
+  training.history.push(trainingSnapshot());
+  if(training.history.length>60) training.history.shift();
   training.darts.push(dart);
   var outcome=evaluateVisit(training.remaining,dart.value,true,dart.isDouble&&dart.value>0);
   if(outcome.win||outcome.bust||training.darts.length>=3){
@@ -5647,6 +6158,7 @@ function trainingThrow(dart){
   }
   liveUI.mult=1;
   saveTrainingSession();
+  checkNewBadges();
   renderTraining();
 }
 
@@ -5791,7 +6303,10 @@ function voiceConfirm(context){
       p.darts.forEach(function(d){
         if(state.activeCricket&&state.activeCricket.status==="active") cricketThrow(state.activeCricket,d);
       });
-      save({localOnly:true}); renderCricket();
+      if(state.activeCricket&&state.activeCricket.status==="finished")
+        finalizeCricketAuto(state.activeCricket);
+      else save({localOnly:true});
+      renderCricket();
     }else{
       toast("W Crickecie powiedz lotki, np. „triple dwadzieścia, dziewiętnaście, bull”.");
       renderCricket();
@@ -5810,6 +6325,7 @@ function voiceConfirm(context){
 /* ---------------- inicjalizacja i zdarzenia ---------------- */
 function init(){
   state=loadState();
+  if(ensureBadgeBaseline(state,true)) save({localOnly:true});
   $("#logoSmall").innerHTML=dartboardSvg(false);
   $("#heroBoard").innerHTML=dartboardSvg(true);
   $("#navMain").innerHTML=NAV.map(navButton).join("");
@@ -5984,15 +6500,20 @@ function init(){
       if(ca==="num") cricketApplyDart(makeDart(parseInt(cv,10),cricketUI.mult));
       if(ca==="special") cricketApplyDart(makeDart(parseInt(cv,10),1));
       if(ca==="undo"){
-        var r=state.activeCricket?cricketUndo(state.activeCricket):null;
-        toast(r?"Cofnięto rzut.":"Nie ma czego cofać.");
-        save({localOnly:true}); renderCricket();
+        var cg=state.activeCricket;
+        var cWasSaved=!!(cg&&(state.matches||[]).some(function(x){ return x.id===cg.id; }));
+        if(cWasSaved) unrecordFinishedCricket(state,cg);
+        var r=cg?cricketUndo(cg):null;
+        if(!r&&cWasSaved) recordFinishedCricket(state,cg,Date.now());
+        toast(r?"Cofnięto lotkę.":"Nie ma czego cofać.");
+        if(r&&cWasSaved){ collectNewBadges(state); save(); }
+        else save({localOnly:true});
+        renderCricket();
       }
       if(ca==="finish"&&state.activeCricket){
-        var cmid=state.activeCricket.id;
-        state.matches.push(state.activeCricket);
-        state.activeCricket=null; clearOwnLive(cmid); save(); renderCricket();
-        toast("🦗 Cricket zapisany w historii.");
+        finalizeCricketAuto(state.activeCricket);
+        state.activeCricket=null; save({localOnly:true});
+        showView("history");
       }
       if(ca==="newGame"){ forceCricketSetup=true; renderCricket(); window.scrollTo({top:0}); }
       if(ca==="abandon"){
@@ -6001,7 +6522,7 @@ function init(){
             var ended=endActiveGames(state,Date.now(),deviceId());
             ended.forEach(function(x){ if(x.id) clearOwnLive(x.id); });
             forceCricketSetup=false;
-            save(); renderCricket();
+            save(); checkNewBadges(); renderCricket();
             toast("Cricket przerwany i zapisany w historii.");
           },true);
       }
@@ -6012,12 +6533,13 @@ function init(){
     if(tract){
       var tra=tract.getAttribute("data-tract"), trv=tract.getAttribute("data-v");
       if(tra==="mult"){ liveUI.mult=parseInt(trv,10); renderTraining(); }
+      if(tra==="undo") toast(trainingUndo()?"Cofnięto lotkę.":"Nie ma czego cofać.");
       if(tra==="num") trainingThrow(makeDart(parseInt(trv,10),liveUI.mult));
       if(tra==="special") trainingThrow(makeDart(parseInt(trv,10),1));
       if(tra==="skip"){ newTrainingTarget(); saveTrainingSession(); renderTraining(); }
       if(tra==="reset"){
         guardActiveGames(function(){
-          training.attempts=0; training.success=0; training.streak=0; training.bestStreak=0;
+          training.attempts=0; training.success=0; training.streak=0; training.bestStreak=0; training.history=[];
           if(!training.playerId||!playerById(training.playerId))
             training.playerId=state.players.length?state.players[0].id:null;
           newTrainingTarget(); saveTrainingSession(); renderTraining();
@@ -6046,7 +6568,8 @@ function init(){
           "Tak, resetuj",function(){
             clearOwnLive(ownLiveMatchId);
             state={schemaVersion:SCHEMA_VERSION,seeded:true,players:[],matches:[],activeMatch:null,
-              tournaments:[],leagues:[],events:[],trainingStats:{},activeCricket:null,live:null};
+              tournaments:[],leagues:[],events:[],trainingStats:{},activeCricket:null,live:null,
+              cancelledGames:[],badgeBaseline:{},trainingSession:null};
             setup.selected=[]; profilePlayerId=null; save();
             showView("settings"); renderHome(); toast("Dane zresetowane.");
           },true);
@@ -6066,7 +6589,7 @@ function init(){
     if(e.target.id==="aiPlayerSelect"){ aiSetup.playerId=e.target.value; }
     if(e.target.id==="trainingPlayerSelect"){
       training.playerId=e.target.value;
-      training.attempts=0; training.success=0; training.streak=0; training.bestStreak=0;
+      training.attempts=0; training.success=0; training.streak=0; training.bestStreak=0; training.history=[];
       newTrainingTarget(); saveTrainingSession(); renderTraining();
     }
     if(e.target.id==="leagueRematches"){ leagueSetup.rematches=e.target.checked; }
@@ -6074,6 +6597,11 @@ function init(){
       setTtsEnabled(e.target.checked);
       toast(e.target.checked?"🔊 Czytanie wyników włączone.":"🔇 Czytanie wyników wyłączone.");
       if(e.target.checked) speak("Czytanie wyników włączone.");
+    }
+    if(e.target.id==="badgeSoundToggle"){
+      setBadgeSoundEnabled(e.target.checked);
+      toast(e.target.checked?"🎉 Dźwięk osiągnięć włączony.":"🔇 Dźwięk osiągnięć wyłączony.");
+      if(e.target.checked) playBadgeFanfare();
     }
     if(e.target.id==="voiceAutoToggle"){
       try{ localStorage.setItem("gospodarze-darta.voiceAuto",e.target.checked?"1":"0"); }catch(err){}
