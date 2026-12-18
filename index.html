@@ -943,7 +943,7 @@ body.match-mode .brand .name{display:none}
    Jeden plik, 100% offline. Dane w localStorage pod stałym kluczem,
    niezależnym od wersji aplikacji (aktualizacja pliku = dane zostają).
    ================================================================ */
-var APP_VERSION = "2.4.0";
+var APP_VERSION = "2.5.0";
 var SCHEMA_VERSION = 3;
 var STORAGE_KEY = "gospodarze-darta.data";
 /* ================================================================
@@ -2975,8 +2975,12 @@ function announceVisit(visit){
   if(state&&state.activeMatch&&visit) speak(visitAnnouncement(state.activeMatch,visit));
 }
 function updateMatchMode(){
-  var on=(currentView==="game"&&state&&!!state.activeMatch)||
-    (currentView==="cricket"&&state&&!!state.activeCricket)||
+  /* Blokada scrolla TYLKO na ekranie samej rozgrywki. Ekran ustawiania
+     nowego meczu (forceGameSetup/forceCricketSetup przy trwającej grze)
+     musi przewijać się normalnie — inaczej opcje i przycisk startu
+     są odcięte poza ekranem (błąd zgłoszony w v2.4). */
+  var on=(currentView==="game"&&state&&!!state.activeMatch&&!forceGameSetup)||
+    (currentView==="cricket"&&state&&!!state.activeCricket&&!forceCricketSetup)||
     currentView==="training";
   document.body.classList.toggle("match-mode",!!on);
 }
@@ -4321,6 +4325,10 @@ function renderSettings(){
     '<div class="set-row"><div class="grow"><div class="t">🔊 Czytanie wyników głosem</div>'+
     '<div class="d">Po zakończonej wizycie czyta, ile gracz trafił, a przy zmianie zawodnika — kto rzuca i ile ma do końca. Podpowiedź co trafić tylko, gdy można już kończyć lega. Działa na telefonie prowadzącym mecz.</div></div>'+
     '<label class="switch"><input type="checkbox" id="ttsToggle" '+(ttsEnabled()?"checked":"")+'><span class="track"></span></label></div>'+
+    '<h4 style="font-weight:920;margin-top:16px">Nowości w v2.5.0</h4>'+
+    '<ol class="steps">'+
+    "<li><b>Poprawka przewijania</b> — ekran ustawiania nowego meczu (i Cricketa) przewija się znowu normalnie w dół, także gdy poprzednia rozgrywka jest jeszcze w toku. Blokada scrolla działa tylko na ekranie samej gry, gdzie wszystko mieści się na jednym ekranie.</li>"+
+    "</ol>"+
     '<h4 style="font-weight:920;margin-top:16px">Nowości w v2.4.0</h4>'+
     '<ol class="steps">'+
     "<li><b>Mówienie lotek 🎤</b> — „dwadzieścia, pięć, jeden” liczy się teraz jako trzy lotki 20+5+1, a nie 25+1. Działa też bez przecinków („dwadzieścia pięć jeden”) i przy zniekształceniach typu „pie” zamiast „pięć”. Suma wizyty powiedziana jako jedna liczba („czterdzieści pięć” = 45) działa jak dotychczas.</li>"+
@@ -4801,6 +4809,7 @@ function renderCricket(){
       '<div class="card"><label class="field"><span>Gracze (minimum 2)</span></label>'+
       '<div class="pick-grid" id="cricketPick">'+pickPlayersHtml(cricketSetup.selected,"data-cpick")+"</div>"+
       '<button class="btn green" id="startCricketBtn" style="margin-top:16px;min-height:56px;width:100%">🦗 Rozpocznij Cricket</button></div>';
+    updateMatchMode();
     return;
   }
   var cur=g.currentPlayerIdx;
