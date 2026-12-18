@@ -313,12 +313,12 @@ input::placeholder{color:var(--muted2)}
 }
 .num-grid button:hover{filter:brightness(1.22)}
 .num-grid button:active{transform:scale(.94)}
-.special-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
+.special-row{display:grid;grid-template-columns:1fr 1fr 1.55fr;gap:10px;margin-top:10px}
 .special-row button{min-height:62px;border-radius:15px;font-weight:950;font-size:1.1rem;border:1px solid;transition:transform .1s,filter .12s}
 .special-row button:active{transform:scale(.95)}
 .special-row .b25{background:linear-gradient(180deg,#1d5c40,#14452f);color:#b9f4d8;border-color:#2c8a5f}
 .special-row .bbull{background:radial-gradient(circle at 50% 38%,#ff8b96,#d92c3c 68%);color:#fff;border-color:#ff8b96;box-shadow:0 10px 24px rgba(232,64,79,.35)}
-.special-row .bmiss{background:rgba(10,18,36,.7);color:var(--muted);border-color:var(--line)}
+.special-row .bmiss{background:linear-gradient(180deg,#ffb020,#e07b00);color:#1d1204;border-color:#ffc46b;font-size:1.45rem;box-shadow:0 10px 24px rgba(224,123,0,.35)}
 .pad-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
 .pad-actions .btn{flex:1;min-width:140px;min-height:54px}
 .quick-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
@@ -795,6 +795,16 @@ body.match-mode .num-grid{grid-template-columns:repeat(7,1fr)}
   .match-screen .cricket-table th,.match-screen .cricket-table td{padding:1px 4px}
 }
 
+/* ---------- v2.8: średnia na karcie gracza + większe zero ---------- */
+.match-screen .pcard .pavg{font-size:.74rem;color:var(--muted);font-weight:800;line-height:1.2;white-space:nowrap}
+.match-screen .pcard .pavg b{color:var(--gold2);font-size:.86rem}
+.match-screen .special-row{grid-template-columns:1fr 1fr 1.55fr}
+.match-screen .special-row .bmiss{min-height:46px;font-size:1.35rem}
+@media(max-height:600px){
+  .match-screen .special-row .bmiss{min-height:42px;font-size:1.25rem}
+  .match-screen .pcard .pavg{font-size:.7rem}
+}
+
 /* v2.6: rozgrywki w toku w jednym miejscu */
 .active-game-row .btn{flex:none}
 @media(max-width:560px){.active-game-row .btn{flex:1}}
@@ -1086,7 +1096,7 @@ body.match-mode #toast{bottom:calc(8px + env(safe-area-inset-bottom,0px));paddin
    Jeden plik, 100% offline. Dane w localStorage pod stałym kluczem,
    niezależnym od wersji aplikacji (aktualizacja pliku = dane zostają).
    ================================================================ */
-var APP_VERSION = "2.7.0";
+var APP_VERSION = "2.8.0";
 var SCHEMA_VERSION = 3;
 var STORAGE_KEY = "gospodarze-darta.data";
 /* ================================================================
@@ -2627,6 +2637,28 @@ function visitAnnouncement(match, visit){
   return parts.join(" ");
 }
 
+/* Komunikat po pojedynczej lotce (v2.8): TYLKO w zasięgu finishu.
+   Gdy przed lotką można było skończyć lega (albo po lotce nadal/już można),
+   czyta, ile zostało do końca, i podpowiedź kolejnego celu, jeśli finish
+   jest nadal możliwy. Poza zasięgiem finishu — cisza (zasady v2.3). */
+function dartAnnouncement(match, remBeforeDart, dartsLeftBefore, inBefore){
+  if(!match||match.phase!=="playing") return "";
+  var leg=currentLeg(match), idx=match.currentPlayerIdx;
+  var dartsLeft=3-(match.currentDarts||[]).length;
+  if(dartsLeft<=0||dartsLeft>=3) return "";
+  var rem=legRemaining(match,leg,idx)-
+    (match.currentDarts||[]).reduce(function(a,d){ return a+(d.scoredValue||0); },0);
+  if(rem<=0) return "";
+  var was=!!inBefore&&isCheckoutPossible(remBeforeDart,dartsLeftBefore,match.config.doubleOut);
+  var now=!!leg.inPlayers[idx]&&isCheckoutPossible(rem,dartsLeft,match.config.doubleOut);
+  if(!was&&!now) return "";
+  var hint=hintSpoken(rem,dartsLeft,match.config.doubleOut,
+    match.config.doubleIn,leg.inPlayers[idx]);
+  var txt=remainingSpoken(rem);
+  txt=txt.charAt(0).toUpperCase()+txt.slice(1);
+  return txt+"."+(hint?" "+hint:"");
+}
+
 /* ---------------- v2.2: nowy mecz przy trwającej rozgrywce ----------------
    Kończenie starej rozgrywki po potwierdzeniu: zwykły mecz/Cricket/AI
    trafia do historii jako przerwany (status "abandoned", poza statystykami,
@@ -2998,6 +3030,7 @@ if(typeof module !== "undefined" && module.exports){
     makeLiveSnapshot:makeLiveSnapshot,liveIsFresh:liveIsFresh,isRemoteLive:isRemoteLive,
     liveSummary:liveSummary,dartSpokenLabel:dartSpokenLabel,comboSpoken:comboSpoken,
     hintSpoken:hintSpoken,turnAnnouncement:turnAnnouncement,visitAnnouncement:visitAnnouncement,
+    dartAnnouncement:dartAnnouncement,
     polishNumber:polishNumber,remainingSpoken:remainingSpoken,
     scoreTextForMatch:scoreTextForMatch,matchResolvedWinner:matchResolvedWinner,
     abandonMatchRecord:abandonMatchRecord,abandonCricketRecord:abandonCricketRecord,
@@ -3457,6 +3490,10 @@ function announceTurn(){ if(state&&state.activeMatch) speak(turnAnnouncement(sta
 function announceVisit(visit){
   if(state&&state.activeMatch&&visit) speak(visitAnnouncement(state.activeMatch,visit));
 }
+function announceDart(remBeforeDart,dartsLeftBefore,inBefore){
+  if(state&&state.activeMatch)
+    speak(dartAnnouncement(state.activeMatch,remBeforeDart,dartsLeftBefore,inBefore));
+}
 function updateMatchMode(){
   /* Blokada scrolla TYLKO na ekranie samej rozgrywki. Ekran ustawiania
      nowego meczu (forceGameSetup/forceCricketSetup przy trwającej grze)
@@ -3866,15 +3903,18 @@ function renderLive(){
     if(i===curIdx&&m.phase==="playing") rem-=currentScored(m);
     var st=matchPlayerStats(m,i);
     var isCur=i===curIdx&&m.phase==="playing";
+    var liveDarts=st.darts+(isCur?m.currentDarts.length:0);
+    var liveAvg=liveDarts?(st.points+(isCur?currentScored(m):0))/liveDarts*3:0;
     html+='<div class="pcard'+(isCur?" active":"")+'" style="--pc:'+esc(p.color)+'">'+
       '<div class="who">'+avatarFor(p)+
       '<div style="min-width:0"><div class="pname">'+esc(p.name)+"</div>"+
+      '<div class="pavg">śr. <b class="num">'+(liveDarts?fmt1(liveAvg):"—")+"</b></div>"+
       '<div class="turn-tag">'+(isCur?"▶ Rzuca teraz":(i===leg.starterIdx?"Zaczynał leg":"&nbsp;"))+"</div></div></div>"+
       '<div class="remain num">'+rem+' <small>ZOSTAŁO</small></div>'+
       '<div class="pips">'+pipsHtml("Legi",sc.legs[i],legsNeed,"")+"</div>"+
       (cfg.setsEnabled?'<div class="pips">'+pipsHtml("Sety",sc.sets[i],setsNeed,"set")+"</div>":"")+
       '<div class="lstats">'+
-      "<div><div class=\"v num\">"+(st.darts?fmt1(st.avg):"—")+'</div><div class="l">Średnia</div></div>'+
+      "<div><div class=\"v num\">"+(liveDarts?fmt1(liveAvg):"—")+'</div><div class="l">Średnia</div></div>'+
       "<div><div class=\"v num\">"+(st.f9darts?fmt1(st.first9):"—")+'</div><div class="l">First 9</div></div>'+
       "<div><div class=\"v num\">"+st.n180+'</div><div class="l">× 180</div></div>'+
       "<div><div class=\"v num\">"+st.n100+'</div><div class="l">100+</div></div>'+
@@ -4031,7 +4071,8 @@ function throwDart(dart){
   var remBeforeDart=legRemaining(m,leg,idx)-currentScored(m);
   var inBefore=leg.inPlayers[idx];
   var scored=inBefore?dart.value:(dart.isDouble?dart.value:0);
-  var chance=inBefore&&isCheckoutPossible(remBeforeDart,3-m.currentDarts.length,cfg.doubleOut);
+  var dartsLeftBefore=3-m.currentDarts.length;
+  var chance=inBefore&&isCheckoutPossible(remBeforeDart,dartsLeftBefore,cfg.doubleOut);
   if(!inBefore&&dart.isDouble) leg.inPlayers[idx]=true;
   var d={base:dart.base,mult:dart.mult,value:dart.value,label:dart.label,
          isDouble:dart.isDouble,scoredValue:scored,inBefore:inBefore,checkoutChance:chance};
@@ -4042,6 +4083,7 @@ function throwDart(dart){
     commitCurrentVisit(m,outcome);
   }else{
     save({localOnly:true}); renderLive();
+    announceDart(remBeforeDart,dartsLeftBefore,inBefore);
   }
 }
 function submitQuickVisit(){
@@ -4795,8 +4837,14 @@ function renderSettings(){
     "<li>Gdyby dane zniknęły (np. inna przeglądarka), zaimportuj wcześniej pobrany plik JSON.</li>"+
     "</ol>"+
     '<div class="set-row"><div class="grow"><div class="t">🔊 Czytanie wyników głosem</div>'+
-    '<div class="d">Po zakończonej wizycie czyta, ile gracz trafił, a przy zmianie zawodnika — kto rzuca i ile ma do końca. Podpowiedź co trafić tylko, gdy można już kończyć lega. Działa na telefonie prowadzącym mecz.</div></div>'+
+    '<div class="d">Po zakończonej wizycie czyta, ile gracz trafił, a przy zmianie zawodnika — kto rzuca i ile ma do końca. W zasięgu finishu po każdej lotce mówi, ile zostało do końca, z podpowiedzią kolejnego celu. Działa na telefonie prowadzącym mecz.</div></div>'+
     '<label class="switch"><input type="checkbox" id="ttsToggle" '+(ttsEnabled()?"checked":"")+'><span class="track"></span></label></div>'+
+    '<h4 style="font-weight:920;margin-top:16px">Nowości w v2.8.0</h4>'+
+    '<ol class="steps">'+
+    "<li><b>Głos w zasięgu finishu 🔊</b> — gdy można już skończyć lega, po każdej lotce aplikacja mówi, ile zostało do końca, i podpowiada kolejny cel. Poza zasięgiem finishu czyta jak dotychczas: wynik po wizycie i ile zostało przy zmianie gracza.</li>"+
+    "<li><b>Średnia na karcie gracza</b> — średnia 3-lotkowa (śr.) widoczna przy nazwisku także na niskich ekranach, aktualizowana na żywo.</li>"+
+    "<li><b>Większe zero</b> — przycisk Pudło 0 na klawiaturze jest szerszy, wyższy i pomarańczowy, łatwiejszy do trafienia.</li>"+
+    "</ol>"+
     '<h4 style="font-weight:920;margin-top:16px">Nowości w v2.7.0</h4>'+
     '<ol class="steps">'+
     "<li><b>Anulowanie znika u wszystkich</b> — gdy ktoś anuluje/przerwie rozgrywkę, znika ona na telefonach całej drużyny: z listy „Rozgrywki w toku”, banerów kontynuacji i podglądu NA ŻYWO, a mecz turniejowy/ligowy wraca do stanu „do rozegrania” w drabince/tabeli. Jeśli miałeś ten mecz otwarty, zobaczysz komunikat „Mecz został anulowany”.</li>"+
