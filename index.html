@@ -205,6 +205,22 @@ input::placeholder{color:var(--muted2)}
 .player-card .mini .l{color:var(--muted2);font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
 .player-card .actions{display:flex;gap:8px;flex-wrap:wrap}
 .player-card .actions .btn{flex:1}
+.player-card.is-me{border-color:rgba(245,184,46,.75);box-shadow:0 0 0 2px rgba(245,184,46,.2),var(--shadow-sm)}
+.me-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1202;font-size:.72rem;font-weight:950;letter-spacing:.03em;white-space:nowrap;vertical-align:middle}
+.rank-row.is-me,.level-rank-row.is-me{background:rgba(245,184,46,.1);border-radius:14px;box-shadow:inset 0 0 0 1px rgba(245,184,46,.55)}
+.level-rank-row.is-me{padding-left:10px;padding-right:10px}
+.device-profile-card{border-color:rgba(245,184,46,.65)}
+.device-profile-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:14px}
+.device-profile-option{display:flex;align-items:center;gap:11px;width:100%;min-height:68px;padding:12px 14px;border-radius:16px;border:2px solid var(--line);background:rgba(10,18,36,.55);color:var(--text);text-align:left;font-weight:900}
+.device-profile-option:hover{border-color:var(--gold)}
+.device-profile-option .avatar{width:44px;height:44px}
+.device-profile-note{color:var(--muted);margin-top:8px}
+.device-profile-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;padding:12px 14px;border:1px solid rgba(245,184,46,.5);border-radius:14px;background:rgba(245,184,46,.09)}
+.device-profile-bar .grow{flex:1;min-width:190px}
+.match-screen .training-card label.field.training-profile-field{display:flex;align-items:center;gap:10px}
+.match-screen .training-card label.field.training-profile-field>span{display:block;margin:0;white-space:nowrap;color:var(--gold2)}
+.match-screen .training-card label.field.training-profile-field select{flex:1;min-width:0}
+@media(max-width:430px){.match-screen .training-card label.field.training-profile-field>span{font-size:.72rem;letter-spacing:.02em}}
 .color-row{display:flex;gap:10px;flex-wrap:wrap}
 .color-dot{width:44px;height:44px;border-radius:50%;border:3px solid transparent;padding:0;box-shadow:inset 0 -6px 12px rgba(0,0,0,.3),0 5px 12px rgba(0,0,0,.4);transition:transform .12s}
 .color-dot:hover{transform:scale(1.1)}
@@ -1164,7 +1180,7 @@ body.match-mode #toast{bottom:calc(8px + env(safe-area-inset-bottom,0px));paddin
    Jeden plik, 100% offline. Dane w localStorage pod stałym kluczem,
    niezależnym od wersji aplikacji (aktualizacja pliku = dane zostają).
    ================================================================ */
-var APP_VERSION = "3.1.0";
+var APP_VERSION = "3.2.0";
 var SCHEMA_VERSION = 3;
 var STORAGE_KEY = "gospodarze-darta.data";
 /* ================================================================
@@ -1762,6 +1778,18 @@ function hasRealData(data){
 }
 /* Payload wysyłany do chmury: tylko dane drużyny, bez konfiguracji sync
    i bez meczu w toku (ten zostaje lokalny na urządzeniu). */
+/* Profil tego telefonu jest wyłącznie lokalny: identyfikator gracza
+   trzymamy w osobnym kluczu localStorage i nigdy nie dokładamy go do
+   payloadu drużyny. Te czyste funkcje ułatwiają testowanie reguł. */
+function resolveDeviceProfileId(storedId,players){
+  if(!storedId||!Array.isArray(players)) return null;
+  return players.some(function(p){ return p&&p.id===storedId; })?storedId:null;
+}
+function defaultPlayerIdForDevice(deviceProfileId,players){
+  var resolved=resolveDeviceProfileId(deviceProfileId,players);
+  if(resolved) return resolved;
+  return Array.isArray(players)&&players.length?players[0].id:null;
+}
 function teamPayload(data){
   return {
     schemaVersion: data.schemaVersion || SCHEMA_VERSION,
@@ -3796,7 +3824,7 @@ if(typeof module !== "undefined" && module.exports){
     playerForm:playerForm,formRanking:formRanking,formLabelFor:formLabelFor,
     linearTrend:linearTrend,
     validateTeamCode:validateTeamCode,normalizeSyncUrl:normalizeSyncUrl,
-    hasRealData:hasRealData,teamPayload:teamPayload,createSyncEngine:createSyncEngine,
+    hasRealData:hasRealData,teamPayload:teamPayload,resolveDeviceProfileId:resolveDeviceProfileId,defaultPlayerIdForDevice:defaultPlayerIdForDevice,createSyncEngine:createSyncEngine,
     SYNC_SQL:SYNC_SQL,
     migrateData:migrateData,seedData:seedData,
     isCountedMatch:isCountedMatch,createTournament:createTournament,
@@ -4406,13 +4434,117 @@ function updateMatchMode(){
   var on=(currentView==="game"&&state&&!!state.activeMatch&&!forceGameSetup)||
     (currentView==="cricket"&&state&&!!state.activeCricket&&!forceCricketSetup)||
     (currentView==="levels"&&state&&levelSessionActive(state.levelSession)&&!forceLevelsOverview)||
-    currentView==="training";
+    (currentView==="training"&&state&&!!deviceProfileId());
   document.body.classList.toggle("match-mode",!!on);
 }
 
 function playerById(id){
   for(var i=0;i<state.players.length;i++) if(state.players[i].id===id) return state.players[i];
   return null;
+}
+
+/* ---------------- profil gracza tego telefonu (v3.2) ----------------
+   Wybór jest zapisany tylko w tej przeglądarce/telefonie. Nie trafia
+   do state ani teamPayload(), więc synchronizacja go nie nadpisuje
+   i każdy telefon może mieć innego właściciela. */
+var DEVICE_PROFILE_KEY="gospodarze-darta.deviceProfile";
+function storedDeviceProfileId(){
+  var id=storeGet(DEVICE_PROFILE_KEY);
+  return typeof id==="string"&&id?id:null;
+}
+function clearDeviceProfileStorage(){
+  delete memoryStore[DEVICE_PROFILE_KEY];
+  try{ localStorage.removeItem(DEVICE_PROFILE_KEY); }catch(e){}
+}
+function deviceProfileId(){
+  var stored=storedDeviceProfileId();
+  if(!stored) return null;
+  if(!state||!Array.isArray(state.players)) return stored;
+  var resolved=resolveDeviceProfileId(stored,state.players);
+  if(!resolved) clearDeviceProfileStorage();
+  return resolved;
+}
+function deviceProfile(){
+  var id=deviceProfileId();
+  return id?playerById(id):null;
+}
+function isDeviceProfile(id){ return !!id&&deviceProfileId()===id; }
+function meBadgeHtml(id){
+  return isDeviceProfile(id)?' <span class="me-badge">📱 Ty</span>':"";
+}
+function validateDeviceProfile(notify){
+  var stored=storedDeviceProfileId();
+  if(!stored||!state) return null;
+  var resolved=deviceProfileId();
+  if(stored&&!resolved&&notify)
+    toast("Twój profil gracza został usunięty — wybierz profil tego telefonu jeszcze raz.");
+  return resolved;
+}
+function refreshDeviceProfileViews(){
+  if(currentView==="settings") renderSettings();
+  else if(currentView==="levels") renderLevels();
+  else if(currentView==="training") renderTraining();
+  else if(currentView==="players") renderPlayers();
+  else if(currentView==="home") renderHome();
+  else if(currentView==="form") renderFormRanking();
+  else if(currentView==="ranking") renderRanking();
+  else if(currentView==="schedule") renderSchedule();
+  else if(currentView==="stats") renderProfile();
+  else if(currentView==="game") renderGame();
+  else if(currentView==="ai") renderAI();
+}
+function setDeviceProfile(id,opts){
+  opts=opts||{};
+  var player=id?playerById(id):null;
+  if(id&&!player) return false;
+  if(player) storeSet(DEVICE_PROFILE_KEY,player.id);
+  else clearDeviceProfileStorage();
+  if(player){
+    levelUI.playerId=player.id;
+    rsvpPlayerId=player.id;
+    aiSetup.playerId=player.id;
+    profilePlayerId=player.id;
+    if(opts.switchTraining){
+      training.playerId=player.id;
+      training.attempts=0; training.success=0; training.streak=0;
+      training.bestStreak=0; training.history=[];
+      newTrainingTarget(); saveTrainingSession();
+    }else if(!training.playerId||!playerById(training.playerId)||
+        (!training.attempts&&!(training.darts&&training.darts.length))){
+      training.playerId=player.id;
+      if(training.target!==null&&training.target!==undefined) saveTrainingSession();
+    }
+  }
+  if(opts.toast!==false)
+    toast(player?("📱 Ten telefon należy do gracza "+player.name+"."):
+      "Usunięto profil tego telefonu.");
+  if(opts.refresh!==false) refreshDeviceProfileViews();
+  return true;
+}
+function deviceProfilePickerHtml(context){
+  if(!state.players.length){
+    return '<div class="card empty"><div class="big">👥</div><h3>Brak graczy</h3>'+
+      "<p>Dodaj gracza w zakładce Gracze, aby wybrać profil tego telefonu.</p></div>";
+  }
+  return '<div class="card device-profile-card"><h3 style="font-size:1.25rem;font-weight:950">📱 Kim jesteś na tym telefonie?</h3>'+
+    '<p class="device-profile-note">Wybierz swój profil. '+
+    (context==="levels"?"Trening poziomowy zapisze postęp właśnie temu zawodnikowi.":
+      "Trening checkoutów zapisze statystyki właśnie temu zawodnikowi.")+
+    ' Wybór zostaje tylko na tym telefonie i nie synchronizuje się drużynie.</p>'+
+    '<div class="device-profile-grid">'+state.players.map(function(p){
+      return '<button type="button" class="device-profile-option" data-device-profile="'+p.id+'">'+
+        avatarFor(p)+'<span>'+esc(p.name)+'<small style="display:block;color:var(--muted);font-weight:750">'+
+        "To jestem ja · 🪜 lvl "+Math.min(levelReached(state.levelProgress,p.id),LEVEL_MAX)+
+        "</small></span></button>";
+    }).join("")+"</div></div>";
+}
+function deviceProfileBarHtml(context){
+  var me=deviceProfile();
+  if(!me) return "";
+  return '<div class="device-profile-bar"><span style="font-size:1.25rem">📱</span>'+
+    '<div class="grow"><b>Trenujesz jako: '+esc(me.name)+'</b> '+meBadgeHtml(me.id)+
+    '<div style="color:var(--muted);font-size:.88rem">Profil przypisany do tego telefonu.</div></div>'+
+    '<button type="button" class="btn small" data-device-change="'+context+'">Zmień profil</button></div>';
 }
 
 /* ---------------- nawigacja / toast / modal ---------------- */
@@ -4576,7 +4708,7 @@ function renderHome(){
       '<button class="btn small ghost" data-go="ranking">Pełny ranking i rekordy</button></div>'+
       eloTop.map(function(r,i){
         return '<div class="fixture"><b class="num">'+(i+1)+'.</b> '+avatarFor(r.player)+
-          '<div class="grow"><b>'+esc(r.player.name)+'</b></div>'+
+          '<div class="grow"><b>'+esc(r.player.name)+'</b>'+meBadgeHtml(r.player.id)+'</div>'+
           '<b class="num" style="color:var(--gold2);font-size:1.2rem">'+r.elo+"</b></div>";
       }).join("")+"</div>";
   }
@@ -4589,9 +4721,9 @@ function renderHome(){
 /* ---------------- GRACZE ---------------- */
 function playerCardHtml(p,withActions){
   var cs=playerCareerStats(state.matches,p.id);
-  var html='<div class="card player-card" style="--pc:'+esc(p.color)+'">'+
+  var html='<div class="card player-card'+(isDeviceProfile(p.id)?" is-me":"")+'" style="--pc:'+esc(p.color)+'">'+
     '<div class="head">'+avatarFor(p)+
-    '<div><div class="pname">'+esc(p.name)+'</div><div class="pmeta">'+
+    '<div><div class="pname">'+esc(p.name)+meBadgeHtml(p.id)+'</div><div class="pmeta">'+
     (cs.matchesPlayed?("Mecze: "+cs.matchesWon+"/"+cs.matchesPlayed+" wygranych"):"Jeszcze bez meczów")+
     "</div></div></div>"+
     '<div class="form-line">'+formBadgeHtml(playerForm(state.matches,p.id))+
@@ -4601,13 +4733,16 @@ function playerCardHtml(p,withActions){
     "<div><div class=\"v num\">"+cs.n180+'</div><div class="l">× 180</div></div>'+
     "<div><div class=\"v num\">"+fmtPct(cs.checkoutPct)+'</div><div class="l">Checkout</div></div>'+
     "</div>";
+  var deviceBtn=isDeviceProfile(p.id)?
+    '<button class="btn small" disabled>📱 Mój profil</button>':
+    '<button class="btn small" data-pact="device" data-id="'+p.id+'">📱 Ustaw jako mój profil</button>';
   if(withActions){
     html+='<div class="actions">'+
-      '<button class="btn small primary" data-pact="profile" data-id="'+p.id+'">Profil</button>'+
+      '<button class="btn small primary" data-pact="profile" data-id="'+p.id+'">Profil</button>'+deviceBtn+
       '<button class="btn small" data-pact="edit" data-id="'+p.id+'">Edytuj</button>'+
       '<button class="btn small ghost" data-pact="delete" data-id="'+p.id+'">Usuń</button></div>';
   }else{
-    html+='<div class="actions"><button class="btn small" data-pact="profile" data-id="'+p.id+'">Profil i wykresy</button></div>';
+    html+='<div class="actions"><button class="btn small" data-pact="profile" data-id="'+p.id+'">Profil i wykresy</button>'+deviceBtn+"</div>";
   }
   return html+"</div>";
 }
@@ -4700,9 +4835,14 @@ function deletePlayer(id){
   confirmModal("Usunąć gracza "+p.name+"?",
     "Gracz zniknie z listy i profilu. Zakończone mecze w historii zostaną zachowane.",
     "Usuń gracza",function(){
+      var wasDeviceProfile=storedDeviceProfileId()===id;
       state.players=state.players.filter(function(x){ return x.id!==id; });
       setup.selected=setup.selected.filter(function(x){ return x!==id; });
-      save(); renderPlayers(); renderHome(); toast("Usunięto gracza "+p.name+".");
+      if(wasDeviceProfile) clearDeviceProfileStorage();
+      save(); renderPlayers(); renderHome();
+      toast(wasDeviceProfile?
+        "Usunięto gracza "+p.name+" i profil tego telefonu — wybierz profil jeszcze raz w treningu lub ustawieniach.":
+        "Usunięto gracza "+p.name+".");
     },true);
 }
 /* ---------------- NOWY MECZ (setup) ---------------- */
@@ -4720,12 +4860,15 @@ function renderSetup(){
   var notice=$("#activeGameNotice"); if(notice) notice.innerHTML=activeGameNoticeHtml();
   setup.selected=setup.selected.filter(function(id){ return !!playerById(id); });
   if(!setup.selected.length&&state.players.length>=2){
-    setup.selected=[state.players[0].id,state.players[1].id];
+    var meId=deviceProfileId();
+    var first=meId||state.players[0].id;
+    var second=state.players.filter(function(p){ return p.id!==first; })[0];
+    setup.selected=[first,second.id];
   }
   $("#pickGrid").innerHTML=state.players.length?state.players.map(function(p){
     var ord=setup.selected.indexOf(p.id);
     return '<button class="pick'+(ord>=0?" sel":"")+'" data-pick="'+p.id+'">'+
-      avatarFor(p)+'<span class="pn">'+esc(p.name)+"</span>"+
+      avatarFor(p)+'<span class="pn">'+esc(p.name)+meBadgeHtml(p.id)+"</span>"+
       '<span class="ord">'+(ord+1)+"</span></button>";
   }).join(""):
     '<div class="empty" style="grid-column:1/-1"><h3>Brak graczy</h3><p>Dodaj graczy w zakładce Gracze.</p></div>';
@@ -5321,10 +5464,10 @@ function renderFormRanking(){
        "</b> · wcześniej ("+f.earlierCount+"): <b>"+fmt1(f.earlier.avg)+"</b>"+
        (f.preliminary?" · ocena wstępna":"")):
       "Za mało meczów, żeby ocenić formę — zagraj co najmniej 2 mecze (ma: "+f.matches+").";
-    return '<div class="card rank-row'+(f.enough?"":" dim")+'">'+
+    return '<div class="card rank-row'+(f.enough?"":" dim")+(isDeviceProfile(p.id)?" is-me":"")+'">'+
       '<div class="pos num">'+(f.enough?pos:"—")+"</div>"+
       avatarFor(p)+
-      '<div class="grow"><div class="rname">'+esc(p.name)+"</div>"+
+      '<div class="grow"><div class="rname">'+esc(p.name)+meBadgeHtml(p.id)+"</div>"+
       '<div class="rmeta">'+meta+"</div>"+
       '<div style="margin-top:6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">'+
       formBadgeHtml(f)+wlHtml(f)+"</div></div>"+
@@ -5378,7 +5521,7 @@ function renderProfile(){
       "<p>Dodaj gracza, aby zobaczyć jego profil i wykresy.</p></div>";
     return;
   }
-  if(!profilePlayerId||!playerById(profilePlayerId)) profilePlayerId=state.players[0].id;
+  if(!profilePlayerId||!playerById(profilePlayerId)) profilePlayerId=defaultPlayerIdForDevice(deviceProfileId(),state.players);
   sel.innerHTML=state.players.map(function(p){
     return '<option value="'+p.id+'"'+(p.id===profilePlayerId?" selected":"")+">"+esc(p.name)+"</option>";
   }).join("");
@@ -5405,10 +5548,10 @@ function renderProfile(){
   var distColors=["#5b6f96","#22b8cf","#34e39a","#f5b82e","#e8404f"];
   $("#profileBody").innerHTML=
     '<div class="card"><div class="profile-head">'+avatarFor(p)+
-    "<div><h2>"+esc(p.name)+'</h2><div style="color:var(--muted)">'+
+    "<div><h2>"+esc(p.name)+meBadgeHtml(p.id)+'</h2><div style="color:var(--muted)">'+
     (cs.matchesPlayed?("Rozegrane mecze: "+cs.matchesPlayed+" · wygrane: "+cs.matchesWon+
       " · legi: "+cs.legsWon+"–"+cs.legsLost):"Brak zakończonych meczów — statystyki pojawią się po pierwszej grze.")+
-    "</div></div></div>"+
+    "</div>"+(isDeviceProfile(p.id)?'<div style="margin-top:8px"><span class="badge gold">📱 Profil tego telefonu</span></div>':'<div style="margin-top:8px"><button class="btn small" data-pact="device" data-id="'+p.id+'">📱 Ustaw jako mój profil</button></div>')+"</div></div>"+
     '<div class="kpi-grid">'+kpis.map(function(k){
       return '<div class="stat-box"><div class="v num">'+esc(String(k[0]))+'</div><div class="l">'+esc(k[1])+"</div></div>";
     }).join("")+"</div></div>"+
@@ -5651,6 +5794,7 @@ function setupSync(){
         if(merged.levelSession) reconcileLevelSession(merged,merged.levelSession);
         var removed=applyCancelledGames(merged,{now:Date.now(),ownDeviceId:deviceId()});
         state=merged; save({remote:true});
+        validateDeviceProfile(true);
         if(removed.length) handleCancelledRemoved(removed);
         else refreshCurrentView();
       }
@@ -5794,6 +5938,26 @@ function syncSettingsHtml(){
 }
 
 /* ---------------- USTAWIENIA / DANE ---------------- */
+function deviceProfileSettingsHtml(){
+  var me=deviceProfile();
+  return '<div class="card device-profile-card" style="margin-top:16px">'+
+    '<h3 style="font-weight:920;font-size:1.15rem">📱 Profil tego telefonu</h3>'+
+    '<p style="color:var(--muted);margin-top:6px">Aplikacja rozpoznaje ten telefon jako wybranego gracza. '+
+    'Treningi domyślnie zapisują się temu zawodnikowi, a obecność w terminarzu potwierdzasz jako on. '+
+    'Wybór jest zapisany tylko na tym urządzeniu i nie synchronizuje się drużynie.</p>'+
+    (state.players.length?
+      '<label class="field" style="margin-top:14px"><span>To jestem ja / trenuję jako</span>'+
+      '<select id="deviceProfileSelect"><option value="">— wybierz swój profil —</option>'+
+      state.players.map(function(p){
+        return '<option value="'+p.id+'"'+(me&&p.id===me.id?" selected":"")+">"+esc(p.name)+"</option>";
+      }).join("")+"</select></label>"+
+      (me?'<div class="device-profile-bar">'+avatarFor(me)+'<div class="grow"><b>'+esc(me.name)+'</b> '+meBadgeHtml(me.id)+
+        '<div style="color:var(--muted);font-size:.88rem">Ten telefon jest przypisany do tego profilu.</div></div>'+
+        '<button type="button" class="btn small ghost" data-device-clear="1">Usuń przypisanie</button></div>':
+        '<p class="device-profile-note">Nie wybrano jeszcze profilu — aplikacja zapyta o niego przy wejściu w trening.</p>'):
+      '<p class="device-profile-note">Najpierw dodaj gracza w zakładce Gracze.</p>')+
+    "</div>";
+}
 function renderSettings(){
   $("#settingsBody").innerHTML=
     '<div class="card"><div class="set-row"><div class="grow">'+
@@ -5803,6 +5967,8 @@ function renderSettings(){
     state.matches.filter(function(m){ return m.status==="finished"; }).length+
     (state.activeMatch?" · mecz w toku":"")+"</div></div>"+
     '<span class="badge gold">v'+APP_VERSION+"</span></div></div>"+
+
+    deviceProfileSettingsHtml()+
 
     syncSettingsHtml()+
 
@@ -5830,6 +5996,10 @@ function renderSettings(){
     '<div class="set-row"><div class="grow"><div class="t">🎉 Dźwięk osiągnięć</div>'+
     '<div class="d">Fanfara i grafika z gratulacjami, gdy gracz zdobędzie nową odznakę.</div></div>'+
     '<label class="switch"><input type="checkbox" id="badgeSoundToggle" '+(badgeSoundEnabled()?"checked":"")+'><span class="track"></span></label></div>'+
+    '<h4 style="font-weight:920;margin-top:16px">Nowości w v3.2.0</h4>'+
+    '<ol class="steps">'+
+    "<li><b>Profil tego telefonu 📱</b> — wybierz „To jestem ja” w ustawieniach, na karcie gracza albo przy pierwszym wejściu w trening. Telefon pamięta wybór tylko u siebie (bez synchronizacji), trening poziomowy i checkoutów zapisuje się właściwemu zawodnikowi, a w rankingach zobaczysz oznaczenie „Ty”. Obecność w terminarzu i nowy mecz też podpowiadają Twój profil.</li>"+
+    "</ol>"+
     '<h4 style="font-weight:920;margin-top:16px">Nowości w v3.1.0</h4>'+
     '<ol class="steps">'+
     "<li><b>Trening poziomowy 🪜</b> — 20 poziomów, każdy z 3 zadaniami, od prostych (single 20, dowolna double, wizyta 30+) do trudnych (180, checkout 170, średnia 70+). Zadania na danym lvl są <b>identyczne dla każdego gracza</b>, bez losowania, więc postępy drużyny można porównywać w rankingu treningowym.</li>"+
@@ -5961,7 +6131,7 @@ function importDataFile(file){
       "Plik zawiera "+parsed.players.length+" graczy i "+parsed.matches.length+
       " meczów. Obecne dane na tym urządzeniu zostaną zastąpione.",
       "Importuj",function(){
-        state=parsed; ensureBadgeBaseline(state,true);
+        state=parsed; ensureBadgeBaseline(state,true); validateDeviceProfile(true);
         setup.selected=[]; profilePlayerId=null;
         save(); showView("settings"); renderHome();
         toast("Zaimportowano dane.");
@@ -5991,7 +6161,7 @@ function pickPlayersHtml(selected,attr){
   return state.players.length?state.players.map(function(p){
     var sel=selected.indexOf(p.id)>=0;
     return '<button class="pick'+(sel?" sel":"")+'" '+attr+'="'+p.id+'">'+
-      avatarFor(p)+'<span class="pn">'+esc(p.name)+'</span><span class="ord">✓</span></button>';
+      avatarFor(p)+'<span class="pn">'+esc(p.name)+meBadgeHtml(p.id)+'</span><span class="ord">✓</span></button>';
   }).join(""):'<div class="empty" style="grid-column:1/-1"><h3>Brak graczy</h3><p>Dodaj graczy w zakładce Gracze.</p></div>';
 }
 function matchConfigFrom(selScore,selLegs){
@@ -6205,9 +6375,9 @@ function renderRanking(){
     '<div class="card"><h3 style="font-size:1.2rem;font-weight:920;margin-bottom:6px">🥇 Ranking siły (Elo)</h3>'+
     '<p style="color:var(--muted);margin-bottom:12px">Start 1000, po każdym meczu 1 na 1 punkty przechodzą od przegranego do wygranego — im silniejszy przeciwnik, tym więcej zyskujesz.</p>'+
     (elo.length?elo.map(function(r,i){
-      return '<div class="rank-row" style="border:1px solid var(--line);border-radius:14px;background:rgba(10,18,36,.5)">'+
+      return '<div class="rank-row'+(isDeviceProfile(r.player.id)?" is-me":"")+'" style="border:1px solid var(--line);border-radius:14px;background:rgba(10,18,36,.5)">'+
         '<div class="pos num">'+(i+1)+"</div>"+avatarFor(r.player)+
-        '<div class="grow"><div class="rname">'+esc(r.player.name)+"</div>"+
+        '<div class="grow"><div class="rname">'+esc(r.player.name)+meBadgeHtml(r.player.id)+"</div>"+
         '<div class="rmeta">Mecze 1v1: '+r.won+"/"+r.played+" wygranych</div></div>"+
         sparklineSvg(r.history.slice(-10),r.player.color)+
         '<div class="num" style="font-size:1.5rem;font-weight:970;color:var(--gold2)">'+r.elo+"</div></div>";
@@ -6227,7 +6397,7 @@ function renderRanking(){
 var rsvpPlayerId=null;
 function renderSchedule(){
   if(!rsvpPlayerId||!playerById(rsvpPlayerId))
-    rsvpPlayerId=state.players.length?state.players[0].id:null;
+    rsvpPlayerId=defaultPlayerIdForDevice(deviceProfileId(),state.players);
   var now=Date.now();
   var upcoming=state.events.filter(function(e){ return e.startsAt>=now-3*3600*1000; })
     .sort(function(a,b){ return a.startsAt-b.startsAt; });
@@ -6237,7 +6407,7 @@ function renderSchedule(){
     var att=e.attendance||{};
     var chips=state.players.map(function(p){
       var st=att[p.id];
-      return '<span class="rsvp-chip '+(st||"")+'">'+esc(p.name)+
+      return '<span class="rsvp-chip '+(st||"")+'">'+esc(p.name)+(isDeviceProfile(p.id)?" (Ty)":"")+
         (st==="yes"?" ✓":(st==="no"?" ✗":" ?"))+"</span>";
     }).join("");
     var my=rsvpPlayerId?att[rsvpPlayerId]:null;
@@ -6254,7 +6424,7 @@ function renderSchedule(){
       '<button class="btn small '+(my==="no"?"danger":"")+'" data-eact="no" data-id="'+e.id+'">✗ Nie będę</button></div></div>';
   }
   $("#scheduleBody").innerHTML=
-    (state.players.length?'<div class="card" style="margin-bottom:16px"><label class="field" style="margin:0"><span>Potwierdzasz obecność jako</span>'+
+    (state.players.length?'<div class="card" style="margin-bottom:16px"><label class="field" style="margin:0"><span>Potwierdzasz obecność jako'+(deviceProfile()?" (profil tego telefonu: "+esc(deviceProfile().name)+")":"")+'</span>'+
       '<select id="rsvpPlayerSelect">'+state.players.map(function(p){
         return '<option value="'+p.id+'"'+(p.id===rsvpPlayerId?" selected":"")+">"+esc(p.name)+"</option>";
       }).join("")+"</select></label></div>":"")+
@@ -6412,7 +6582,7 @@ var aiTimer=null;
 function renderAI(){
   /* setup AI dostępny też przy trwającym meczu — start poprosi o potwierdzenie */
   if(!aiSetup.playerId||!playerById(aiSetup.playerId))
-    aiSetup.playerId=state.players.length?state.players[0].id:null;
+    aiSetup.playerId=defaultPlayerIdForDevice(deviceProfileId(),state.players);
   $("#aiBody").innerHTML=activeGameNoticeHtml()+'<div class="card">'+
     '<label class="field"><span>Twój gracz</span><select id="aiPlayerSelect">'+
     state.players.map(function(p){
@@ -6495,13 +6665,26 @@ function newTrainingTarget(){
 }
 function renderTraining(){
   if(training.target===null) restoreTrainingSession();
-  if(!training.playerId||!playerById(training.playerId))
-    training.playerId=state.players.length?state.players[0].id:null;
+  var meId=deviceProfileId();
+  if(!meId){
+    $("#trainingBody").innerHTML=activeGamesSectionHtml()+deviceProfilePickerHtml("training");
+    updateMatchMode(); return;
+  }
+  if(!training.playerId||!playerById(training.playerId)){
+    training.playerId=meId;
+    training.attempts=0; training.success=0; training.streak=0; training.bestStreak=0; training.history=[];
+    newTrainingTarget(); saveTrainingSession();
+  }else if(training.playerId!==meId&&!training.attempts&&
+      !(training.darts&&training.darts.length)){
+    /* świeża sesja bez rzutów przechodzi na profil tego telefonu */
+    training.playerId=meId; newTrainingTarget(); saveTrainingSession();
+  }
   if(training.target===null) newTrainingTarget();
   var stats=training.playerId?(state.trainingStats[training.playerId]||null):null;
   var sug=training.remaining>0?checkoutSuggestion(training.remaining,3-training.darts.length,true):null;
   $("#trainingBody").innerHTML='<div class="match-screen"><div class="card training-card">'+
-    '<label class="field"><span>Gracz</span><select id="trainingPlayerSelect">'+
+    (training.playerId!==deviceProfileId()?'<div class="device-profile-bar"><div class="grow"><b>Trwa sesja gracza '+esc((playerById(training.playerId)||{}).name||"")+'</b><div style="color:var(--muted);font-size:.88rem">Wybierz swój profil poniżej, aby przełączyć trening na siebie; statystyki sesji zaczną się od nowa.</div></div></div>':"")+
+    '<label class="field training-profile-field"><span>Trenujesz jako: '+esc((playerById(training.playerId)||{}).name||"")+' (profil tego telefonu)</span><select id="trainingPlayerSelect">'+
     state.players.map(function(p){
       return '<option value="'+p.id+'"'+(p.id===training.playerId?" selected":"")+">"+esc(p.name)+"</option>";
     }).join("")+"</select></label>"+
@@ -6603,10 +6786,12 @@ function trainingThrow(dart){
    Zadania per lvl są stałe i identyczne dla każdego gracza. */
 var levelUI={playerId:null,mult:1};
 function levelPlayerId(){
+  var meId=deviceProfileId();
+  if(meId) return meId;
   if(levelUI.playerId&&playerById(levelUI.playerId)) return levelUI.playerId;
   if(state.levelSession&&playerById(state.levelSession.playerId))
     return state.levelSession.playerId;
-  return state.players.length?state.players[0].id:null;
+  return null;
 }
 function saveLevelSession(){
   if(state.levelSession) reconcileLevelSession(state,state.levelSession);
@@ -6631,9 +6816,9 @@ function levelRankingHtml(selectedId){
     '<p style="color:var(--muted);margin-top:6px">Wszyscy mają te same zadania na danym lvl, więc postępy są porównywalne.</p>'+
     rows.map(function(r,i){
       var sum=r.summary;
-      return '<div class="level-rank-row"><b class="num" style="min-width:28px">'+(i+1)+'.</b>'+
+      return '<div class="level-rank-row'+(isDeviceProfile(r.player.id)?" is-me":"")+'"><b class="num" style="min-width:28px">'+(i+1)+'.</b>'+
         avatarFor(r.player)+'<div style="flex:1;min-width:0"><b>'+esc(r.player.name)+"</b>"+
-        (r.player.id===selectedId?' <span style="color:var(--muted)">(wybrany)</span>':"")+
+        meBadgeHtml(r.player.id)+(r.player.id===selectedId&&!isDeviceProfile(r.player.id)?' <span style="color:var(--muted)">(wybrany)</span>':"")+
         '<div class="level-progress" style="margin:5px 0 2px"><i style="width:'+sum.pct+'%"></i></div>'+
         '<span style="color:var(--muted);font-size:.85rem">'+
         (sum.finished?"ukończone wszystkie poziomy 👑":
@@ -6669,6 +6854,12 @@ function renderLevels(){
     updateMatchMode(); return;
   }
   var sess=state.levelSession;
+  var meId=deviceProfileId();
+  if(!meId){
+    body.innerHTML=activeGamesSectionHtml()+deviceProfilePickerHtml("levels")+
+      levelRankingHtml(null)+levelListHtml(createLevelProgress());
+    updateMatchMode(); return;
+  }
   if(levelSessionActive(sess)&&!forceLevelsOverview&&playerById(sess.playerId)){
     renderLevelSession(); return;
   }
@@ -6680,7 +6871,7 @@ function renderLevels(){
   var hasSession=levelSessionActive(sess);
   body.innerHTML=
     activeGamesSectionHtml()+
-    '<div class="card"><label class="field"><span>Gracz</span><select id="levelPlayerSelect">'+
+    '<div class="card">'+deviceProfileBarHtml("levels")+'<label class="field"><span>Trenujesz jako (profil tego telefonu)</span><select id="levelPlayerSelect">'+
     state.players.map(function(pl){
       return '<option value="'+pl.id+'"'+(pl.id===pid?" selected":"")+">"+esc(pl.name)+"</option>";
     }).join("")+"</select></label>"+
@@ -6739,9 +6930,9 @@ function renderLevelSession(){
   var sug=task.type==="checkout"&&sess.remaining>0?
     checkoutSuggestion(sess.remaining,3-sess.visitDarts.length,true):null;
   $("#levelsBody").innerHTML='<div class="match-screen">'+
-    '<div class="match-top"><span class="title">🪜 Trening poziomowy · '+esc(player.name)+
+    '<div class="match-top"><span class="title">🪜 Trenujesz jako: '+esc(player.name)+meBadgeHtml(player.id)+
     ' · lvl '+sum.displayLevel+"</span>"+
-    '<button class="btn" data-lvact="overview">Poziomy</button>'+
+    '<button class="btn" data-lvact="overview">Zmień profil / poziomy</button>'+
     '<button class="btn" data-lvact="exit">Wyjdź</button></div>'+
     '<div class="card training-card">'+
     '<div class="level-sub">Poziom '+prog.level+" — "+esc(def.title)+
@@ -6774,8 +6965,12 @@ function renderLevelSession(){
   updateMatchMode();
 }
 function startLevelTraining(){
-  var pid=levelPlayerId();
-  if(!pid){ toast("Najpierw dodaj gracza."); return; }
+  var pid=deviceProfileId();
+  if(!pid){
+    forceLevelsOverview=true; renderLevels();
+    toast("Wybierz, kim jesteś na tym telefonie, aby trening zapisał się właściwemu zawodnikowi.");
+    return;
+  }
   var prog=ensureLevelProgress(state,pid);
   if(prog.level>LEVEL_MAX){ toast("Ten gracz ukończył już wszystkie poziomy 👑"); return; }
   function begin(){
@@ -7008,6 +7203,7 @@ function voiceConfirm(context){
 /* ---------------- inicjalizacja i zdarzenia ---------------- */
 function init(){
   state=loadState();
+  validateDeviceProfile(false);
   if(ensureBadgeBaseline(state,true)) save({localOnly:true});
   $("#logoSmall").innerHTML=dartboardSvg(false);
   $("#heroBoard").innerHTML=dartboardSvg(true);
@@ -7030,10 +7226,38 @@ function init(){
       if(dest==="game"&&go.closest("nav")) forceGameSetup=false;
       showView(dest); return;
     }
+    var devicePick=e.target.closest("[data-device-profile]");
+    if(devicePick){
+      var pickedId=devicePick.getAttribute("data-device-profile");
+      var wasTraining=currentView==="training";
+      setDeviceProfile(pickedId,{switchTraining:wasTraining,refresh:false});
+      if(currentView==="levels"){
+        forceLevelsOverview=!(levelSessionActive(state.levelSession)&&
+          state.levelSession.playerId===pickedId);
+        renderLevels();
+      }else if(wasTraining) renderTraining();
+      else refreshDeviceProfileViews();
+      return;
+    }
+    if(e.target.closest("[data-device-clear]")){
+      setDeviceProfile(null,{});
+      return;
+    }
+    var deviceChange=e.target.closest("[data-device-change]");
+    if(deviceChange){
+      var dctx=deviceChange.getAttribute("data-device-change");
+      if(dctx==="levels"){ forceLevelsOverview=true; renderLevels(); }
+      else if(dctx==="training"){
+        var sel=document.getElementById("trainingPlayerSelect");
+        if(sel) sel.focus();
+      }
+      return;
+    }
     var pact=e.target.closest("[data-pact]");
     if(pact){
       var id=pact.getAttribute("data-id"), act=pact.getAttribute("data-pact");
       if(act==="profile"){ profilePlayerId=id; showView("stats"); }
+      if(act==="device") setDeviceProfile(id,{});
       if(act==="edit") openPlayerForm(playerById(id));
       if(act==="delete") deletePlayer(id);
       return;
@@ -7242,7 +7466,7 @@ function init(){
         guardActiveGames(function(){
           training.attempts=0; training.success=0; training.streak=0; training.bestStreak=0; training.history=[];
           if(!training.playerId||!playerById(training.playerId))
-            training.playerId=state.players.length?state.players[0].id:null;
+            training.playerId=defaultPlayerIdForDevice(deviceProfileId(),state.players);
           newTrainingTarget(); saveTrainingSession(); renderTraining();
           toast("Nowy trening rozpoczęty.");
         });
@@ -7271,7 +7495,7 @@ function init(){
             state={schemaVersion:SCHEMA_VERSION,seeded:true,players:[],matches:[],activeMatch:null,
               tournaments:[],leagues:[],events:[],trainingStats:{},activeCricket:null,live:null,
               cancelledGames:[],badgeBaseline:{},trainingSession:null,levelProgress:{},levelSession:null};
-            setup.selected=[]; profilePlayerId=null; save();
+            setup.selected=[]; profilePlayerId=null; clearDeviceProfileStorage(); levelUI.playerId=null; rsvpPlayerId=null; aiSetup.playerId=null; training.playerId=null; save();
             showView("settings"); renderHome(); toast("Dane zresetowane.");
           },true);
       }
@@ -7288,13 +7512,17 @@ function init(){
   document.addEventListener("change",function(e){
     if(e.target.id==="rsvpPlayerSelect"){ rsvpPlayerId=e.target.value; renderSchedule(); }
     if(e.target.id==="aiPlayerSelect"){ aiSetup.playerId=e.target.value; }
+    if(e.target.id==="deviceProfileSelect"){
+      setDeviceProfile(e.target.value||null,{});
+    }
     if(e.target.id==="levelPlayerSelect"){
-      levelUI.playerId=e.target.value; forceLevelsOverview=true; renderLevels();
+      forceLevelsOverview=true;
+      setDeviceProfile(e.target.value,{refresh:false});
+      renderLevels();
     }
     if(e.target.id==="trainingPlayerSelect"){
-      training.playerId=e.target.value;
-      training.attempts=0; training.success=0; training.streak=0; training.bestStreak=0; training.history=[];
-      newTrainingTarget(); saveTrainingSession(); renderTraining();
+      setDeviceProfile(e.target.value,{switchTraining:true,refresh:false});
+      renderTraining();
     }
     if(e.target.id==="leagueRematches"){ leagueSetup.rematches=e.target.checked; }
     if(e.target.id==="ttsToggle"){
