@@ -943,7 +943,7 @@ body.match-mode .brand .name{display:none}
    Jeden plik, 100% offline. Dane w localStorage pod stałym kluczem,
    niezależnym od wersji aplikacji (aktualizacja pliku = dane zostają).
    ================================================================ */
-var APP_VERSION = "2.2.0";
+var APP_VERSION = "2.3.0";
 var SCHEMA_VERSION = 3;
 var STORAGE_KEY = "gospodarze-darta.data";
 /* ================================================================
@@ -2317,53 +2317,92 @@ function liveSummary(live){
       return {name:p.name,remaining:rem,legs:sc.legs[i],sets:sc.sets[i]};
     })};
 }
-/* Etykieta lotki do przeczytania na głos: T20 -> „triple 20”. */
+/* Polska odmiana liczebników 0–999 do komunikatów głosowych. */
+function polishNumber(n){
+  n=Math.round(Number(n)||0);
+  if(n<0) return "minus "+polishNumber(-n);
+  var ones=["zero","jeden","dwa","trzy","cztery","pięć","sześć","siedem","osiem","dziewięć",
+    "dziesięć","jedenaście","dwanaście","trzynaście","czternaście","piętnaście","szesnaście",
+    "siedemnaście","osiemnaście","dziewiętnaście"];
+  var tens=["","","dwadzieścia","trzydzieści","czterdzieści","pięćdziesiąt","sześćdziesiąt",
+    "siedemdziesiąt","osiemdziesiąt","dziewięćdziesiąt"];
+  var hundreds=["","sto","dwieście","trzysta","czterysta","pięćset","sześćset","siedemset",
+    "osiemset","dziewięćset"];
+  if(n<20) return ones[n];
+  var parts=[];
+  if(n>=100) parts.push(hundreds[Math.floor(n/100)]);
+  var rest=n%100;
+  if(rest>=20){
+    parts.push(tens[Math.floor(rest/10)]);
+    if(rest%10) parts.push(ones[rest%10]);
+  }else if(rest>0){
+    parts.push(ones[rest]);
+  }
+  return parts.join(" ");
+}
+/* „zostało/zostały” + liczba, gramatycznie: zostały dwieście czterdzieści
+   dwa (końcówka 2–4 poza 12–14), zostało osiemnaście / sto czterdzieści. */
+function remainingSpoken(n){
+  n=Math.round(Number(n)||0);
+  var last=n%10, last2=n%100;
+  var verb=(last>=2&&last<=4&&!(last2>=12&&last2<=14))?"zostały":"zostało";
+  return verb+" "+polishNumber(n);
+}
+/* Etykieta lotki do przeczytania na głos po polsku:
+   T20 -> „potrójna dwudziestka”, D16 -> „podwójna szesnastka”. */
+var DART_NOUNS=["","jedynka","dwójka","trójka","czwórka","piątka","szóstka","siódemka",
+  "ósemka","dziewiątka","dziesiątka","jedenastka","dwunastka","trzynastka","czternastka",
+  "piętnastka","szesnastka","siedemnastka","osiemnastka","dziewiętnastka","dwudziestka"];
 function dartSpokenLabel(label){
   if(label==="Bull") return "bull";
   if(label==="25") return "dwadzieścia pięć";
   if(label==="0") return "pudło";
   var m=/^([SDT])(\d+)$/.exec(String(label||""));
   if(!m) return String(label||"");
-  var kind=m[1]==="T"?"triple":(m[1]==="D"?"double":"single");
-  return kind+" "+m[2];
+  var noun=DART_NOUNS[Number(m[2])]||polishNumber(Number(m[2]));
+  if(m[1]==="T") return "potrójna "+noun;
+  if(m[1]==="D") return "podwójna "+noun;
+  return noun;
 }
 function comboSpoken(combo){
   return (combo||[]).map(dartSpokenLabel).join(", ");
 }
-/* Podpowiedź słowna: co musi trafić gracz przy danym wyniku. */
+/* Podpowiedź słowna TYLKO, gdy można już kończyć lega (checkout w zasięgu
+   pozostałych lotek). Bez finishu — cisza, żadnych „celuj w triple 20”. */
 function hintSpoken(remaining, dartsLeft, doubleOut, doubleIn, isIn){
-  if(doubleIn&&!isIn) return "Najpierw double in: traf dowolny double albo bull.";
   if(remaining<=0) return "";
+  if(doubleIn&&!isIn) return "";
   var sug=checkoutSuggestion(remaining,dartsLeft||3,doubleOut);
   if(sug) return "Podpowiedź: "+comboSpoken(sug)+".";
-  if(remaining>170) return "Podpowiedź: celuj w triple 20.";
-  return "Brak finishu w tej wizycie. Ustaw się na dobry double, na przykład zostaw 40 albo 32.";
+  return "";
 }
-/* Komunikat na zmianę zawodnika. */
+/* Komunikat na kolej nowego gracza: kto rzuca, ile do końca i podpowiedź
+   tylko przy możliwym finishu. */
 function turnAnnouncement(match){
   if(!match||match.phase!=="playing") return "";
   var leg=currentLeg(match), idx=match.currentPlayerIdx;
   var rem=legRemaining(match,leg,idx)-
     (match.currentDarts||[]).reduce(function(a,d){ return a+(d.scoredValue||0); },0);
   var name=match.players[idx].name;
-  return name+", zostało "+rem+". "+
-    hintSpoken(rem,3-(match.currentDarts||[]).length,match.config.doubleOut,
-      match.config.doubleIn,leg.inPlayers[idx]);
+  var hint=hintSpoken(rem,3-(match.currentDarts||[]).length,match.config.doubleOut,
+    match.config.doubleIn,leg.inPlayers[idx]);
+  return name+", "+remainingSpoken(rem)+"."+(hint?" "+hint:"");
 }
-/* Komunikat po wizycie: wynik + następny zawodnik / koniec lega lub meczu. */
+/* Komunikat po ZAKOŃCZONEJ wizycie (po 3. lotce / bust / finish): ile gracz
+   trafił, potem kolej następnego gracza. Po 1. i 2. lotce nic nie czytamy. */
 function visitAnnouncement(match, visit){
   if(!match||!visit) return "";
   var who=match.players[visit.playerIdx].name;
   var parts=[];
   if(visit.bust){
-    parts.push("Bust. "+who+" zostaje na "+visit.remainingAfter+".");
+    parts.push("Bust. "+who+", "+remainingSpoken(visit.remainingAfter)+".");
   }else if(visit.win){
     if(match.phase==="matchEnd")
-      parts.push(who+" wygrywa mecz! Finish "+visit.finish+".");
+      parts.push(who+" wygrywa mecz! Finish: "+polishNumber(visit.finish)+".");
     else
-      parts.push(who+" wygrywa lega. Finish "+visit.finish+".");
+      parts.push(who+" wygrywa lega. Finish: "+polishNumber(visit.finish)+".");
   }else{
-    parts.push(visit.total+". "+who+", zostało "+visit.remainingAfter+".");
+    parts.push(who+": "+polishNumber(visit.total)+".");
   }
   if(match.phase==="playing") parts.push(turnAnnouncement(match));
   else if(match.phase==="legEnd") parts.push("Następny leg za chwilę.");
@@ -2556,6 +2595,7 @@ if(typeof module !== "undefined" && module.exports){
     makeLiveSnapshot:makeLiveSnapshot,liveIsFresh:liveIsFresh,isRemoteLive:isRemoteLive,
     liveSummary:liveSummary,dartSpokenLabel:dartSpokenLabel,comboSpoken:comboSpoken,
     hintSpoken:hintSpoken,turnAnnouncement:turnAnnouncement,visitAnnouncement:visitAnnouncement,
+    polishNumber:polishNumber,remainingSpoken:remainingSpoken,
     scoreTextForMatch:scoreTextForMatch,matchResolvedWinner:matchResolvedWinner,
     abandonMatchRecord:abandonMatchRecord,abandonCricketRecord:abandonCricketRecord,
     trainingSessionActive:trainingSessionActive,activeGamesInfo:activeGamesInfo,
@@ -4220,8 +4260,12 @@ function renderSettings(){
     "<li>Gdyby dane zniknęły (np. inna przeglądarka), zaimportuj wcześniej pobrany plik JSON.</li>"+
     "</ol>"+
     '<div class="set-row"><div class="grow"><div class="t">🔊 Czytanie wyników głosem</div>'+
-    '<div class="d">Po każdej zmianie zawodnika aplikacja czyta po polsku, kto rzuca, ile ma do końca i co musi trafić (podpowiedź finishu). Działa na telefonie prowadzącym mecz.</div></div>'+
+    '<div class="d">Po zakończonej wizycie czyta, ile gracz trafił, a przy zmianie zawodnika — kto rzuca i ile ma do końca. Podpowiedź co trafić tylko, gdy można już kończyć lega. Działa na telefonie prowadzącym mecz.</div></div>'+
     '<label class="switch"><input type="checkbox" id="ttsToggle" '+(ttsEnabled()?"checked":"")+'><span class="track"></span></label></div>'+
+    '<h4 style="font-weight:920;margin-top:16px">Nowości w v2.3.0</h4>'+
+    '<ol class="steps">'+
+    "<li><b>Czytanie głosem po polsku 🔊</b> — wynik wizyty czyta dopiero po 3. lotce (ile gracz trafił), przy zmianie zawodnika mówi, kto rzuca i ile ma do końca, a podpowiedź co trafić tylko, gdy można już kończyć lega. Liczby odmienia po polsku: osiemnaście, dwadzieścia, sto czterdzieści.</li>"+
+    "</ol>"+
     '<h4 style="font-weight:920;margin-top:16px">Nowości w v2.2.0</h4>'+
     '<ol class="steps">'+
     "<li><b>Nowy mecz przy trwającej rozgrywce</b> — przycisk „＋ Nowy” w meczu/Crickecie i „🎯 Nowy mecz” na Start. Przy starcie nowej rozgrywki aplikacja pokaże, co trwa (tryb, gracze, wynik) i zapyta o potwierdzenie: „Zakończ stary i rozpocznij nowy”, „Wróć do trwającego meczu” albo „Anuluj”.</li>"+
