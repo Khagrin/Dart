@@ -67,7 +67,7 @@ nav.bottom{
   backdrop-filter:blur(14px);border-top:1px solid var(--line);
   padding:6px 4px calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
 }
-nav.bottom .row{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;max-width:640px;margin:0 auto}
+nav.bottom .row{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;max-width:640px;margin:0 auto}
 nav.bottom button{
   min-height:52px;border:0;border-radius:14px;background:transparent;color:var(--muted);
   font-size:.66rem;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 1px;
@@ -528,6 +528,49 @@ details.sync-help{margin-top:16px;border:1px solid var(--line);border-radius:14p
 details.sync-help summary{cursor:pointer;font-weight:900;font-size:1.02rem}
 pre.sql{background:#060b18;border:1px solid var(--line);border-radius:12px;padding:14px;
   overflow-x:auto;font-size:.8rem;line-height:1.5;color:#b9f4d8;white-space:pre}
+
+/* ---------- v2.0: rozgrywki, ranking, terminarz, cricket, trening ---------- */
+.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.avatar{overflow:hidden}
+.menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.menu-card{min-height:104px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(165deg,var(--panel2),var(--panel));color:var(--text);padding:16px;text-align:left;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shadow-sm)}
+.menu-card .ic{font-size:1.7rem;line-height:1}
+.menu-card b{font-size:1.02rem}
+.menu-card span{color:var(--muted);font-size:.85rem}
+.tabs{display:flex;gap:6px;background:#0a1224;border:1px solid var(--line);border-radius:14px;padding:5px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button{flex:1;min-height:46px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-weight:850;padding:8px 10px}
+.tabs button.active{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1202}
+.bracket{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;align-items:start}
+.bracket-col h3{margin-bottom:10px;font-size:1rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.bmatch{border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(10,18,36,.55);margin-bottom:10px}
+.bmatch .bp{display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-weight:800}
+.bmatch .bp.win{color:var(--gold2)}
+.bmatch .bp.lose{color:var(--muted2)}
+.bmatch .btn{width:100%;margin-top:8px}
+.fixture{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:rgba(10,18,36,.5);margin-bottom:9px}
+.fixture .grow{flex:1;min-width:180px}
+.record-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.record-card .rv{font-size:1.9rem;font-weight:970;color:var(--gold2)}
+.record-card .rl{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.05em;font-weight:800}
+.badge-grid{display:flex;flex-wrap:wrap;gap:9px}
+.odznaka{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border-radius:999px;border:1px solid rgba(245,184,46,.5);background:rgba(245,184,46,.12);font-weight:850}
+.odznaka.locked{opacity:.42;border-color:var(--line);background:rgba(10,18,36,.5);filter:grayscale(1)}
+.event-card{margin-bottom:14px}
+.rsvp-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.rsvp-chip{display:inline-flex;gap:6px;align-items:center;padding:6px 11px;border-radius:999px;border:1px solid var(--line);font-weight:750;font-size:.9rem}
+.rsvp-chip.yes{border-color:rgba(34,192,122,.6);color:var(--green2)}
+.rsvp-chip.no{border-color:rgba(232,64,79,.55);color:#ff8b96}
+.cricket-table{width:100%;border-collapse:collapse}
+.cricket-table th,.cricket-table td{padding:9px 6px;text-align:center;border-bottom:1px solid rgba(38,54,90,.6);font-weight:850}
+.cricket-table td:first-child{color:var(--gold2);font-size:1.05rem}
+.marks{font-size:1.25rem;letter-spacing:2px;color:var(--green2)}
+.marks.closed{color:var(--gold2)}
+.big-target{font-size:3.4rem;font-weight:980;color:var(--gold2);line-height:1;text-align:center}
+.mode-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.photo-preview{width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid var(--line2)}
+input[type="date"],input[type="time"],textarea{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line2);background:#0a1224;color:var(--text);padding:10px 12px}
+textarea{min-height:74px;resize:vertical}
+@media (max-width:430px){.menu-grid{grid-template-columns:1fr 1fr}.big-target{font-size:2.7rem}}
 </style>
 </head>
 <body>
@@ -569,6 +612,7 @@ pre.sql{background:#060b18;border:1px solid var(--line);border-radius:12px;paddi
           <button class="btn" data-go="players">Gracze</button>
           <button class="btn ghost" data-go="stats">Statystyki</button>
           <button class="btn ghost" data-go="form">📈 Ranking formy</button>
+          <button class="btn ghost" data-go="compete">🏆 Turniej i liga</button>
         </div>
       </div>
       <div class="hero-board" id="heroBoard" aria-hidden="true"></div>
@@ -579,6 +623,7 @@ pre.sql{background:#060b18;border:1px solid var(--line);border-radius:12px;paddi
       <div class="section-head"><h2>Ostatnie mecze</h2><button class="btn small ghost" data-go="history">Cała historia</button></div>
       <div id="homeRecent"></div>
     </div>
+    <div id="homeExtra"></div>
     <div class="section">
       <div class="section-head"><h2>Drużyna</h2><button class="btn small ghost" data-go="players">Zarządzaj graczami</button></div>
       <div id="homePlayers"></div>
@@ -588,7 +633,14 @@ pre.sql{background:#060b18;border:1px solid var(--line);border-radius:12px;paddi
   <!-- GRA -->
   <section class="view" id="view-game">
     <div id="gameSetup">
-      <div class="section-head" style="margin-top:24px">
+      <div class="section-head" style="margin-top:24px"><div><h2>Graj</h2><div class="hint">Wybierz tryb: klasyczny mecz, Cricket, gra z komputerem albo trening checkoutów.</div></div></div>
+      <div class="mode-cards">
+        <button class="menu-card" data-go="game"><span class="ic">🎯</span><b>Mecz 301/501/701</b><span>Klasyczna gra drużyny</span></button>
+        <button class="menu-card" data-go="cricket"><span class="ic">🦗</span><b>Cricket</b><span>Zamykanie 20–15 i bull</span></button>
+        <button class="menu-card" data-go="ai"><span class="ic">🤖</span><b>Gra z komputerem</b><span>Przeciwnik AI, 4 poziomy</span></button>
+        <button class="menu-card" data-go="training"><span class="ic">🎓</span><b>Trening checkoutów</b><span>Losowe zakończenia 2–170</span></button>
+      </div>
+      <div class="section-head">
         <div><h2>Nowy mecz</h2><div class="hint">Wybierz graczy w kolejności rzutów — pierwszy zaczyna pierwszego lega, potem start rotuje.</div></div>
       </div>
       <div class="card">
@@ -683,6 +735,72 @@ pre.sql{background:#060b18;border:1px solid var(--line);border-radius:12px;paddi
     <div id="formRanking"></div>
   </section>
 
+
+  <!-- ROZGRYWKI: TURNIEJ + LIGA -->
+  <section class="view" id="view-compete">
+    <div class="section-head" style="margin-top:24px"><div><h2>Turniej i liga</h2><div class="hint">Drabinka pucharowa i sezon każdy z każdym — mecze grasz normalnie, wyniki same trafiają do tabeli.</div></div></div>
+    <div class="tabs" id="competeTabs">
+      <button data-ctab="tournament" class="active">🏆 Turniej</button>
+      <button data-ctab="league">📋 Liga</button>
+    </div>
+    <div id="competeBody"></div>
+  </section>
+
+  <!-- RANKING ELO + REKORDY -->
+  <section class="view" id="view-ranking">
+    <div class="section-head" style="margin-top:24px"><div><h2>Ranking i rekordy</h2><div class="hint">Ranking siły Elo (mecze 1 na 1) oraz rekordy całej drużyny.</div></div></div>
+    <div id="rankingBody"></div>
+  </section>
+
+  <!-- TERMINARZ -->
+  <section class="view" id="view-schedule">
+    <div class="section-head" style="margin-top:24px"><div><h2>Terminarz spotkań</h2><div class="hint">Umówcie się na grę i potwierdźcie obecność — wszystko synchronizuje się drużynie.</div></div>
+    <button class="btn primary" id="addEventBtn">+ Nowe spotkanie</button></div>
+    <div id="scheduleBody"></div>
+  </section>
+
+  <!-- CRICKET -->
+  <section class="view" id="view-cricket">
+    <div class="section-head" style="margin-top:24px"><div><h2>Cricket</h2><div class="hint">Zamknij liczby 20–15 i bull (3 trafienia), potem punktuj na zamkniętych liczbach. Wygrywa, kto zamknie wszystko i ma najwięcej punktów.</div></div></div>
+    <div id="cricketBody"></div>
+  </section>
+
+  <!-- GRA Z KOMPUTEREM -->
+  <section class="view" id="view-ai">
+    <div class="section-head" style="margin-top:24px"><div><h2>Gra z komputerem</h2><div class="hint">Mecz treningowy przeciwko AI. Nie wpływa na ranking Elo, rekordy ani ligę.</div></div></div>
+    <div id="aiBody"></div>
+  </section>
+
+  <!-- TRENING CHECKOUTÓW -->
+  <section class="view" id="view-training">
+    <div class="section-head" style="margin-top:24px"><div><h2>Trening checkoutów</h2><div class="hint">Losowe zakończenie, 3 lotki, double out. Buduj serię udanych finishów.</div></div></div>
+    <div id="trainingBody"></div>
+  </section>
+
+  <!-- PODSUMOWANIE WIECZORU -->
+  <section class="view" id="view-summary">
+    <div class="section-head" style="margin-top:24px"><div><h2>Podsumowanie wieczoru</h2><div class="hint">Statystyki z wybranego dnia i gotowy tekst do wysłania na grupę.</div></div></div>
+    <div id="summaryBody"></div>
+  </section>
+
+  <!-- WIĘCEJ -->
+  <section class="view" id="view-more">
+    <div class="section-head" style="margin-top:24px"><div><h2>Więcej</h2><div class="hint">Rankingi, rekordy, terminarz i ustawienia.</div></div></div>
+    <div class="menu-grid">
+      <button class="menu-card" data-go="compete"><span class="ic">🏆</span><b>Turniej i liga</b><span>Drabinka i tabela sezonu</span></button>
+      <button class="menu-card" data-go="ranking"><span class="ic">🥇</span><b>Ranking Elo i rekordy</b><span>Siła graczy i rekordy drużyny</span></button>
+      <button class="menu-card" data-go="form"><span class="ic">📈</span><b>Ranking formy</b><span>Progres i spadek formy</span></button>
+      <button class="menu-card" data-go="stats"><span class="ic">📊</span><b>Profil i wykresy</b><span>Odznaki i pojedynki</span></button>
+      <button class="menu-card" data-go="history"><span class="ic">🗂️</span><b>Historia meczów</b><span>Wszystkie zakończone mecze</span></button>
+      <button class="menu-card" data-go="schedule"><span class="ic">📅</span><b>Terminarz</b><span>Spotkania i obecność</span></button>
+      <button class="menu-card" data-go="summary"><span class="ic">🌙</span><b>Podsumowanie wieczoru</b><span>Tekst na grupę drużyny</span></button>
+      <button class="menu-card" data-go="cricket"><span class="ic">🦗</span><b>Cricket</b><span>Drugi tryb gry</span></button>
+      <button class="menu-card" data-go="ai"><span class="ic">🤖</span><b>Gra z komputerem</b><span>Trening solo</span></button>
+      <button class="menu-card" data-go="training"><span class="ic">🎓</span><b>Trening checkoutów</b><span>Ćwicz zakończenia</span></button>
+      <button class="menu-card" data-go="settings"><span class="ic">⚙️</span><b>Ustawienia</b><span>Sync, kopia zapasowa</span></button>
+    </div>
+  </section>
+
   <!-- USTAWIENIA -->
   <section class="view" id="view-settings">
     <div class="section-head" style="margin-top:24px">
@@ -705,8 +823,8 @@ pre.sql{background:#060b18;border:1px solid var(--line);border-radius:12px;paddi
    Jeden plik, 100% offline. Dane w localStorage pod stałym kluczem,
    niezależnym od wersji aplikacji (aktualizacja pliku = dane zostają).
    ================================================================ */
-var APP_VERSION = "1.2.3";
-var SCHEMA_VERSION = 1;
+var APP_VERSION = "2.0.0";
+var SCHEMA_VERSION = 2;
 var STORAGE_KEY = "gospodarze-darta.data";
 /* ================================================================
    SYNCHRONIZACJA DRUŻYNY — konfiguracja wbudowana w plik.
@@ -1041,7 +1159,8 @@ function matchPlayerStats(m, playerIdx){
 function playerCareerStats(matches, playerId){
   var agg = emptyAgg();
   var played = 0, won = 0, perMatch = [];
-  var sorted = matches.slice().sort(function(a,b){ return (a.finishedAt||a.createdAt)-(b.finishedAt||b.createdAt); });
+  var sorted = matches.filter(function(m){ return !m.aiMatch && (!m.kind || m.kind==="x01"); })
+    .sort(function(a,b){ return (a.finishedAt||a.createdAt)-(b.finishedAt||b.createdAt); });
   sorted.forEach(function(m){
     var idx = -1;
     m.players.forEach(function(p,i){ if(p.playerId===playerId) idx=i; });
@@ -1179,7 +1298,8 @@ function seedData(){
       {id:uid(), name:"Adin", color:PLAYER_COLORS[0], createdAt:Date.now()},
       {id:uid(), name:"Gość", color:PLAYER_COLORS[1], createdAt:Date.now()}
     ],
-    matches: [], activeMatch: null, updatedAt: 0
+    matches: [], activeMatch: null, updatedAt: 0,
+    tournaments: [], leagues: [], events: [], trainingStats: {}
   };
 }
 function migrateData(raw){
@@ -1193,10 +1313,21 @@ function migrateData(raw){
     if(data.activeMatch === undefined) data.activeMatch = null;
     data.schemaVersion = 1; v = 1;
   }
-  // przyszłe migracje dopisujemy tutaj (v1 -> v2 itd.),
+  // v1 -> v2: turnieje, liga, terminarz, statystyki treningu, zdjęcia graczy
+  if(v < 2){
+    if(!Array.isArray(data.tournaments)) data.tournaments = [];
+    if(!Array.isArray(data.leagues)) data.leagues = [];
+    if(!Array.isArray(data.events)) data.events = [];
+    if(!data.trainingStats || typeof data.trainingStats!=="object") data.trainingStats = {};
+    data.schemaVersion = 2; v = 2;
+  }
   // klucz localStorage pozostaje ten sam, więc dane przetrwają aktualizację.
   if(!Array.isArray(data.players)) data.players = [];
   if(!Array.isArray(data.matches)) data.matches = [];
+  if(!Array.isArray(data.tournaments)) data.tournaments = [];
+  if(!Array.isArray(data.leagues)) data.leagues = [];
+  if(!Array.isArray(data.events)) data.events = [];
+  if(!data.trainingStats || typeof data.trainingStats!=="object") data.trainingStats = {};
   if(data.activeMatch === undefined) data.activeMatch = null;
   if(typeof data.updatedAt !== "number") data.updatedAt = 0;
   data.schemaVersion = SCHEMA_VERSION;
@@ -1236,6 +1367,9 @@ function normalizeSyncUrl(url){
 function hasRealData(data){
   if(!data) return false;
   if(Array.isArray(data.matches) && data.matches.length) return true;
+  if(Array.isArray(data.tournaments) && data.tournaments.length) return true;
+  if(Array.isArray(data.leagues) && data.leagues.length) return true;
+  if(Array.isArray(data.events) && data.events.length) return true;
   var players = Array.isArray(data.players) ? data.players : [];
   if(players.length > 2) return true;
   return players.some(function(p){ return p.name !== "Adin" && p.name !== "Gość"; });
@@ -1247,6 +1381,10 @@ function teamPayload(data){
     schemaVersion: data.schemaVersion || SCHEMA_VERSION,
     players: data.players || [],
     matches: data.matches || [],
+    tournaments: data.tournaments || [],
+    leagues: data.leagues || [],
+    events: data.events || [],
+    trainingStats: data.trainingStats || {},
     updatedAt: typeof data.updatedAt === "number" ? data.updatedAt : 0
   };
 }
@@ -1460,6 +1598,546 @@ function createSyncEngine(deps){
           markDirty:markDirty, refreshStatus:refreshStatus, enabled:enabled,
           getStatus:function(){ return status; }};
 }
+
+/* ---------------- v2.0: turniej, liga, Elo, rekordy, odznaki, cricket, AI ---------------- */
+function isCountedMatch(m){
+  return m && m.status==="finished" && (!m.kind || m.kind==="x01") && !m.aiMatch;
+}
+function shuffleArr(arr,rng){
+  var a=arr.slice(), r=rng||Math.random;
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(r()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
+}
+function bracketSize(n){ var s=2; while(s<n) s*=2; return s; }
+function roundName(matchesInRound){
+  if(matchesInRound===1) return "Finał";
+  if(matchesInRound===2) return "Półfinały";
+  if(matchesInRound===4) return "Ćwierćfinały";
+  return "1/"+matchesInRound+" finału";
+}
+/* Turniej drabinkowy: gracze losowani, wolne losy (bye) dla brakujących miejsc. */
+function createTournament(playerIds,config,rng){
+  var ids=shuffleArr(playerIds,rng);
+  var size=bracketSize(Math.max(2,ids.length));
+  var rounds=[], first=[];
+  var realMatches=ids.length-size/2;          // mecze z dwoma graczami w 1. rundzie
+  var byeMatches=size/2-realMatches;          // wolne losy
+  var queue=ids.slice();
+  for(var i=0;i<byeMatches;i++)
+    first.push({id:uid(),p1:queue.shift(),p2:null,winnerId:null,score:null,matchId:null});
+  for(var k=0;k<realMatches;k++)
+    first.push({id:uid(),p1:queue.shift(),p2:queue.shift(),winnerId:null,score:null,matchId:null});
+  rounds.push(first);
+  var count=first.length;
+  while(count>1){
+    count=Math.floor(count/2);
+    var round=[];
+    for(var j=0;j<count;j++) round.push({id:uid(),p1:null,p2:null,winnerId:null,score:null,matchId:null});
+    rounds.push(round);
+  }
+  var t={id:uid(),createdAt:Date.now(),finishedAt:null,status:"active",
+    config:config||{startScore:501,legsValue:3},playerIds:ids,rounds:rounds,championId:null};
+  advanceTournament(t);
+  return t;
+}
+/* Wolne losy przechodzą dalej; zwycięzcy trafiają do kolejnej rundy. */
+function advanceTournament(t){
+  var changed=true, guard=0;
+  while(changed&&guard++<20){
+    changed=false;
+    t.rounds.forEach(function(round,ri){
+      round.forEach(function(m,mi){
+        if(!m.winnerId){
+          if(m.p1&&!m.p2&&ri===0){ m.winnerId=m.p1; m.score="wolny los"; changed=true; }
+          else if(m.p2&&!m.p1&&ri===0){ m.winnerId=m.p2; m.score="wolny los"; changed=true; }
+        }
+        if(m.winnerId&&ri<t.rounds.length-1){
+          var next=t.rounds[ri+1][Math.floor(mi/2)];
+          var slot=mi%2===0?"p1":"p2";
+          if(next[slot]!==m.winnerId){ next[slot]=m.winnerId; changed=true; }
+        }
+      });
+    });
+  }
+  var final=t.rounds[t.rounds.length-1][0];
+  if(final.winnerId&&t.status!=="finished"){
+    t.status="finished"; t.championId=final.winnerId; t.finishedAt=Date.now();
+  }
+  return t;
+}
+function tournamentRecordResult(t,bracketMatchId,winnerId,score,matchId){
+  var found=null;
+  t.rounds.forEach(function(round){ round.forEach(function(m){ if(m.id===bracketMatchId) found=m; }); });
+  if(!found) return null;
+  found.winnerId=winnerId; found.score=score; found.matchId=matchId||null;
+  advanceTournament(t);
+  return found;
+}
+/* Liga każdy z każdym (algorytm kołowy), opcjonalnie rewanże. */
+function createLeague(playerIds,config,rematches){
+  var ids=playerIds.slice();
+  if(ids.length%2===1) ids.push(null);
+  var n=ids.length, fixtures=[], arr=ids.slice();
+  function addRound(roundNo,list){
+    for(var i=0;i<n/2;i++){
+      var a=list[i], b=list[n-1-i];
+      if(a&&b) fixtures.push({id:uid(),round:roundNo,p1:a,p2:b,played:false,
+        winnerId:null,legs1:0,legs2:0,matchId:null});
+    }
+  }
+  for(var r=0;r<n-1;r++){
+    addRound(r+1,arr);
+    arr=[arr[0],arr[n-1]].concat(arr.slice(1,n-1));
+  }
+  if(rematches){
+    var base=fixtures.slice();
+    base.forEach(function(f){
+      fixtures.push({id:uid(),round:f.round+(n-1),p1:f.p2,p2:f.p1,played:false,
+        winnerId:null,legs1:0,legs2:0,matchId:null});
+    });
+  }
+  return {id:uid(),createdAt:Date.now(),finishedAt:null,status:"active",
+    config:config||{startScore:501,legsValue:3},playerIds:playerIds.slice(),
+    rematches:!!rematches,fixtures:fixtures,championId:null};
+}
+function leagueTable(league){
+  var rows={};
+  league.playerIds.forEach(function(id){
+    rows[id]={playerId:id,played:0,won:0,lost:0,points:0,legsFor:0,legsAgainst:0};
+  });
+  league.fixtures.forEach(function(f){
+    if(!f.played) return;
+    var a=rows[f.p1], b=rows[f.p2]; if(!a||!b) return;
+    a.played++; b.played++;
+    a.legsFor+=f.legs1; a.legsAgainst+=f.legs2;
+    b.legsFor+=f.legs2; b.legsAgainst+=f.legs1;
+    if(f.winnerId===f.p1){ a.won++; a.points+=2; b.lost++; }
+    else if(f.winnerId===f.p2){ b.won++; b.points+=2; a.lost++; }
+  });
+  return Object.keys(rows).map(function(k){ return rows[k]; }).sort(function(x,y){
+    if(y.points!==x.points) return y.points-x.points;
+    var dx=x.legsFor-x.legsAgainst, dy=y.legsFor-y.legsAgainst;
+    if(dy!==dx) return dy-dx;
+    if(y.legsFor!==x.legsFor) return y.legsFor-x.legsFor;
+    return 0;
+  });
+}
+function leagueRecordResult(league,fixtureId,winnerId,legs1,legs2,matchId){
+  var f=null;
+  league.fixtures.forEach(function(x){ if(x.id===fixtureId) f=x; });
+  if(!f) return null;
+  f.played=true; f.winnerId=winnerId; f.legs1=legs1; f.legs2=legs2; f.matchId=matchId||null;
+  if(league.fixtures.every(function(x){ return x.played; })&&league.status==="active"){
+    league.status="finished"; league.finishedAt=Date.now();
+    var table=leagueTable(league);
+    league.championId=table.length?table[0].playerId:null;
+  }
+  return f;
+}
+/* Ranking Elo z meczów 1 na 1 (start 1000, K=32), z historią trendu. */
+function eloRanking(players,matches){
+  var rating={},history={},played={},won={};
+  players.forEach(function(p){ rating[p.id]=1000; history[p.id]=[1000]; played[p.id]=0; won[p.id]=0; });
+  var list=matches.filter(function(m){
+    return isCountedMatch(m)&&m.players.length===2&&m.winnerIdx!==null&&m.winnerIdx!==undefined;
+  }).sort(function(a,b){ return (a.finishedAt||a.createdAt)-(b.finishedAt||b.createdAt); });
+  list.forEach(function(m){
+    var a=m.players[0].playerId, b=m.players[1].playerId;
+    if(rating[a]===undefined){ rating[a]=1000; history[a]=[1000]; played[a]=0; won[a]=0; }
+    if(rating[b]===undefined){ rating[b]=1000; history[b]=[1000]; played[b]=0; won[b]=0; }
+    var ea=1/(1+Math.pow(10,(rating[b]-rating[a])/400));
+    var sa=m.winnerIdx===0?1:0;
+    rating[a]+=32*(sa-ea);
+    rating[b]+=32*((1-sa)-(1-ea));
+    played[a]++; played[b]++;
+    if(sa) won[a]++; else won[b]++;
+    history[a].push(Math.round(rating[a]));
+    history[b].push(Math.round(rating[b]));
+  });
+  return players.map(function(p){
+    return {player:p,elo:Math.round(rating[p.id]),played:played[p.id],won:won[p.id],
+      history:history[p.id]};
+  }).sort(function(x,y){ return y.elo-x.elo; });
+}
+/* Bilans bezpośredni gracza vs każdego przeciwnika. */
+function headToHead(matches,playerId){
+  var out={};
+  matches.filter(isCountedMatch).forEach(function(m){
+    var idx=-1;
+    m.players.forEach(function(p,i){ if(p.playerId===playerId) idx=i; });
+    if(idx<0) return;
+    var myStats=matchPlayerStats(m,idx);
+    m.players.forEach(function(p,i){
+      if(i===idx) return;
+      var r=out[p.playerId]||(out[p.playerId]={playerId:p.playerId,name:p.name,color:p.color,
+        matches:0,won:0,lost:0,legsFor:0,legsAgainst:0,points:0,darts:0});
+      r.matches++;
+      if(m.winnerIdx===idx) r.won++; else if(m.winnerIdx!==null&&m.winnerIdx!==undefined) r.lost++;
+      var legsFor=0,legsAgainst=0;
+      m.legs.forEach(function(l){
+        if(l.winnerIdx===idx) legsFor++;
+        else if(l.winnerIdx===i) legsAgainst++;
+      });
+      r.legsFor+=legsFor; r.legsAgainst+=legsAgainst;
+      r.points+=myStats.points; r.darts+=myStats.darts;
+    });
+  });
+  return Object.keys(out).map(function(k){
+    var r=out[k]; r.avg=r.darts?r.points/r.darts*3:0; return r;
+  }).sort(function(a,b){ return b.matches-a.matches; });
+}
+/* Rekordy drużyny. */
+function teamRecords(players,matches){
+  var list=matches.filter(isCountedMatch).sort(function(a,b){
+    return (a.finishedAt||a.createdAt)-(b.finishedAt||b.createdAt);
+  });
+  var nameOf={};
+  players.forEach(function(p){ nameOf[p.id]=p.name; });
+  var rec={bestAvg:null,bestCheckout:null,most180Match:null,most180Total:null,
+    longestStreak:null,fastestLeg:null};
+  var total180={},streak={},bestStreak={};
+  list.forEach(function(m){
+    var date=m.finishedAt||m.createdAt;
+    m.players.forEach(function(p,i){
+      var st=matchPlayerStats(m,i);
+      var nm=nameOf[p.playerId]||p.name;
+      if(st.darts>=9&&(!rec.bestAvg||st.avg>rec.bestAvg.value))
+        rec.bestAvg={value:st.avg,playerId:p.playerId,name:nm,date:date};
+      if(st.bestFinish&&(!rec.bestCheckout||st.bestFinish>rec.bestCheckout.value))
+        rec.bestCheckout={value:st.bestFinish,playerId:p.playerId,name:nm,date:date};
+      if(st.n180&&(!rec.most180Match||st.n180>rec.most180Match.value))
+        rec.most180Match={value:st.n180,playerId:p.playerId,name:nm,date:date};
+      total180[p.playerId]=(total180[p.playerId]||0)+st.n180;
+      if(st.bestLeg!==null&&(!rec.fastestLeg||st.bestLeg<rec.fastestLeg.value))
+        rec.fastestLeg={value:st.bestLeg,playerId:p.playerId,name:nm,date:date};
+      if(m.players.length>=2){
+        if(m.winnerIdx===i){
+          streak[p.playerId]=(streak[p.playerId]||0)+1;
+          if(!bestStreak[p.playerId]||streak[p.playerId]>bestStreak[p.playerId].value)
+            bestStreak[p.playerId]={value:streak[p.playerId],playerId:p.playerId,name:nm,date:date};
+        }else streak[p.playerId]=0;
+      }
+    });
+  });
+  Object.keys(total180).forEach(function(id){
+    if(total180[id]&&(!rec.most180Total||total180[id]>rec.most180Total.value))
+      rec.most180Total={value:total180[id],playerId:id,name:nameOf[id]||id,date:null};
+  });
+  Object.keys(bestStreak).forEach(function(id){
+    if(!rec.longestStreak||bestStreak[id].value>rec.longestStreak.value)
+      rec.longestStreak=bestStreak[id];
+  });
+  return rec;
+}
+var BADGES=[
+  {id:"first180",icon:"🎯",name:"Pierwsza 180",desc:"Rzuć 180 w meczu"},
+  {id:"checkout100",icon:"💯",name:"Finish 100+",desc:"Skończ lega checkoutem 100+"},
+  {id:"checkout170",icon:"👑",name:"Big Fish 170",desc:"Skończ lega checkoutem 170"},
+  {id:"avg60",icon:"🔥",name:"Średnia 60+",desc:"Średnia meczu co najmniej 60"},
+  {id:"avg80",icon:"⚡",name:"Średnia 80+",desc:"Średnia meczu co najmniej 80"},
+  {id:"wins10",icon:"🏅",name:"10 wygranych",desc:"Wygraj 10 meczów"},
+  {id:"wins50",icon:"🏆",name:"50 wygranych",desc:"Wygraj 50 meczów"},
+  {id:"tournament",icon:"🥇",name:"Mistrz turnieju",desc:"Wygraj turniej drabinkowy"},
+  {id:"league",icon:"📋",name:"Mistrz ligi",desc:"Wygraj sezon ligowy"},
+  {id:"n180x10",icon:"🎰",name:"10× 180",desc:"Rzuć łącznie 10 razy 180"},
+  {id:"fastleg",icon:"🚀",name:"Leg w 12 lotkach",desc:"Wygraj lega w maks. 12 lotkach"},
+  {id:"streak5",icon:"🌊",name:"Seria 5",desc:"5 wygranych meczów z rzędu"}
+];
+function playerBadges(playerId,matches,tournaments,leagues){
+  var cs=playerCareerStats(matches,playerId);
+  var bestAvg=0;
+  cs.perMatch.forEach(function(x){ if(x.darts>=9&&x.avg>bestAvg) bestAvg=x.avg; });
+  var streak=0,bestStreak=0;
+  cs.perMatch.forEach(function(x){
+    if(x.won){ streak++; if(streak>bestStreak) bestStreak=streak; } else streak=0;
+  });
+  var earned={
+    first180:cs.n180>=1, checkout100:cs.bestFinish>=100, checkout170:cs.bestFinish>=170,
+    avg60:bestAvg>=60, avg80:bestAvg>=80, wins10:cs.matchesWon>=10, wins50:cs.matchesWon>=50,
+    tournament:(tournaments||[]).some(function(t){ return t.championId===playerId; }),
+    league:(leagues||[]).some(function(l){ return l.championId===playerId; }),
+    n180x10:cs.n180>=10, fastleg:cs.bestLeg!==null&&cs.bestLeg<=12, streak5:bestStreak>=5
+  };
+  return BADGES.map(function(b){
+    return {id:b.id,icon:b.icon,name:b.name,desc:b.desc,earned:!!earned[b.id]};
+  });
+}
+/* Podsumowanie dnia (wieczoru). */
+function eveningSummary(matches,dayStart,dayEnd){
+  var list=matches.filter(function(m){
+    var t=m.finishedAt||m.createdAt;
+    return isCountedMatch(m)&&t>=dayStart&&t<dayEnd;
+  });
+  var wins={},bestAvg=null,most180=null,total180=0,bestCheckout=null;
+  list.forEach(function(m){
+    if(m.winnerIdx!==null&&m.winnerIdx!==undefined){
+      var w=m.players[m.winnerIdx];
+      wins[w.playerId]=wins[w.playerId]||{name:w.name,count:0};
+      wins[w.playerId].count++;
+    }
+    m.players.forEach(function(p,i){
+      var st=matchPlayerStats(m,i);
+      total180+=st.n180;
+      if(st.darts>=9&&(!bestAvg||st.avg>bestAvg.value)) bestAvg={value:st.avg,name:p.name};
+      if(st.n180&&(!most180||st.n180>most180.value)) most180={value:st.n180,name:p.name};
+      if(st.bestFinish&&(!bestCheckout||st.bestFinish>bestCheckout.value))
+        bestCheckout={value:st.bestFinish,name:p.name};
+    });
+  });
+  var winList=Object.keys(wins).map(function(k){ return wins[k]; })
+    .sort(function(a,b){ return b.count-a.count; });
+  return {matches:list.length,wins:winList,bestAvg:bestAvg,most180:most180,
+    total180:total180,bestCheckout:bestCheckout,list:list};
+}
+/* ---------------- Cricket ---------------- */
+var CRICKET_NUMBERS=[20,19,18,17,16,15,25];
+function createCricket(players){
+  return {id:uid(),kind:"cricket",createdAt:Date.now(),finishedAt:null,status:"active",
+    players:players.map(function(p){ return {playerId:p.id,name:p.name,color:p.color}; }),
+    marks:players.map(function(){ var o={}; CRICKET_NUMBERS.forEach(function(n){ o[n]=0; }); return o; }),
+    points:players.map(function(){ return 0; }),
+    visits:[],currentPlayerIdx:0,currentDarts:[],winnerIdx:null};
+}
+function cricketAllClosed(game,idx){
+  return CRICKET_NUMBERS.every(function(n){ return game.marks[idx][n]>=3; });
+}
+function cricketWinner(game){
+  for(var i=0;i<game.players.length;i++){
+    if(!cricketAllClosed(game,i)) continue;
+    var ahead=true;
+    for(var j=0;j<game.players.length;j++){
+      if(j!==i&&game.points[j]>game.points[i]) ahead=false;
+    }
+    if(ahead) return i;
+  }
+  return null;
+}
+/* Jedna lotka w Crickecie. Zwraca opis trafienia. */
+function cricketThrow(game,dart){
+  var idx=game.currentPlayerIdx;
+  var num=dart.base===50?25:dart.base;
+  var hits=0,scored=0;
+  if(CRICKET_NUMBERS.indexOf(num)>=0){
+    hits=dart.base===50?2:(dart.base===25?1:dart.mult);
+    var before=game.marks[idx][num];
+    var needed=Math.max(0,3-before);
+    var extra=Math.max(0,hits-needed);
+    game.marks[idx][num]=Math.min(3,before+hits);
+    if(extra>0){
+      var othersOpen=game.players.some(function(_,j){
+        return j!==idx&&game.marks[j][num]<3;
+      });
+      if(othersOpen){ scored=extra*num; game.points[idx]+=scored; }
+    }
+  }
+  var rec={base:dart.base,mult:dart.mult,value:dart.value,label:dart.label,
+    isDouble:dart.isDouble,number:num,hits:hits,scored:scored};
+  game.currentDarts.push(rec);
+  var win=cricketWinner(game);
+  if(win!==null){
+    game.visits.push({playerIdx:idx,darts:game.currentDarts.slice(),
+      points:game.currentDarts.reduce(function(a,d){ return a+d.scored; },0)});
+    game.currentDarts=[];
+    game.winnerIdx=win; game.status="finished"; game.finishedAt=Date.now();
+  }else if(game.currentDarts.length>=3){
+    game.visits.push({playerIdx:idx,darts:game.currentDarts.slice(),
+      points:game.currentDarts.reduce(function(a,d){ return a+d.scored; },0)});
+    game.currentDarts=[];
+    game.currentPlayerIdx=(idx+1)%game.players.length;
+  }
+  return rec;
+}
+function cricketUndo(game){
+  if(game.currentDarts.length){
+    game.currentDarts.pop();
+    rebuildCricket(game);
+    return "dart";
+  }
+  if(!game.visits.length) return null;
+  var v=game.visits.pop();
+  game.currentPlayerIdx=v.playerIdx;
+  game.currentDarts=v.darts.slice(0,-1);
+  game.winnerIdx=null; game.status="active"; game.finishedAt=null;
+  rebuildCricket(game);
+  return "visit";
+}
+function rebuildCricket(game){
+  var darts=[];
+  game.visits.forEach(function(v){ v.darts.forEach(function(d){ darts.push({playerIdx:v.playerIdx,dart:d}); }); });
+  var cur=game.currentPlayerIdx;
+  game.currentDarts.forEach(function(d){ darts.push({playerIdx:cur,dart:d}); });
+  game.marks=game.players.map(function(){ var o={}; CRICKET_NUMBERS.forEach(function(n){ o[n]=0; }); return o; });
+  game.points=game.players.map(function(){ return 0; });
+  var keepVisits=game.visits, keepCurrent=game.currentDarts, keepIdx=game.currentPlayerIdx;
+  game.visits=[]; game.currentDarts=[]; game.winnerIdx=null; game.status="active";
+  darts.forEach(function(x){
+    game.currentPlayerIdx=x.playerIdx;
+    cricketThrow(game,makeDart(x.dart.base,x.dart.mult));
+  });
+  game.visits=keepVisits; game.currentDarts=keepCurrent; game.currentPlayerIdx=keepIdx;
+  if(game.winnerIdx!==null){ game.status="finished"; }
+}
+/* ---------------- przeciwnik AI ----------------
+   Poziomy = docelowa średnia 3-lotkowa. AI celuje w T20 (czasem T19),
+   rozrzut dobrany tak, by średnia wizyty krążyła wokół poziomu;
+   przy finishu próbuje checkoutu ze skutecznością zależną od poziomu. */
+var AI_LEVELS=[
+  {id:"easy",name:"Początkujący",avg:35},
+  {id:"medium",name:"Średni",avg:50},
+  {id:"hard",name:"Dobry",avg:65},
+  {id:"pro",name:"Zawodowiec",avg:80}
+];
+function aiThrowDart(levelAvg,remaining,dartsLeft,rng){
+  var r=rng||Math.random;
+  var skill=Math.max(0,Math.min(1,(levelAvg-25)/65)); // 0..1
+  // próba finishu
+  if(remaining<=170&&remaining>1){
+    var sug=checkoutSuggestion(remaining,dartsLeft,true);
+    if(sug&&sug.length){
+      var first=sug[0];
+      var m=/^([SDT])(\d+)$/.exec(first);
+      var target=null;
+      if(first==="Bull") target=makeDart(50,1);
+      else if(m) target=makeDart(parseInt(m[2],10),m[1]==="T"?3:(m[1]==="D"?2:1));
+      if(target){
+        var hitP=0.12+skill*0.5;
+        if(r()<hitP) return target;
+        // pudło obok: single tego samego sektora albo sąsiedni
+        if(target.base===50) return r()<0.6?makeDart(25,1):makeDart(20,1);
+        if(r()<0.55) return makeDart(target.base,1);
+        var order=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+        var oi=order.indexOf(target.base);
+        var nb=order[(oi+(r()<0.5?1:19))%20];
+        return makeDart(nb,1);
+      }
+    }
+  }
+  // gra punktowa: cel T20, rozrzut wg poziomu
+  var pTriple=0.005+skill*0.26;
+  var pSingle20=0.16+skill*0.34;
+  var x=r();
+  if(x<pTriple) return makeDart(20,3);
+  if(x<pTriple+pSingle20) return makeDart(20,1);
+  if(x<pTriple+pSingle20+0.04) return makeDart(20,2);
+  var rest=r();
+  var pLow=0.72-skill*0.38;              // sąsiednie sektory 1/5
+  if(rest<pLow) return makeDart(r()<0.5?1:5,1);
+  if(rest<pLow+0.12) return makeDart(18,1);
+  if(rest<pLow+0.19) return makeDart(19,r()<0.2?3:1);
+  if(rest<pLow+0.24) return makeDart(12,1);
+  if(rest<pLow+0.27) return makeDart(25,1);
+  return makeDart(0,1);
+}
+/* Losowe zakończenie treningowe (tylko możliwe checkouty). */
+function randomCheckout(rng){
+  var keys=Object.keys(CHECKOUT_TABLE).map(Number);
+  var r=rng||Math.random;
+  return keys[Math.floor(r()*keys.length)];
+}
+
+
+/* ---------------- wprowadzanie głosem: parser polskich liczb ---------------- */
+var PL_ONES={zero:0,jeden:1,jedna:1,jedno:1,dwa:2,dwie:2,trzy:3,cztery:4,piec:5,
+  szesc:6,siedem:7,osiem:8,dziewiec:9,dziesiec:10,jedenascie:11,dwanascie:12,
+  trzynascie:13,czternascie:14,pietnascie:15,szesnascie:16,siedemnascie:17,
+  osiemnascie:18,dziewietnascie:19,jedynka:1,dwojka:2,trojka:3,czworka:4,piatka:5,szostka:6,siodemka:7,osemka:8,dziewiatka:9,dziesiatka:10,jedenastka:11,dwunastka:12,trzynastka:13,czternastka:14,pietnastka:15,szesnastka:16,siedemnastka:17,osiemnastka:18,dziewietnastka:19,dwudziestka:20};
+var PL_TENS={dwadziescia:20,trzydziesci:30,czterdziesci:40,piecdziesiat:50,
+  szescdziesiat:60,siedemdziesiat:70,osiemdziesiat:80,dziewiecdziesiat:90};
+function normalizePl(text){
+  return String(text||"").toLowerCase()
+    .replace(/[ąćęłńóśźż]/g,function(c){
+      return {"ą":"a","ć":"c","ę":"e","ł":"l","ń":"n","ó":"o","ś":"s","ź":"z","ż":"z"}[c]; })
+    .replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+}
+/* Zamienia tekst (cyfry i/lub polskie liczebniki) na listę pozycji:
+   {value, dart|null, explicitDart} — dart ustawiony dla double/triple/bull/pudło. */
+function parseVoiceItems(text){
+  var norm=normalizePl(text);
+  if(!norm) return [];
+  var tokens=norm.split(" "), items=[], i=0;
+  function numAt(j){
+    // zwraca {value,next} dla liczby zaczynającej się w tokens[j] albo null
+    var t=tokens[j];
+    if(t===undefined) return null;
+    if(/^\d+$/.test(t)) return {value:parseInt(t,10),next:j+1};
+    if(t==="sto"){
+      var v=100, k=j+1;
+      if(PL_TENS[tokens[k]]!==undefined){ v+=PL_TENS[tokens[k]]; k++; }
+      if(PL_ONES[tokens[k]]!==undefined&&PL_ONES[tokens[k]]>0&&PL_ONES[tokens[k]]<10){ v+=PL_ONES[tokens[k]]; k++; }
+      else if(PL_ONES[tokens[k]]!==undefined&&v===100&&PL_ONES[tokens[k]]>=10){ v+=PL_ONES[tokens[k]]; k++; }
+      return {value:v,next:k};
+    }
+    if(PL_TENS[t]!==undefined){
+      var v2=PL_TENS[t], k2=j+1;
+      if(PL_ONES[tokens[k2]]!==undefined&&PL_ONES[tokens[k2]]>0&&PL_ONES[tokens[k2]]<10){
+        v2+=PL_ONES[tokens[k2]]; k2++;
+      }
+      return {value:v2,next:k2};
+    }
+    if(PL_ONES[t]!==undefined) return {value:PL_ONES[t],next:j+1};
+    return null;
+  }
+  while(i<tokens.length){
+    var t=tokens[i];
+    if(t==="bull"||t==="bul"||t==="srodek"||t==="centrum"){
+      items.push({value:50,dart:makeDart(50,1),explicitDart:true}); i++; continue;
+    }
+    if(t==="pudlo"||t==="miss"||t==="nic"){
+      items.push({value:0,dart:makeDart(0,1),explicitDart:true}); i++; continue;
+    }
+    var mult=0;
+    if(t==="double"||t==="dubel"||t==="podwojna"||t==="podwojny"||t==="podwojne") mult=2;
+    if(t==="triple"||t==="tripel"||t==="potrojna"||t==="potrojny"||t==="potrojne") mult=3;
+    if(t==="single"||t==="pojedyncza"||t==="pojedynczy") mult=1;
+    if(mult){
+      if(tokens[i+1]==="bull"||tokens[i+1]==="bul"){
+        items.push({value:50,dart:makeDart(50,1),explicitDart:true}); i+=2; continue;
+      }
+      var n=numAt(i+1);
+      if(n&&n.value>=1&&n.value<=20){
+        var d=makeDart(n.value,mult);
+        items.push({value:d.value,dart:d,explicitDart:true}); i=n.next; continue;
+      }
+      i++; continue;
+    }
+    var num=numAt(i);
+    if(num){ items.push({value:num.value,dart:null,explicitDart:false}); i=num.next; continue; }
+    i++; // pomiń nieznane słowo (np. „rzuciłem", „mam")
+  }
+  return items;
+}
+function dartFromValue(v){
+  if(v===0) return makeDart(0,1);
+  if(v===25) return makeDart(25,1);
+  if(v===50) return makeDart(50,1);
+  if(v>=1&&v<=20) return makeDart(v,1);
+  if(v%3===0&&v/3>=1&&v/3<=20) return makeDart(v/3,3);
+  if(v%2===0&&v/2>=1&&v/2<=20) return makeDart(v/2,2);
+  return null;
+}
+/* Interpretacja wypowiedzi:
+   - jedna liczba 0-180 (bez modyfikatora) = suma wizyty,
+   - trzy liczby / lotki z modyfikatorami = pojedyncze lotki,
+   - jedna lotka z modyfikatorem (np. „triple dwadzieścia", „bull") = jedna lotka. */
+function parseVoiceInput(text){
+  var items=parseVoiceItems(text);
+  if(!items.length) return {ok:false,error:"Nie rozpoznano żadnej liczby."};
+  if(items.length===1&&!items[0].explicitDart){
+    if(items[0].value>180) return {ok:false,error:"Suma wizyty nie może przekraczać 180."};
+    return {ok:true,type:"visit",total:items[0].value};
+  }
+  if(items.length>3) return {ok:false,error:"Za dużo liczb — powiedz sumę wizyty albo trzy lotki."};
+  var darts=[];
+  for(var i=0;i<items.length;i++){
+    var d=items[i].dart||dartFromValue(items[i].value);
+    if(!d) return {ok:false,error:"Wartość "+items[i].value+" nie jest możliwą lotką."};
+    darts.push(d);
+  }
+  var total=darts.reduce(function(a,d){ return a+d.value; },0);
+  if(total>180) return {ok:false,error:"Suma lotek przekracza 180."};
+  return {ok:true,type:"darts",darts:darts,total:total};
+}
+
 if(typeof module !== "undefined" && module.exports){
   module.exports = {makeDart:makeDart,evaluateVisit:evaluateVisit,
     isPossibleVisitTotal:isPossibleVisitTotal,checkoutSuggestion:checkoutSuggestion,
@@ -1472,7 +2150,16 @@ if(typeof module !== "undefined" && module.exports){
     validateTeamCode:validateTeamCode,normalizeSyncUrl:normalizeSyncUrl,
     hasRealData:hasRealData,teamPayload:teamPayload,createSyncEngine:createSyncEngine,
     SYNC_SQL:SYNC_SQL,
-    migrateData:migrateData,seedData:seedData};
+    migrateData:migrateData,seedData:seedData,
+    isCountedMatch:isCountedMatch,createTournament:createTournament,
+    advanceTournament:advanceTournament,tournamentRecordResult:tournamentRecordResult,
+    roundName:roundName,createLeague:createLeague,leagueTable:leagueTable,
+    leagueRecordResult:leagueRecordResult,eloRanking:eloRanking,headToHead:headToHead,
+    teamRecords:teamRecords,playerBadges:playerBadges,BADGES:BADGES,
+    eveningSummary:eveningSummary,createCricket:createCricket,cricketThrow:cricketThrow,
+    cricketUndo:cricketUndo,cricketWinner:cricketWinner,cricketAllClosed:cricketAllClosed,
+    CRICKET_NUMBERS:CRICKET_NUMBERS,AI_LEVELS:AI_LEVELS,aiThrowDart:aiThrowDart,
+    randomCheckout:randomCheckout,shuffleArr:shuffleArr,parseVoiceInput:parseVoiceInput,parseVoiceItems:parseVoiceItems,normalizePl:normalizePl};
 }
 </script>
 <script>
@@ -1584,11 +2271,10 @@ function playerById(id){
 var NAV=[
   {id:"home",label:"Start",icon:'<path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/>'},
   {id:"game",label:"Gra",icon:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>'},
+  {id:"compete",label:"Rozgrywki",icon:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v3M8 20h8M10 17h4l.6 3h-5.2z"/>'},
   {id:"players",label:"Gracze",icon:'<circle cx="9" cy="8" r="3.6"/><path d="M2.8 20c.6-3.6 3-5.4 6.2-5.4s5.6 1.8 6.2 5.4"/><path d="M15.5 4.9a3.6 3.6 0 0 1 0 6.4M17.8 14.9c2 .7 3.2 2.4 3.6 5.1"/>'},
-  {id:"history",label:"Historia",icon:'<path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.4 17.6v-4h4"/><path d="M12 8v4.2l3 1.8"/>'},
   {id:"form",label:"Forma",icon:'<path d="M4 17l5-6 4 3 7-8"/><path d="M15 6h5v5"/>'},
-  {id:"stats",label:"Statystyki",icon:'<path d="M5 20V11M11 20V4M17 20v-7M22 20H3" stroke-width="2.4"/>'},
-  {id:"settings",label:"Ustawienia",icon:'<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2.2"/><circle cx="9" cy="16" r="2.2"/>'}
+  {id:"more",label:"Więcej",icon:'<circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/>'}
 ];
 function navButton(item){
   return '<button data-go="'+item.id+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '+
@@ -1599,7 +2285,9 @@ var currentView="home";
 function showView(name){
   currentView=name;
   $all(".view").forEach(function(v){ v.classList.toggle("active",v.id==="view-"+name); });
-  var navName=(name==="match")?"history":name;
+  var navName=(name==="match"||name==="history"||name==="stats"||name==="settings"||
+    name==="ranking"||name==="schedule"||name==="summary"||name==="cricket"||
+    name==="ai"||name==="training")?"more":name;
   $all("[data-go]").forEach(function(b){
     if(b.closest("nav")) b.classList.toggle("active",b.getAttribute("data-go")===navName);
   });
@@ -1610,6 +2298,13 @@ function showView(name){
   if(name==="form") renderFormRanking();
   if(name==="stats") renderProfile();
   if(name==="settings") renderSettings();
+  if(name==="compete") renderCompete();
+  if(name==="ranking") renderRanking();
+  if(name==="schedule") renderSchedule();
+  if(name==="cricket") renderCricket();
+  if(name==="ai") renderAI();
+  if(name==="training") renderTraining();
+  if(name==="summary") renderSummary();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 var toastTimer=null;
@@ -1654,10 +2349,26 @@ function finalScoreText(m){
   return m.players.map(function(p,i){ return p.name+" "+vals[i]; }).join(" · ");
 }
 function matchRowHtml(m,withActions){
+  if(m.kind==="cricket"){
+    var cw=m.winnerIdx!==null&&m.winnerIdx!==undefined?m.players[m.winnerIdx]:null;
+    var cnames=m.players.map(function(p){ return esc(p.name); }).join(' <span style="color:var(--muted2)">vs</span> ');
+    var chtml='<div class="match-row"><div class="grow"><div class="names">🦗 '+cnames+"</div>"+
+      '<div class="meta">'+esc(fmtDate(m.finishedAt||m.createdAt))+" · Cricket"+
+      (cw?' · 🏆 <b style="color:var(--gold2)">'+esc(cw.name)+"</b>":"")+"</div></div>"+
+      '<div class="score num">'+m.players.map(function(p,i){ return m.points[i]; }).join(" : ")+"</div>";
+    if(withActions){
+      chtml+='<button class="icon-btn" data-hact="delete" data-id="'+m.id+'" aria-label="Usuń mecz" title="Usuń mecz">'+
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>';
+    }
+    return chtml+"</div>";
+  }
   var winner=m.winnerIdx!==null&&m.winnerIdx!==undefined?m.players[m.winnerIdx]:null;
   var names=m.players.map(function(p){ return esc(p.name); }).join(' <span style="color:var(--muted2)">vs</span> ');
   var html='<div class="match-row"><div class="grow"><div class="names">'+names+"</div>"+
     '<div class="meta">'+esc(fmtDate(m.finishedAt||m.createdAt))+" · "+esc(configLabel(m.config))+
+    (m.aiMatch?" · 🤖 trening z komputerem":"")+
+    (m.context&&m.context.type==="tournament"?" · 🏆 turniej":"")+
+    (m.context&&m.context.type==="league"?" · 📋 liga":"")+
     (winner?' · 🏆 <b style="color:var(--gold2)">'+esc(winner.name)+"</b>":"")+"</div></div>"+
     '<div class="score num">'+esc(finalScoreText(m))+"</div>";
   if(withActions){
@@ -1695,6 +2406,33 @@ function renderHome(){
   }).slice(0,3);
   $("#homeRecent").innerHTML=recent.length?recent.map(function(m){ return matchRowHtml(m,false); }).join(""):
     '<div class="card empty"><div class="big">🎯</div><h3>Brak meczów</h3><p>Rozegraj pierwszy mecz, a pojawi się tutaj wraz ze statystykami.</p></div>';
+  var extra="";
+  var nextEv=state.events.filter(function(e){ return e.startsAt>=Date.now()-3*3600*1000; })
+    .sort(function(a,b){ return a.startsAt-b.startsAt; })[0];
+  if(nextEv){
+    var yes=Object.keys(nextEv.attendance||{}).filter(function(k){ return nextEv.attendance[k]==="yes"; }).length;
+    extra+='<div class="resume-banner" style="margin-top:22px"><div class="grow"><b>📅 Najbliższe spotkanie:</b> '+
+      esc(nextEv.title||"Spotkanie drużyny")+" — "+esc(fmtDate(nextEv.startsAt))+
+      (nextEv.place?" · "+esc(nextEv.place):"")+' <span style="color:var(--muted)">(będzie: '+yes+")</span></div>"+
+      '<button class="btn" data-go="schedule">Terminarz</button></div>';
+  }
+  var at=activeTournament(), al=activeLeague();
+  if(at||al){
+    extra+='<div class="resume-banner" style="margin-top:14px"><div class="grow"><b>'+
+      (at?"🏆 Turniej w toku":"📋 Liga w toku")+"</b>"+
+      (at&&al?" i liga":"")+'</div><button class="btn primary" data-go="compete">Zobacz rozgrywki</button></div>';
+  }
+  var eloTop=eloRanking(state.players,state.matches).filter(function(r){ return r.played>0; }).slice(0,3);
+  if(eloTop.length){
+    extra+='<div class="section"><div class="section-head"><h2>Ranking Elo — czołówka</h2>'+
+      '<button class="btn small ghost" data-go="ranking">Pełny ranking i rekordy</button></div>'+
+      eloTop.map(function(r,i){
+        return '<div class="fixture"><b class="num">'+(i+1)+'.</b> '+avatarFor(r.player)+
+          '<div class="grow"><b>'+esc(r.player.name)+'</b></div>'+
+          '<b class="num" style="color:var(--gold2);font-size:1.2rem">'+r.elo+"</b></div>";
+      }).join("")+"</div>";
+  }
+  $("#homeExtra").innerHTML=extra;
   $("#homePlayers").innerHTML=state.players.length?
     '<div class="player-grid">'+state.players.map(function(p){ return playerCardHtml(p,false); }).join("")+"</div>":
     '<div class="card empty"><div class="big">👥</div><h3>Brak graczy</h3><p>Dodaj graczy w zakładce Gracze.</p></div>';
@@ -1704,7 +2442,7 @@ function renderHome(){
 function playerCardHtml(p,withActions){
   var cs=playerCareerStats(state.matches,p.id);
   var html='<div class="card player-card" style="--pc:'+esc(p.color)+'">'+
-    '<div class="head">'+avatarHtml(p.name,p.color)+
+    '<div class="head">'+avatarFor(p)+
     '<div><div class="pname">'+esc(p.name)+'</div><div class="pmeta">'+
     (cs.matchesPlayed?("Mecze: "+cs.matchesWon+"/"+cs.matchesPlayed+" wygranych"):"Jeszcze bez meczów")+
     "</div></div></div>"+
@@ -1730,12 +2468,18 @@ function renderPlayers(){
     '<div class="card empty" style="grid-column:1/-1"><div class="big">👥</div><h3>Brak graczy</h3>'+
     "<p>Dodaj pierwszego gracza, aby zacząć grę.</p></div>";
 }
-var editingPlayerId=null, editingColor=PLAYER_COLORS[0];
+var editingPlayerId=null, editingColor=PLAYER_COLORS[0], editingPhoto=null;
 function openPlayerForm(player){
   editingPlayerId=player?player.id:null;
   editingColor=player?player.color:PLAYER_COLORS[state.players.length%PLAYER_COLORS.length];
+  editingPhoto=player?(player.photo||null):null;
   openModal("<h2>"+(player?"Edytuj gracza":"Nowy gracz")+"</h2>"+
-    '<p class="desc">Awatar powstaje z inicjałów na wybranym kolorze.</p>'+
+    '<p class="desc">Dodaj zdjęcie albo zostaw awatar z inicjałów na wybranym kolorze. Zdjęcie jest mocno kompresowane i synchronizuje się drużynie.</p>'+
+    '<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:14px">'+
+    '<span id="photoPreviewWrap">'+(editingPhoto?'<img class="photo-preview" src="'+editingPhoto+'" alt="">':avatarHtml(player?player.name:"?",editingColor))+'</span>'+
+    '<div><label class="btn small primary" style="cursor:pointer">📷 Wybierz zdjęcie<input type="file" id="playerPhotoInput" accept="image/*" style="display:none"></label>'+
+    (editingPhoto?' <button class="btn small ghost" id="playerPhotoRemove" type="button">Usuń zdjęcie</button>':"")+
+    '<div style="color:var(--muted);font-size:.85rem;margin-top:6px">Kwadratowy kadr ze środka, mały rozmiar.</div></div></div>'+
     '<label class="field"><span>Imię / ksywka</span>'+
     '<input type="text" id="playerNameInput" maxlength="30" placeholder="np. Adin" value="'+esc(player?player.name:"")+'"></label>'+
     '<label class="field"><span>Kolor</span></label><div class="color-row" id="colorRow">'+
@@ -1754,6 +2498,29 @@ function openPlayerForm(player){
       d.classList.toggle("sel",d.getAttribute("data-color")===editingColor);
     });
   });
+  var photoInput=$("#playerPhotoInput");
+  if(photoInput) photoInput.addEventListener("change",function(){
+    var file=this.files&&this.files[0]; if(!file) return;
+    var img=new Image();
+    img.onload=function(){
+      var size=96, canvas=document.createElement("canvas");
+      canvas.width=size; canvas.height=size;
+      var ctx=canvas.getContext("2d");
+      var side=Math.min(img.width,img.height);
+      ctx.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,size,size);
+      editingPhoto=canvas.toDataURL("image/jpeg",0.72);
+      URL.revokeObjectURL(img.src);
+      $("#photoPreviewWrap").innerHTML='<img class="photo-preview" src="'+editingPhoto+'" alt="">';
+      toast("📷 Zdjęcie gotowe — zapisz gracza.");
+    };
+    img.onerror=function(){ toast("Nie udało się wczytać zdjęcia."); };
+    img.src=URL.createObjectURL(file);
+  });
+  var photoRemove=$("#playerPhotoRemove");
+  if(photoRemove) photoRemove.addEventListener("click",function(){
+    editingPhoto=null;
+    $("#photoPreviewWrap").innerHTML=avatarHtml($("#playerNameInput").value||"?",editingColor);
+  });
   function doSave(){
     var name=$("#playerNameInput").value.trim();
     var msg=$("#playerFormMsg");
@@ -1764,10 +2531,10 @@ function openPlayerForm(player){
     if(dup){ msg.className="msg err"; msg.textContent="Gracz o tej nazwie już istnieje."; return; }
     if(editingPlayerId){
       var p=playerById(editingPlayerId);
-      if(p){ p.name=name; p.color=editingColor; }
+      if(p){ p.name=name; p.color=editingColor; p.photo=editingPhoto; }
       toast("Zapisano gracza "+name+".");
     }else{
-      state.players.push({id:uid(),name:name,color:editingColor,createdAt:Date.now()});
+      state.players.push({id:uid(),name:name,color:editingColor,photo:editingPhoto,createdAt:Date.now()});
       toast("Dodano gracza "+name+".");
     }
     save(); closeModal(); renderPlayers(); renderHome();
@@ -1808,7 +2575,7 @@ function renderSetup(){
   $("#pickGrid").innerHTML=state.players.length?state.players.map(function(p){
     var ord=setup.selected.indexOf(p.id);
     return '<button class="pick'+(ord>=0?" sel":"")+'" data-pick="'+p.id+'">'+
-      avatarHtml(p.name,p.color)+'<span class="pn">'+esc(p.name)+"</span>"+
+      avatarFor(p)+'<span class="pn">'+esc(p.name)+"</span>"+
       '<span class="ord">'+(ord+1)+"</span></button>";
   }).join(""):
     '<div class="empty" style="grid-column:1/-1"><h3>Brak graczy</h3><p>Dodaj graczy w zakładce Gracze.</p></div>';
@@ -1861,7 +2628,9 @@ function renderLive(){
   var legsNeed=winsNeeded(cfg.format,cfg.legsValue);
   var setsNeed=winsNeeded(cfg.format,cfg.setsValue);
   var curIdx=m.currentPlayerIdx;
-  var html='<div class="match-top"><div class="title">🎯 '+esc(cfg.startScore)+" · "+
+  var html='<div class="match-top"><div class="title">🎯 '+(m.aiMatch?"🤖 Mecz z komputerem · ":"")+
+    (m.context&&m.context.type==="tournament"?"🏆 Turniej · ":"")+
+    (m.context&&m.context.type==="league"?"📋 Liga · ":"")+esc(cfg.startScore)+" · "+
     esc(configLabel(cfg))+"</div>"+
     '<span class="badge gold">Leg '+leg.number+(cfg.setsEnabled?" · Set "+leg.setNumber:"")+"</span>"+
     '<span class="badge grey">Zaczynał leg: '+esc(m.players[leg.starterIdx].name)+"</span>"+
@@ -1875,7 +2644,7 @@ function renderLive(){
     var st=matchPlayerStats(m,i);
     var isCur=i===curIdx&&m.phase==="playing";
     html+='<div class="pcard'+(isCur?" active":"")+'" style="--pc:'+esc(p.color)+'">'+
-      '<div class="who">'+avatarHtml(p.name,p.color)+
+      '<div class="who">'+avatarFor(p)+
       '<div style="min-width:0"><div class="pname">'+esc(p.name)+"</div>"+
       '<div class="turn-tag">'+(isCur?"▶ Rzuca teraz":(i===leg.starterIdx?"Zaczynał leg":"&nbsp;"))+"</div></div></div>"+
       '<div class="remain num">'+rem+' <small>ZOSTAŁO</small></div>'+
@@ -1914,7 +2683,7 @@ function renderLive(){
     var dartsLeft=3-m.currentDarts.length;
     var isIn=leg.inPlayers[curIdx];
     html+='<div class="card turn-panel">'+
-      '<div class="turn-head">'+avatarHtml(cur.name,cur.color)+
+      '<div class="turn-head">'+avatarFor(cur)+
       '<div><div class="who-now">Rzuca: '+esc(cur.name)+"</div>"+
       '<div class="sub">Zostało <b class="num" style="color:var(--gold2)">'+remNow+"</b> · lotek w wizycie: "+dartsLeft+
       (cfg.doubleIn&&!isIn?' · <span style="color:#ff8b96;font-weight:850">najpierw double in!</span>':"")+"</div></div>"+
@@ -1942,6 +2711,7 @@ function renderLive(){
       }
     }
 
+    html+=voicePanelHtml("match");
     html+='<div class="mode-tabs">'+
       '<button data-act="mode" data-v="dart" class="'+(liveUI.mode==="dart"?"active":"")+'">🎯 Rzut po rzucie</button>'+
       '<button data-act="mode" data-v="quick" class="'+(liveUI.mode==="quick"?"active":"")+'">⚡ Suma wizyty</button></div>';
@@ -2024,10 +2794,11 @@ function commitCurrentVisit(m,outcome){
   if(outcome.bust) toast("💥 BUST — "+outcome.reason+". Wizyta anulowana.");
   else if(!outcome.win&&total===180) show180();
   else if(outcome.win&&m.phase==="playing") toast("Finish!");
-  save({localOnly:true}); renderLive();
+  save({localOnly:true}); renderLive(); maybeAiTurn();
 }
 function throwDart(dart){
   var m=state.activeMatch; if(!m||m.phase!=="playing") return;
+  voiceState.pending=null;
   var leg=currentLeg(m), idx=m.currentPlayerIdx, cfg=m.config;
   var remBeforeDart=legRemaining(m,leg,idx)-currentScored(m);
   var inBefore=leg.inPlayers[idx];
@@ -2077,7 +2848,7 @@ function submitQuickVisit(){
   liveUI.quickValue=""; liveUI.quickDouble=false; liveUI.quickDarts=3;
   if(outcome.bust) toast("💥 BUST — "+outcome.reason+". Wizyta anulowana.");
   else if(!outcome.win&&total===180) show180();
-  save({localOnly:true}); renderLive();
+  save({localOnly:true}); renderLive(); maybeAiTurn();
 }
 function handleLiveAction(act,v){
   var m=state.activeMatch;
@@ -2087,10 +2858,10 @@ function handleLiveAction(act,v){
   if(act==="special"){ throwDart(makeDart(parseInt(v,10),1)); return; }
   if(act==="missVisit"){
     // dobij wizytę pudłami (uwzględnia już rzucone lotki)
-    while(m&&m.phase==="playing"&&m.currentDarts.length<3){
-      var before=m.currentDarts.length;
+    var visitPlayer=m?m.currentPlayerIdx:-1, guard=0;
+    while(m&&m.phase==="playing"&&m.currentPlayerIdx===visitPlayer&&
+          m.currentDarts.length<3&&guard++<3){
       throwDart(makeDart(0,1));
-      if(m.currentDarts.length===before) break; // wizyta zapisana
     }
     return;
   }
@@ -2105,11 +2876,31 @@ function handleLiveAction(act,v){
     save({localOnly:true}); renderLive(); return;
   }
   if(act==="nextLeg"){ startNextLeg(m); save({localOnly:true}); renderLive();
-    toast("Leg "+currentLeg(m).number+" — zaczyna "+m.players[currentLeg(m).starterIdx].name+"."); return; }
+    toast("Leg "+currentLeg(m).number+" — zaczyna "+m.players[currentLeg(m).starterIdx].name+".");
+    maybeAiTurn(); return; }
   if(act==="finishMatch"){
     m.status="finished"; m.finishedAt=Date.now();
-    state.matches.push(m); state.activeMatch=null; save();
-    toast("🏆 Mecz zapisany w historii.");
+    state.matches.push(m); state.activeMatch=null;
+    var winnerId=m.winnerIdx!==null?m.players[m.winnerIdx].playerId:null;
+    if(m.context&&m.context.type==="tournament"){
+      var t=state.tournaments.filter(function(x){ return x.id===m.context.tournamentId; })[0];
+      if(t){
+        tournamentRecordResult(t,m.context.bracketMatchId,winnerId,finalScoreText(m),m.id);
+        toast(t.status==="finished"?"🏆 Mistrzem turnieju jest "+playerName(t.championId)+"!":"🏆 Mecz turniejowy zapisany — zwycięzca gra dalej.");
+      }
+    }else if(m.context&&m.context.type==="league"){
+      var lg=state.leagues.filter(function(x){ return x.id===m.context.leagueId; })[0];
+      if(lg){
+        var legs=m.players.map(function(_,i){
+          return m.legs.filter(function(l){ return l.winnerIdx===i; }).length;
+        });
+        leagueRecordResult(lg,m.context.fixtureId,winnerId,legs[0],legs[1],m.id);
+        toast(lg.status==="finished"?"🏆 Mistrzem ligi jest "+playerName(lg.championId)+"!":"📋 Mecz ligowy zapisany w tabeli.");
+      }
+    }else{
+      toast(m.aiMatch?"🤖 Mecz z komputerem zapisany w historii.":"🏆 Mecz zapisany w historii.");
+    }
+    save();
     openMatchDetail(m.id); return;
   }
   if(act==="abandon"){
@@ -2133,6 +2924,7 @@ function openMatchDetail(id){
   var m=null;
   state.matches.forEach(function(x){ if(x.id===id) m=x; });
   if(!m){ showView("history"); return; }
+  if(m.kind==="cricket"){ showView("history"); return; }
   var winner=m.winnerIdx!==null?m.players[m.winnerIdx]:null;
   var rows=m.players.map(function(p,i){
     var st=matchPlayerStats(m,i);
@@ -2338,7 +3130,7 @@ function renderFormRanking(){
       "Za mało meczów, żeby ocenić formę — zagraj co najmniej 2 mecze (ma: "+f.matches+").";
     return '<div class="card rank-row'+(f.enough?"":" dim")+'">'+
       '<div class="pos num">'+(f.enough?pos:"—")+"</div>"+
-      avatarHtml(p.name,p.color)+
+      avatarFor(p)+
       '<div class="grow"><div class="rname">'+esc(p.name)+"</div>"+
       '<div class="rmeta">'+meta+"</div>"+
       '<div style="margin-top:6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">'+
@@ -2419,7 +3211,7 @@ function renderProfile(){
   var distLabels=["0–59","60–99","100–139","140–179","180"];
   var distColors=["#5b6f96","#22b8cf","#34e39a","#f5b82e","#e8404f"];
   $("#profileBody").innerHTML=
-    '<div class="card"><div class="profile-head">'+avatarHtml(p.name,p.color)+
+    '<div class="card"><div class="profile-head">'+avatarFor(p)+
     "<div><h2>"+esc(p.name)+'</h2><div style="color:var(--muted)">'+
     (cs.matchesPlayed?("Rozegrane mecze: "+cs.matchesPlayed+" · wygrane: "+cs.matchesWon+
       " · legi: "+cs.legsWon+"–"+cs.legsLost):"Brak zakończonych meczów — statystyki pojawią się po pierwszej grze.")+
@@ -2427,7 +3219,7 @@ function renderProfile(){
     '<div class="kpi-grid">'+kpis.map(function(k){
       return '<div class="stat-box"><div class="v num">'+esc(String(k[0]))+'</div><div class="l">'+esc(k[1])+"</div></div>";
     }).join("")+"</div></div>"+
-    formCardHtml(p)+
+    formCardHtml(p)+profileExtrasHtml(p)+
     '<div class="grid2" style="margin-top:16px">'+
     '<div class="card chart-card"><h3>Trend średniej 3-lotkowej</h3>'+
     '<p class="csub">Średnia z kolejnych meczów (M1 = najstarszy). Przerywana linia = trend, wyróżnione punkty = ostatnie mecze liczone do formy.</p>'+
@@ -2451,6 +3243,30 @@ function renderProfile(){
     "</div>";
 }
 
+function profileExtrasHtml(p){
+  var badges=playerBadges(p.id,state.matches,state.tournaments,state.leagues);
+  var earned=badges.filter(function(b){ return b.earned; }).length;
+  var h2h=headToHead(state.matches,p.id);
+  var eloRow=eloRanking(state.players,state.matches).filter(function(r){ return r.player.id===p.id; })[0];
+  return '<div class="card" style="margin-top:16px"><h3 style="font-size:1.15rem;font-weight:920">🏅 Odznaki ('+earned+"/"+badges.length+")</h3>"+
+    '<div class="badge-grid" style="margin-top:12px">'+badges.map(function(b){
+      return '<span class="odznaka'+(b.earned?"":" locked")+'" title="'+esc(b.desc)+'">'+b.icon+" "+esc(b.name)+"</span>";
+    }).join("")+"</div>"+
+    (eloRow?'<p style="color:var(--muted);margin-top:12px">Ranking Elo: <b class="num" style="color:var(--gold2)">'+eloRow.elo+
+      "</b> (mecze 1v1: "+eloRow.won+"/"+eloRow.played+")</p>":"")+"</div>"+
+    '<div class="card" style="margin-top:16px"><h3 style="font-size:1.15rem;font-weight:920">⚔️ Pojedynki bezpośrednie</h3>'+
+    (h2h.length?'<div class="table-scroll" style="margin-top:10px"><table class="stats"><thead><tr>'+
+      "<th>Przeciwnik</th><th>Mecze</th><th>Bilans</th><th>Legi</th><th>Średnia</th></tr></thead><tbody>"+
+      h2h.map(function(r){
+        return '<tr><td data-l="Przeciwnik"><b>'+esc(r.name)+'</b></td>'+
+          '<td data-l="Mecze" class="num">'+r.matches+'</td>'+
+          '<td data-l="Bilans" class="num">'+r.won+"–"+r.lost+'</td>'+
+          '<td data-l="Legi" class="num">'+r.legsFor+"–"+r.legsAgainst+'</td>'+
+          '<td data-l="Średnia" class="num">'+(r.darts?fmt1(r.avg):"—")+"</td></tr>";
+      }).join("")+"</tbody></table></div>"
+      :'<p style="color:var(--muted);margin-top:8px">Brak meczów z przeciwnikami — bilans pojawi się po pierwszej grze.</p>')+
+    "</div>";
+}
 /* ---------------- SYNCHRONIZACJA DRUŻYNY (UI) ----------------
    Konfiguracja jest wbudowana w plik (SYNC_CONFIG na górze skryptu).
    Gracze niczego nie wpisują — sync włącza się sama, gdy baza jest
@@ -2490,6 +3306,10 @@ function refreshCurrentView(){
   else if(currentView==="form") renderFormRanking();
   else if(currentView==="stats") renderProfile();
   else if(currentView==="settings") renderSyncStatus(syncEngine?syncEngine.getStatus():null);
+  else if(currentView==="compete") renderCompete();
+  else if(currentView==="ranking") renderRanking();
+  else if(currentView==="schedule") renderSchedule();
+  else if(currentView==="summary") renderSummary();
 }
 function confirmSyncChoice(){
   return new Promise(function(resolve){
@@ -2544,8 +3364,11 @@ function setupSync(){
     getLocal:function(){ return {data:state}; },
     applyRemote:function(data,ts){
       var active=state?state.activeMatch:null;
+      var activeCricket=state?state.activeCricket:null;
       var merged=migrateData({schemaVersion:data.schemaVersion,players:data.players,
-        matches:data.matches,activeMatch:active,updatedAt:ts,seeded:false});
+        matches:data.matches,tournaments:data.tournaments,leagues:data.leagues,
+        events:data.events,trainingStats:data.trainingStats,
+        activeMatch:active,activeCricket:activeCricket,updatedAt:ts,seeded:false});
       if(merged){ state=merged; save({remote:true}); refreshCurrentView(); }
     },
     isOnline:function(){ return navigator.onLine; },
@@ -2713,6 +3536,17 @@ function renderSettings(){
     "<li>Dane (gracze, historia, statystyki) zostają bez zmian — zapisują się w przeglądarce pod stałym kluczem, niezależnym od wersji pliku.</li>"+
     "<li>Gdyby dane zniknęły (np. inna przeglądarka), zaimportuj wcześniej pobrany plik JSON.</li>"+
     "</ol>"+
+    '<h4 style="font-weight:920;margin-top:16px">Nowości w v2.0.0</h4>'+
+    '<ol class="steps">'+
+    "<li><b>Turniej drabinkowy i liga drużyny</b> — zakładka Rozgrywki: losowanie par, drabinka, sezon każdy z każdym z tabelą punktów.</li>"+
+    "<li><b>Ranking Elo, rekordy i odznaki</b> — siła graczy, rekordy drużyny, odznaki i pojedynki bezpośrednie w profilu.</li>"+
+    "<li><b>Cricket, trening checkoutów i gra z komputerem</b> (4 poziomy AI) — zakładka Gra.</li>"+
+    "<li><b>Terminarz spotkań</b> z potwierdzaniem obecności i <b>podsumowanie wieczoru</b> z tekstem na grupę.</li>"+
+    "<li><b>Zdjęcia graczy</b> zamiast inicjałów oraz <b>wprowadzanie głosem</b> 🎤 — powiedz sumę wizyty albo trzy lotki (Chrome, wymaga zgody na mikrofon i internetu).</li>"+
+    "</ol>"+
+    '<div class="set-row"><div class="grow"><div class="t">🎤 Głos: automatyczne zatwierdzanie</div>'+
+    '<div class="d">Gdy włączone, rozpoznany wynik zapisuje się bez przycisku Zatwierdź (finish double out dalej wymaga potwierdzenia).</div></div>'+
+    '<label class="switch"><input type="checkbox" id="voiceAutoToggle" '+(voiceAutoConfirm()?"checked":"")+'><span class="track"></span></label></div>'+
     '<h4 style="font-weight:920;margin-top:16px">Nowości w v1.2.3</h4>'+
     '<ol class="steps">'+
     "<li><b>Przycisk „🌐 Otwórz w przeglądarce”</b> — w komunikacie o błędzie synchronizacji i w Ustawieniach. Jednym kliknięciem próbuje przenieść aplikację z podglądu WhatsAppa do Chrome; jeśli się nie uda, pokazuje krótką instrukcję.</li>"+
@@ -2785,6 +3619,682 @@ function importDataFile(file){
   reader.readAsText(file);
 }
 
+
+/* ================================================================
+   v2.0 — turniej, liga, ranking Elo, rekordy, odznaki, podsumowanie,
+   Cricket, trening checkoutów, gra z komputerem, terminarz, zdjęcia,
+   wprowadzanie głosem.
+   ================================================================ */
+function avatarFor(p,cls){
+  var pl=p&&p.playerId?playerById(p.playerId):p;
+  var photo=(pl&&pl.photo)||(p&&p.photo)||null;
+  var name=(pl&&pl.name)||(p&&p.name)||"?";
+  var color=(pl&&pl.color)||(p&&p.color)||"#f5b82e";
+  if(photo) return '<span class="avatar '+(cls||"")+'" style="background:'+esc(color)+'"><img src="'+photo+'" alt=""></span>';
+  return avatarHtml(name,color,cls);
+}
+function playerName(id){
+  var p=playerById(id); return p?p.name:"(usunięty gracz)";
+}
+function pickPlayersHtml(selected,attr){
+  return state.players.length?state.players.map(function(p){
+    var sel=selected.indexOf(p.id)>=0;
+    return '<button class="pick'+(sel?" sel":"")+'" '+attr+'="'+p.id+'">'+
+      avatarFor(p)+'<span class="pn">'+esc(p.name)+'</span><span class="ord">✓</span></button>';
+  }).join(""):'<div class="empty" style="grid-column:1/-1"><h3>Brak graczy</h3><p>Dodaj graczy w zakładce Gracze.</p></div>';
+}
+function matchConfigFrom(selScore,selLegs){
+  return {startScore:selScore,doubleOut:true,doubleIn:false,format:"first",
+    legsValue:selLegs,setsEnabled:false,setsValue:2};
+}
+function startContextMatch(p1Id,p2Id,config,context){
+  var a=playerById(p1Id), b=playerById(p2Id);
+  if(!a||!b){ toast("Brakuje gracza do tego meczu."); return; }
+  if(state.activeMatch){ toast("Najpierw zakończ trwający mecz."); showView("game"); return; }
+  var m=createMatch(config,[a,b],0);
+  m.context=context||null;
+  state.activeMatch=m;
+  liveUI={mult:1,mode:"dart",quickDarts:3,quickValue:"",quickDouble:false};
+  save({localOnly:true});
+  showView("game");
+  toast("Mecz: "+a.name+" vs "+b.name+". Powodzenia!");
+}
+
+/* ---------------- TURNIEJ + LIGA (UI) ---------------- */
+var competeTab="tournament";
+var tourneySetup={selected:[],startScore:501,legs:3};
+var leagueSetup={selected:[],startScore:501,legs:3,rematches:false};
+function renderCompete(){
+  $all("#competeTabs button").forEach(function(b){
+    b.classList.toggle("active",b.getAttribute("data-ctab")===competeTab);
+  });
+  if(competeTab==="tournament") renderTournament(); else renderLeague();
+}
+function activeTournament(){
+  var list=state.tournaments.filter(function(t){ return t.status==="active"; });
+  return list.length?list[list.length-1]:null;
+}
+function bracketMatchHtml(t,m){
+  function side(id){
+    if(!id) return '<div class="bp lose"><span>— czeka —</span></div>';
+    var cls=m.winnerId?(m.winnerId===id?"win":"lose"):"";
+    return '<div class="bp '+cls+'"><span>'+(m.winnerId===id?"🏆 ":"")+esc(playerName(id))+"</span></div>";
+  }
+  var html='<div class="bmatch">'+side(m.p1)+side(m.p2);
+  if(m.score) html+='<div style="color:var(--muted);font-size:.88rem">Wynik: '+esc(m.score)+"</div>";
+  if(!m.winnerId&&m.p1&&m.p2)
+    html+='<button class="btn small green" data-tact="play" data-id="'+m.id+'">▶ Graj mecz</button>';
+  return html+"</div>";
+}
+function renderTournament(){
+  var t=activeTournament();
+  var html="";
+  if(t){
+    html+='<div class="card"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">'+
+      '<div style="flex:1;min-width:200px"><h3 style="font-size:1.2rem;font-weight:920">🏆 Turniej w toku</h3>'+
+      '<div style="color:var(--muted)">'+t.playerIds.length+" graczy · "+t.config.startScore+
+      ", first to "+t.config.legsValue+" legów · start "+esc(fmtDate(t.createdAt))+"</div></div>"+
+      '<button class="btn small danger" data-tact="cancel">Anuluj turniej</button></div>'+
+      '<div class="bracket" style="margin-top:16px">'+
+      t.rounds.map(function(round){
+        return '<div class="bracket-col"><h3>'+esc(roundName(round.length))+"</h3>"+
+          round.map(function(m){ return bracketMatchHtml(t,m); }).join("")+"</div>";
+      }).join("")+"</div></div>";
+  }else{
+    tourneySetup.selected=tourneySetup.selected.filter(function(id){ return !!playerById(id); });
+    html+='<div class="card"><h3 style="font-size:1.2rem;font-weight:920">Nowy turniej drabinkowy</h3>'+
+      '<p style="color:var(--muted);margin:6px 0 12px">Wybierz graczy (min. 2, najlepiej 4/8/16 — przy innej liczbie część dostanie wolny los). Pary losowane automatycznie.</p>'+
+      '<div class="pick-grid" id="tourneyPick">'+pickPlayersHtml(tourneySetup.selected,"data-tpick")+"</div>"+
+      '<div class="grid2" style="margin-top:16px"><div><label class="field"><span>Tryb</span></label>'+
+      '<div class="seg" id="tourneyScore">'+[301,501].map(function(v){
+        return '<button data-v="'+v+'" class="'+(tourneySetup.startScore===v?"active gold":"")+'">'+v+"</button>";
+      }).join("")+'</div></div><div><label class="field"><span>Legi do wygrania (first to)</span></label>'+
+      '<div class="seg" id="tourneyLegs">'+[1,2,3,5].map(function(v){
+        return '<button data-v="'+v+'" class="'+(tourneySetup.legs===v?"active":"")+'">'+v+"</button>";
+      }).join("")+"</div></div></div>"+
+      '<button class="btn green" id="startTournamentBtn" style="margin-top:16px;min-height:56px;width:100%">🏆 Losuj drabinkę i startuj</button></div>';
+  }
+  var past=state.tournaments.filter(function(x){ return x.status==="finished"; })
+    .sort(function(a,b){ return (b.finishedAt||0)-(a.finishedAt||0); });
+  if(past.length){
+    html+='<div class="section"><div class="section-head"><h2>Historia turniejów</h2></div>'+
+      past.map(function(x){
+        return '<div class="fixture"><div class="grow"><b>🏆 Mistrz: '+esc(playerName(x.championId))+"</b>"+
+          '<div style="color:var(--muted);font-size:.9rem">'+esc(fmtDate(x.finishedAt||x.createdAt))+
+          " · "+x.playerIds.length+" graczy · "+x.config.startScore+"</div></div></div>";
+      }).join("")+"</div>";
+  }
+  $("#competeBody").innerHTML=html;
+}
+function activeLeague(){
+  var list=state.leagues.filter(function(l){ return l.status==="active"; });
+  return list.length?list[list.length-1]:null;
+}
+function leagueTableHtml(league){
+  var rows=leagueTable(league);
+  return '<div class="table-scroll"><table class="stats"><thead><tr><th>#</th><th>Gracz</th>'+
+    "<th>M</th><th>W</th><th>P</th><th>Legi</th><th>Bilans</th><th>Pkt</th></tr></thead><tbody>"+
+    rows.map(function(r,i){
+      return '<tr><td data-l="#">'+(i+1)+'</td><td data-l="Gracz"><b>'+esc(playerName(r.playerId))+
+        (league.championId===r.playerId?" 🏆":"")+'</b></td>'+
+        '<td data-l="Mecze" class="num">'+r.played+'</td><td data-l="Wygrane" class="num">'+r.won+
+        '</td><td data-l="Przegrane" class="num">'+r.lost+'</td>'+
+        '<td data-l="Legi" class="num">'+r.legsFor+"–"+r.legsAgainst+'</td>'+
+        '<td data-l="Bilans" class="num">'+(r.legsFor-r.legsAgainst>0?"+":"")+(r.legsFor-r.legsAgainst)+
+        '</td><td data-l="Punkty" class="num"><b>'+r.points+"</b></td></tr>";
+    }).join("")+"</tbody></table></div>";
+}
+function renderLeague(){
+  var league=activeLeague();
+  var html="";
+  if(league){
+    var rounds={};
+    league.fixtures.forEach(function(f){ (rounds[f.round]=rounds[f.round]||[]).push(f); });
+    html+='<div class="card"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">'+
+      '<div style="flex:1;min-width:200px"><h3 style="font-size:1.2rem;font-weight:920">📋 Liga w toku</h3>'+
+      '<div style="color:var(--muted)">'+league.playerIds.length+" graczy · "+league.config.startScore+
+      ", first to "+league.config.legsValue+(league.rematches?" · z rewanżami":"")+
+      " · wygrana = 2 pkt</div></div>"+
+      '<button class="btn small danger" data-lact="cancel">Zakończ / anuluj ligę</button></div>'+
+      '<div style="margin-top:16px">'+leagueTableHtml(league)+"</div></div>";
+    Object.keys(rounds).sort(function(a,b){ return a-b; }).forEach(function(r){
+      html+='<div class="section"><div class="section-head"><h2>Runda '+r+"</h2></div>"+
+        rounds[r].map(function(f){
+          return '<div class="fixture"><div class="grow"><b>'+esc(playerName(f.p1))+
+            '</b> <span style="color:var(--muted)">vs</span> <b>'+esc(playerName(f.p2))+"</b>"+
+            (f.played?'<div style="color:var(--muted);font-size:.9rem">🏆 '+esc(playerName(f.winnerId))+
+              " · legi "+f.legs1+" : "+f.legs2+"</div>":"")+"</div>"+
+            (f.played?'<span class="badge green">rozegrany</span>':
+              '<button class="btn small green" data-lact="play" data-id="'+f.id+'">▶ Graj</button>')+
+            "</div>";
+        }).join("")+"</div>";
+    });
+  }else{
+    leagueSetup.selected=leagueSetup.selected.filter(function(id){ return !!playerById(id); });
+    html+='<div class="card"><h3 style="font-size:1.2rem;font-weight:920">Nowy sezon ligowy</h3>'+
+      '<p style="color:var(--muted);margin:6px 0 12px">Każdy z każdym, rundy układane automatycznie. Wygrana meczu = 2 punkty, przy remisie punktowym decyduje bilans legów.</p>'+
+      '<div class="pick-grid" id="leaguePick">'+pickPlayersHtml(leagueSetup.selected,"data-lpick")+"</div>"+
+      '<div class="grid2" style="margin-top:16px"><div><label class="field"><span>Tryb</span></label>'+
+      '<div class="seg" id="leagueScore">'+[301,501].map(function(v){
+        return '<button data-v="'+v+'" class="'+(leagueSetup.startScore===v?"active gold":"")+'">'+v+"</button>";
+      }).join("")+'</div></div><div><label class="field"><span>Legi do wygrania (first to)</span></label>'+
+      '<div class="seg" id="leagueLegs">'+[1,2,3,5].map(function(v){
+        return '<button data-v="'+v+'" class="'+(leagueSetup.legs===v?"active":"")+'">'+v+"</button>";
+      }).join("")+"</div></div></div>"+
+      '<label class="check-line"><input type="checkbox" id="leagueRematches" '+(leagueSetup.rematches?"checked":"")+
+      "> Rewanże (każdy z każdym dwa razy)</label>"+
+      '<button class="btn green" id="startLeagueBtn" style="margin-top:12px;min-height:56px;width:100%">📋 Startuj sezon ligowy</button></div>';
+  }
+  var past=state.leagues.filter(function(l){ return l.status==="finished"; })
+    .sort(function(a,b){ return (b.finishedAt||0)-(a.finishedAt||0); });
+  if(past.length){
+    html+='<div class="section"><div class="section-head"><h2>Archiwum sezonów</h2></div>'+
+      past.map(function(l){
+        return '<div class="card" style="margin-bottom:14px"><h3 style="font-weight:920">🏆 Mistrz ligi: '+
+          esc(playerName(l.championId))+'</h3><div style="color:var(--muted);margin-bottom:10px">'+
+          esc(fmtDate(l.finishedAt||l.createdAt))+" · "+l.playerIds.length+" graczy</div>"+
+          leagueTableHtml(l)+"</div>";
+      }).join("")+"</div>";
+  }
+  $("#competeBody").innerHTML=html;
+}
+
+/* ---------------- RANKING ELO + REKORDY ---------------- */
+function renderRanking(){
+  var elo=eloRanking(state.players,state.matches);
+  var rec=teamRecords(state.players,state.matches);
+  function recCard(label,r,fmt){
+    return '<div class="card record-card"><div class="rl">'+esc(label)+'</div>'+
+      (r?'<div class="rv num">'+esc(fmt(r.value))+'</div><div><b>'+esc(r.name)+"</b>"+
+        (r.date?'<span style="color:var(--muted)"> · '+esc(fmtDate(r.date))+"</span>":"")+"</div>"
+        :'<div class="rv">—</div><div style="color:var(--muted)">Jeszcze nikt</div>')+"</div>";
+  }
+  $("#rankingBody").innerHTML=
+    '<div class="card"><h3 style="font-size:1.2rem;font-weight:920;margin-bottom:6px">🥇 Ranking siły (Elo)</h3>'+
+    '<p style="color:var(--muted);margin-bottom:12px">Start 1000, po każdym meczu 1 na 1 punkty przechodzą od przegranego do wygranego — im silniejszy przeciwnik, tym więcej zyskujesz.</p>'+
+    (elo.length?elo.map(function(r,i){
+      return '<div class="rank-row" style="border:1px solid var(--line);border-radius:14px;background:rgba(10,18,36,.5)">'+
+        '<div class="pos num">'+(i+1)+"</div>"+avatarFor(r.player)+
+        '<div class="grow"><div class="rname">'+esc(r.player.name)+"</div>"+
+        '<div class="rmeta">Mecze 1v1: '+r.won+"/"+r.played+" wygranych</div></div>"+
+        sparklineSvg(r.history.slice(-10),r.player.color)+
+        '<div class="num" style="font-size:1.5rem;font-weight:970;color:var(--gold2)">'+r.elo+"</div></div>";
+    }).join(""):'<div class="empty"><h3>Brak graczy</h3></div>')+"</div>"+
+    '<div class="section"><div class="section-head"><h2>Rekordy drużyny</h2></div>'+
+    '<div class="record-grid">'+
+    recCard("Najwyższa średnia meczu",rec.bestAvg,function(v){ return fmt1(v); })+
+    recCard("Najlepszy checkout",rec.bestCheckout,function(v){ return String(v); })+
+    recCard("Najwięcej 180 w meczu",rec.most180Match,function(v){ return v+"×"; })+
+    recCard("Najwięcej 180 łącznie",rec.most180Total,function(v){ return v+"×"; })+
+    recCard("Najdłuższa seria zwycięstw",rec.longestStreak,function(v){ return v+" z rzędu"; })+
+    recCard("Najszybszy leg",rec.fastestLeg,function(v){ return v+" lotek"; })+
+    "</div></div>";
+}
+
+/* ---------------- TERMINARZ ---------------- */
+var rsvpPlayerId=null;
+function renderSchedule(){
+  if(!rsvpPlayerId||!playerById(rsvpPlayerId))
+    rsvpPlayerId=state.players.length?state.players[0].id:null;
+  var now=Date.now();
+  var upcoming=state.events.filter(function(e){ return e.startsAt>=now-3*3600*1000; })
+    .sort(function(a,b){ return a.startsAt-b.startsAt; });
+  var past=state.events.filter(function(e){ return e.startsAt<now-3*3600*1000; })
+    .sort(function(a,b){ return b.startsAt-a.startsAt; }).slice(0,5);
+  function eventHtml(e){
+    var att=e.attendance||{};
+    var chips=state.players.map(function(p){
+      var st=att[p.id];
+      return '<span class="rsvp-chip '+(st||"")+'">'+esc(p.name)+
+        (st==="yes"?" ✓":(st==="no"?" ✗":" ?"))+"</span>";
+    }).join("");
+    var my=rsvpPlayerId?att[rsvpPlayerId]:null;
+    return '<div class="card event-card"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">'+
+      '<div style="flex:1;min-width:200px"><h3 style="font-size:1.15rem;font-weight:920">📅 '+esc(e.title||"Spotkanie drużyny")+"</h3>"+
+      '<div style="color:var(--muted)">'+esc(fmtDate(e.startsAt))+
+      (e.place?" · 📍 "+esc(e.place):"")+"</div>"+
+      (e.note?'<div style="margin-top:4px">'+esc(e.note)+"</div>":"")+"</div>"+
+      '<button class="icon-btn" data-eact="delete" data-id="'+e.id+'" aria-label="Usuń spotkanie" title="Usuń spotkanie">'+
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>'+
+      '<div class="rsvp-row">'+chips+"</div>"+
+      '<div class="rsvp-row"><span style="color:var(--muted)">Twoja obecność:</span>'+
+      '<button class="btn small '+(my==="yes"?"green":"")+'" data-eact="yes" data-id="'+e.id+'">✓ Będę</button>'+
+      '<button class="btn small '+(my==="no"?"danger":"")+'" data-eact="no" data-id="'+e.id+'">✗ Nie będę</button></div></div>';
+  }
+  $("#scheduleBody").innerHTML=
+    (state.players.length?'<div class="card" style="margin-bottom:16px"><label class="field" style="margin:0"><span>Potwierdzasz obecność jako</span>'+
+      '<select id="rsvpPlayerSelect">'+state.players.map(function(p){
+        return '<option value="'+p.id+'"'+(p.id===rsvpPlayerId?" selected":"")+">"+esc(p.name)+"</option>";
+      }).join("")+"</select></label></div>":"")+
+    (upcoming.length?upcoming.map(eventHtml).join(""):
+      '<div class="card empty"><div class="big">📅</div><h3>Brak zaplanowanych spotkań</h3><p>Dodaj pierwsze spotkanie przyciskiem powyżej.</p></div>')+
+    (past.length?'<div class="section"><div class="section-head"><h2>Minione</h2></div>'+
+      past.map(eventHtml).join("")+"</div>":"");
+}
+function openEventForm(){
+  var d=new Date(Date.now()+24*3600*1000);
+  function pad(n){ return (n<10?"0":"")+n; }
+  var dateVal=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+  openModal("<h2>Nowe spotkanie</h2>"+
+    '<label class="field"><span>Nazwa</span><input type="text" id="evTitle" maxlength="60" placeholder="np. Wieczór darterski"></label>'+
+    '<div class="grid2"><label class="field"><span>Data</span><input type="date" id="evDate" value="'+dateVal+'"></label>'+
+    '<label class="field"><span>Godzina</span><input type="time" id="evTime" value="19:00"></label></div>'+
+    '<label class="field"><span>Miejsce</span><input type="text" id="evPlace" maxlength="80" placeholder="np. u Adina / pub"></label>'+
+    '<label class="field"><span>Opis (opcjonalnie)</span><textarea id="evNote" maxlength="300" placeholder="np. turniej drabinkowy, przyniesienie lotek"></textarea></label>'+
+    '<div id="evMsg" class="msg"></div>'+
+    '<div class="row"><button class="btn ghost" data-modal="cancel">Anuluj</button>'+
+    '<button class="btn primary" id="evSaveBtn">Dodaj spotkanie</button></div>');
+  $("#modalBox [data-modal=cancel]").addEventListener("click",closeModal);
+  $("#evSaveBtn").addEventListener("click",function(){
+    var date=$("#evDate").value, time=$("#evTime").value||"19:00";
+    var ts=Date.parse(date+"T"+time);
+    if(!date||isNaN(ts)){
+      var msg=$("#evMsg"); msg.className="msg err"; msg.textContent="Podaj datę spotkania."; return;
+    }
+    state.events.push({id:uid(),title:$("#evTitle").value.trim()||"Spotkanie drużyny",
+      startsAt:ts,place:$("#evPlace").value.trim(),note:$("#evNote").value.trim(),
+      attendance:{},createdAt:Date.now()});
+    save(); closeModal(); renderSchedule(); renderHome();
+    toast("📅 Dodano spotkanie — drużyna zobaczy je w terminarzu.");
+  });
+}
+
+/* ---------------- PODSUMOWANIE WIECZORU ---------------- */
+var summaryDate=null;
+function renderSummary(){
+  if(!summaryDate){
+    var d=new Date();
+    summaryDate=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  }
+  var start=Date.parse(summaryDate+"T00:00:00");
+  var sum=eveningSummary(state.matches,start,start+24*3600*1000);
+  var dateLabel=new Date(start).toLocaleDateString("pl-PL",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  var text="🎯 Gospodarze Darta — podsumowanie: "+dateLabel+"\n"+
+    "Rozegrane mecze: "+sum.matches+"\n"+
+    (sum.wins.length?"Wygrane: "+sum.wins.map(function(w){ return w.name+" ×"+w.count; }).join(", ")+"\n":"")+
+    (sum.bestAvg?"Najlepsza średnia: "+sum.bestAvg.name+" ("+fmt1(sum.bestAvg.value)+")\n":"")+
+    (sum.total180?"Rzuty 180: "+sum.total180+(sum.most180?" (najwięcej: "+sum.most180.name+" ×"+sum.most180.value+")":"")+"\n":"")+
+    (sum.bestCheckout?"Najlepszy checkout: "+sum.bestCheckout.name+" ("+sum.bestCheckout.value+")\n":"")+
+    "Do zobaczenia przy tarczy! 🎯";
+  $("#summaryBody").innerHTML=
+    '<div class="card" style="margin-bottom:16px"><label class="field" style="margin:0"><span>Wybierz dzień</span>'+
+    '<input type="date" id="summaryDateInput" value="'+summaryDate+'"></label></div>'+
+    (sum.matches?
+      '<div class="stat-strip">'+
+      '<div class="stat-box"><div class="v num">'+sum.matches+'</div><div class="l">Meczów</div></div>'+
+      '<div class="stat-box"><div class="v num">'+(sum.wins.length?esc(sum.wins[0].name):"—")+'</div><div class="l">Najwięcej wygranych'+(sum.wins.length?" ("+sum.wins[0].count+")":"")+"</div></div>"+
+      '<div class="stat-box"><div class="v num">'+(sum.bestAvg?fmt1(sum.bestAvg.value):"—")+'</div><div class="l">Najlepsza średnia'+(sum.bestAvg?" — "+esc(sum.bestAvg.name):"")+"</div></div>"+
+      '<div class="stat-box"><div class="v num">'+sum.total180+'</div><div class="l">Rzutów 180</div></div></div>'+
+      '<div class="card"><h3 style="font-weight:920;margin-bottom:10px">Gotowy tekst na grupę</h3>'+
+      '<pre class="sql" style="white-space:pre-wrap">'+esc(text)+"</pre>"+
+      '<button class="btn primary" id="copySummaryBtn" style="margin-top:12px">📋 Kopiuj podsumowanie</button></div>'
+      :'<div class="card empty"><div class="big">🌙</div><h3>Brak meczów tego dnia</h3><p>Wybierz inny dzień albo rozegrajcie mecz.</p></div>');
+  $("#summaryDateInput").addEventListener("change",function(){
+    summaryDate=this.value; renderSummary();
+  });
+  var btn=$("#copySummaryBtn");
+  if(btn) btn.addEventListener("click",function(){
+    copyText(text,"Skopiowano podsumowanie — wklej je na grupę drużyny.");
+  });
+}
+
+/* ---------------- CRICKET (UI) ---------------- */
+var cricketSetup={selected:[]};
+var cricketUI={mult:1};
+function renderCricket(){
+  var g=state.activeCricket;
+  if(!g){
+    cricketSetup.selected=cricketSetup.selected.filter(function(id){ return !!playerById(id); });
+    if(!cricketSetup.selected.length&&state.players.length>=2)
+      cricketSetup.selected=[state.players[0].id,state.players[1].id];
+    $("#cricketBody").innerHTML='<div class="card"><label class="field"><span>Gracze (minimum 2)</span></label>'+
+      '<div class="pick-grid" id="cricketPick">'+pickPlayersHtml(cricketSetup.selected,"data-cpick")+"</div>"+
+      '<button class="btn green" id="startCricketBtn" style="margin-top:16px;min-height:56px;width:100%">🦗 Rozpocznij Cricket</button></div>';
+    return;
+  }
+  var cur=g.currentPlayerIdx;
+  var head='<tr><th>Liczba</th>'+g.players.map(function(p,i){
+    return "<th"+(i===cur&&g.status==="active"?' style="color:var(--gold2)"':"")+">"+
+      esc(p.name)+(i===cur&&g.status==="active"?" ▶":"")+"<br><span class=\"num\">"+g.points[i]+" pkt</span></th>";
+  }).join("")+"</tr>";
+  var rows=CRICKET_NUMBERS.map(function(n){
+    return "<tr><td>"+(n===25?"Bull":n)+"</td>"+g.players.map(function(_,i){
+      var marks=g.marks[i][n];
+      var sym=marks===0?"·":(marks===1?"╱":(marks===2?"✕":"⊗"));
+      return '<td><span class="marks'+(marks>=3?" closed":"")+'">'+sym+"</span></td>";
+    }).join("")+"</tr>";
+  }).join("");
+  var html='<div class="card"><div class="table-scroll"><table class="cricket-table"><thead>'+head+
+    "</thead><tbody>"+rows+"</tbody></table></div>"+
+    '<div style="color:var(--muted);font-size:.88rem;margin-top:8px">╱ = 1 trafienie · ✕ = 2 · ⊗ = zamknięte. Punkty lecą tylko, gdy przeciwnik ma liczbę otwartą.</div></div>';
+  if(g.status==="finished"){
+    html+='<div class="result-banner"><div class="trophy">🏆</div><h2>'+
+      esc(g.players[g.winnerIdx].name)+' wygrywa Cricket!</h2>'+
+      '<p class="sub">Punkty: '+g.players.map(function(p,i){ return esc(p.name)+" "+g.points[i]; }).join(" · ")+"</p>"+
+      '<div class="row"><button class="btn green" data-cact="finish">Zapisz w historii</button>'+
+      '<button class="btn" data-cact="undo">↩ Cofnij rzut</button></div></div>';
+  }else{
+    html+='<div class="card turn-panel" style="margin-top:16px"><div class="turn-head">'+
+      avatarFor(g.players[cur])+'<div><div class="who-now">Rzuca: '+esc(g.players[cur].name)+"</div>"+
+      '<div class="sub">Lotek w wizycie: '+(3-g.currentDarts.length)+" · punkty: "+g.points[cur]+"</div></div>"+
+      '<div class="dart-slots">'+[0,1,2].map(function(i){
+        var d=g.currentDarts[i];
+        return d?'<div class="dart-slot filled">'+esc(d.label)+"<small>"+(d.scored?"+"+d.scored+" pkt":"")+"</small></div>"
+                :'<div class="dart-slot">·<small>lotka '+(i+1)+"</small></div>";
+      }).join("")+"</div></div>"+
+      voicePanelHtml("cricket")+
+      '<div class="mult-row">'+
+      '<button class="m1'+(cricketUI.mult===1?" active":"")+'" data-cact="mult" data-v="1">Single<small>×1</small></button>'+
+      '<button class="m2'+(cricketUI.mult===2?" active":"")+'" data-cact="mult" data-v="2">Double<small>×2</small></button>'+
+      '<button class="m3'+(cricketUI.mult===3?" active":"")+'" data-cact="mult" data-v="3">Triple<small>×3</small></button></div>'+
+      '<div class="num-grid" style="grid-template-columns:repeat(3,1fr)">'+
+      [20,19,18,17,16,15].map(function(n){
+        return '<button data-cact="num" data-v="'+n+'" style="min-height:64px;font-size:1.3rem">'+n+"</button>";
+      }).join("")+"</div>"+
+      '<div class="special-row"><button class="b25" data-cact="special" data-v="25">25</button>'+
+      '<button class="bbull" data-cact="special" data-v="50">BULL</button>'+
+      '<button class="bmiss" data-cact="special" data-v="0">Pudło</button></div>'+
+      '<div class="pad-actions"><button class="btn" data-cact="undo">↩ Cofnij</button>'+
+      '<button class="btn ghost" data-cact="abandon">Przerwij grę</button></div></div>';
+  }
+  $("#cricketBody").innerHTML=html;
+}
+function cricketApplyDart(dart){
+  var g=state.activeCricket; if(!g||g.status!=="active") return;
+  cricketThrow(g,dart);
+  cricketUI.mult=1;
+  save({localOnly:true}); renderCricket();
+}
+
+/* ---------------- GRA Z KOMPUTEREM ---------------- */
+var aiSetup={playerId:null,level:"medium",startScore:501,legs:3};
+var aiTimer=null;
+function renderAI(){
+  if(state.activeMatch&&state.activeMatch.aiMatch){ showView("game"); return; }
+  if(!aiSetup.playerId||!playerById(aiSetup.playerId))
+    aiSetup.playerId=state.players.length?state.players[0].id:null;
+  $("#aiBody").innerHTML='<div class="card">'+
+    '<label class="field"><span>Twój gracz</span><select id="aiPlayerSelect">'+
+    state.players.map(function(p){
+      return '<option value="'+p.id+'"'+(p.id===aiSetup.playerId?" selected":"")+">"+esc(p.name)+"</option>";
+    }).join("")+"</select></label>"+
+    '<label class="field"><span>Poziom komputera</span></label><div class="seg" id="aiLevelSeg">'+
+    AI_LEVELS.map(function(l){
+      return '<button data-v="'+l.id+'" class="'+(aiSetup.level===l.id?"active":"")+'">'+
+        esc(l.name)+"<small style=\"display:block;font-weight:700;opacity:.75\">śr. ~"+l.avg+"</small></button>";
+    }).join("")+"</div>"+
+    '<div class="grid2" style="margin-top:14px"><div><label class="field"><span>Tryb</span></label>'+
+    '<div class="seg" id="aiScoreSeg">'+[301,501].map(function(v){
+      return '<button data-v="'+v+'" class="'+(aiSetup.startScore===v?"active gold":"")+'">'+v+"</button>";
+    }).join("")+'</div></div><div><label class="field"><span>Legi (first to)</span></label>'+
+    '<div class="seg" id="aiLegsSeg">'+[1,2,3,5].map(function(v){
+      return '<button data-v="'+v+'" class="'+(aiSetup.legs===v?"active":"")+'">'+v+"</button>";
+    }).join("")+"</div></div></div>"+
+    '<button class="btn green" id="startAiBtn" style="margin-top:16px;min-height:56px;width:100%">🤖 Graj przeciwko komputerowi</button>'+
+    '<p style="color:var(--muted);margin-top:10px;font-size:.9rem">Komputer rzuca sam, lotka po lotce. Mecz zapisze się w historii jako treningowy i nie zmieni rankingu ani rekordów.</p></div>';
+}
+function startAiMatch(){
+  var human=playerById(aiSetup.playerId);
+  if(!human){ toast("Najpierw dodaj gracza."); return; }
+  if(state.activeMatch){ toast("Najpierw zakończ trwający mecz."); showView("game"); return; }
+  var level=AI_LEVELS.filter(function(l){ return l.id===aiSetup.level; })[0]||AI_LEVELS[1];
+  var aiPlayer={id:"ai-"+level.id,name:"Komputer ("+level.name+")",color:"#8b6cf0"};
+  var m=createMatch(matchConfigFrom(aiSetup.startScore,aiSetup.legs),[human,aiPlayer],0);
+  m.aiMatch=true; m.aiLevel=level.id; m.aiAvg=level.avg;
+  state.activeMatch=m;
+  liveUI={mult:1,mode:"dart",quickDarts:3,quickValue:"",quickDouble:false};
+  save({localOnly:true});
+  showView("game");
+  toast("Mecz z komputerem ("+level.name+", śr. ~"+level.avg+"). Zaczynasz!");
+}
+function maybeAiTurn(){
+  var m=state.activeMatch;
+  if(!m||!m.aiMatch||m.phase!=="playing") return;
+  var cur=m.players[m.currentPlayerIdx];
+  if(!cur||String(cur.playerId).indexOf("ai-")!==0) return;
+  clearTimeout(aiTimer);
+  aiTimer=setTimeout(function(){
+    var mm=state.activeMatch;
+    if(!mm||!mm.aiMatch||mm.phase!=="playing") return;
+    var c=mm.players[mm.currentPlayerIdx];
+    if(!c||String(c.playerId).indexOf("ai-")!==0) return;
+    var leg=currentLeg(mm);
+    var rem=legRemaining(mm,leg,mm.currentPlayerIdx)-currentScored(mm);
+    var dart=aiThrowDart(mm.aiAvg||50,rem,3-mm.currentDarts.length);
+    throwDart(dart);
+    maybeAiTurn();
+  },750);
+}
+
+/* ---------------- TRENING CHECKOUTÓW ---------------- */
+var training={playerId:null,target:null,remaining:null,darts:[],attempts:0,success:0,streak:0,bestStreak:0,lastResult:null};
+function newTrainingTarget(){
+  training.target=randomCheckout();
+  training.remaining=training.target;
+  training.darts=[];
+  training.lastResult=null;
+}
+function renderTraining(){
+  if(!training.playerId||!playerById(training.playerId))
+    training.playerId=state.players.length?state.players[0].id:null;
+  if(training.target===null) newTrainingTarget();
+  var stats=training.playerId?(state.trainingStats[training.playerId]||null):null;
+  var sug=training.remaining>0?checkoutSuggestion(training.remaining,3-training.darts.length,true):null;
+  $("#trainingBody").innerHTML='<div class="card">'+
+    '<label class="field"><span>Gracz</span><select id="trainingPlayerSelect">'+
+    state.players.map(function(p){
+      return '<option value="'+p.id+'"'+(p.id===training.playerId?" selected":"")+">"+esc(p.name)+"</option>";
+    }).join("")+"</select></label>"+
+    '<div style="text-align:center;margin:14px 0"><div style="color:var(--muted);font-weight:800;letter-spacing:.06em">ZAKOŃCZ WYNIK</div>'+
+    '<div class="big-target num">'+training.remaining+"</div>"+
+    '<div style="color:var(--muted)">start: '+training.target+" · lotek zostało: "+(3-training.darts.length)+"</div>"+
+    (sug?'<div class="checkout-hint" style="justify-content:center;margin-top:10px"><span class="lab">Podpowiedź</span><span class="combo">'+
+      sug.map(function(x){ return "<span>"+esc(x)+"</span>"; }).join("")+"</span></div>":"")+
+    '<div class="dart-slots" style="justify-content:center;margin-top:12px">'+[0,1,2].map(function(i){
+      var d=training.darts[i];
+      return d?'<div class="dart-slot filled">'+esc(d.label)+"</div>"
+              :'<div class="dart-slot">·<small>lotka '+(i+1)+"</small></div>";
+    }).join("")+"</div>"+
+    (training.lastResult?'<div style="margin-top:12px;font-size:1.15rem;font-weight:900;color:'+
+      (training.lastResult.ok?"var(--green2)":"#ff8b96")+'">'+esc(training.lastResult.text)+"</div>":"")+
+    "</div>"+
+    voicePanelHtml("training")+
+    '<div class="mult-row">'+
+    '<button class="m1'+(liveUI.mult===1?" active":"")+'" data-tract="mult" data-v="1">Single<small>×1</small></button>'+
+    '<button class="m2'+(liveUI.mult===2?" active":"")+'" data-tract="mult" data-v="2">Double<small>×2</small></button>'+
+    '<button class="m3'+(liveUI.mult===3?" active":"")+'" data-tract="mult" data-v="3">Triple<small>×3</small></button></div>'+
+    '<div class="num-grid">'+Array.apply(null,{length:20}).map(function(_,i){
+      return '<button data-tract="num" data-v="'+(i+1)+'">'+(i+1)+"</button>";
+    }).join("")+"</div>"+
+    '<div class="special-row"><button class="b25" data-tract="special" data-v="25">25</button>'+
+    '<button class="bbull" data-tract="special" data-v="50">BULL 50</button>'+
+    '<button class="bmiss" data-tract="special" data-v="0">Pudło 0</button></div>'+
+    '<div class="pad-actions"><button class="btn" data-tract="skip">Pomiń / losuj nowe</button>'+
+    '<button class="btn ghost" data-tract="reset">Reset sesji</button></div></div>'+
+    '<div class="stat-strip" style="margin-top:16px">'+
+    '<div class="stat-box"><div class="v num">'+training.success+"/"+training.attempts+'</div><div class="l">Udane finishy (sesja)</div></div>'+
+    '<div class="stat-box"><div class="v num">'+(training.attempts?fmt1(training.success/training.attempts*100)+"%":"—")+'</div><div class="l">Skuteczność sesji</div></div>'+
+    '<div class="stat-box"><div class="v num">'+training.streak+'</div><div class="l">Aktualna seria</div></div>'+
+    '<div class="stat-box"><div class="v num">'+(stats?stats.success+"/"+stats.attempts:"0/0")+'</div><div class="l">Łącznie gracza</div></div></div>';
+}
+function trainingThrow(dart){
+  if(training.remaining===null) newTrainingTarget();
+  training.darts.push(dart);
+  var outcome=evaluateVisit(training.remaining,dart.value,true,dart.isDouble&&dart.value>0);
+  if(outcome.win||outcome.bust||training.darts.length>=3){
+    training.attempts++;
+    var ok=!!outcome.win;
+    if(ok){ training.success++; training.streak++;
+      if(training.streak>training.bestStreak) training.bestStreak=training.streak;
+    }else training.streak=0;
+    if(training.playerId){
+      var st=state.trainingStats[training.playerId]||
+        (state.trainingStats[training.playerId]={attempts:0,success:0,bestStreak:0});
+      st.attempts++; if(ok) st.success++;
+      if(training.bestStreak>st.bestStreak) st.bestStreak=training.bestStreak;
+      save();
+    }
+    var target=training.target;
+    newTrainingTarget();
+    training.lastResult={ok:ok,text:ok?("✅ Finish "+target+" zaliczony! Seria: "+training.streak)
+      :("❌ "+(outcome.bust?outcome.reason:"Nie udało się")+" — cel był "+target+". Nowy cel poniżej.")};
+  }else{
+    training.remaining-=dart.value;
+  }
+  liveUI.mult=1;
+  renderTraining();
+}
+
+/* ---------------- WPROWADZANIE GŁOSEM ---------------- */
+var voiceState={listening:false,pending:null,context:null,heard:""};
+function voiceSupported(){
+  return !!(window.SpeechRecognition||window.webkitSpeechRecognition);
+}
+function voiceAutoConfirm(){
+  try{ return localStorage.getItem("gospodarze-darta.voiceAuto")==="1"; }catch(e){ return false; }
+}
+function voicePanelHtml(context){
+  if(!voiceSupported()){
+    return '<div class="checkout-hint" style="margin:12px 0"><span class="lab">🎤 Głos</span>'+
+      '<span class="note">Wprowadzanie głosem działa w Chrome (Android/komputer) — ta przeglądarka go nie obsługuje.</span></div>';
+  }
+  var html='<div style="margin:12px 0"><button class="btn primary" data-voice="listen" data-ctx="'+context+
+    '" style="width:100%;min-height:56px;font-size:1.05rem" '+(voiceState.listening?"disabled":"")+">"+
+    (voiceState.listening?"🎤 Słucham… mów teraz":"🎤 Powiedz wynik")+"</button>"+
+    '<div style="color:var(--muted);font-size:.85rem;margin-top:6px;text-align:center">'+
+    "Powiedz sumę wizyty (np. „sto czterdzieści”) albo trzy lotki (np. „triple dwadzieścia, dwadzieścia, pięć”).</div>";
+  if(voiceState.pending&&voiceState.context===context){
+    var p=voiceState.pending;
+    html+='<div class="card" style="margin-top:12px;border-color:var(--gold)">'+
+      '<div style="color:var(--muted)">Usłyszałem: „'+esc(voiceState.heard)+'”</div>'+
+      '<div style="font-size:1.35rem;font-weight:950;margin:6px 0">'+esc(p.label)+"</div>"+
+      (p.needDoubleConfirm?'<label class="check-line"><input type="checkbox" id="voiceDoubleCheck"> Ostatnia lotka to double / bull (finish)</label>':"")+
+      (p.type==="visit"?'<label class="field"><span>Lotek użyto</span><select id="voiceDartsCount">'+
+        [3,2,1].map(function(n){ return '<option value="'+n+'">'+n+"</option>"; }).join("")+"</select></label>":"")+
+      '<div class="row" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">'+
+      '<button class="btn green" data-voice="confirm" data-ctx="'+context+'" style="flex:1;min-height:56px">✓ Zatwierdź</button>'+
+      '<button class="btn" data-voice="retry" data-ctx="'+context+'" style="flex:1;min-height:56px">🎤 Popraw (mów jeszcze raz)</button>'+
+      '<button class="btn ghost" data-voice="cancel" data-ctx="'+context+'">Anuluj</button></div></div>';
+  }
+  return html+"</div>";
+}
+function refreshVoiceContext(context){
+  if(context==="match") renderLive();
+  else if(context==="cricket") renderCricket();
+  else if(context==="training") renderTraining();
+}
+function voiceListen(context){
+  if(!voiceSupported()){
+    toast("Wprowadzanie głosem działa w Chrome — ta przeglądarka go nie obsługuje.");
+    return;
+  }
+  var Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
+  var rec=new Rec();
+  rec.lang="pl-PL"; rec.interimResults=false; rec.maxAlternatives=3; rec.continuous=false;
+  voiceState.listening=true; voiceState.context=context; voiceState.pending=null;
+  refreshVoiceContext(context);
+  rec.onresult=function(ev){
+    var alts=[];
+    for(var i=0;i<ev.results[0].length;i++) alts.push(ev.results[0][i].transcript);
+    voiceState.heard=alts[0]||"";
+    var parsed=null;
+    for(var j=0;j<alts.length;j++){
+      var p=parseVoiceInput(alts[j]);
+      if(p.ok){ parsed=p; voiceState.heard=alts[j]; break; }
+      if(!parsed) parsed=p;
+    }
+    voiceState.listening=false;
+    if(!parsed||!parsed.ok){
+      toast("🎤 "+(parsed?parsed.error:"Nie rozpoznano.")+" Spróbuj jeszcze raz.");
+      refreshVoiceContext(context);
+      return;
+    }
+    voicePreparePending(context,parsed);
+  };
+  rec.onerror=function(ev){
+    voiceState.listening=false;
+    var msg=ev.error==="not-allowed"?"Brak zgody na mikrofon — zezwól w przeglądarce.":
+      (ev.error==="no-speech"?"Nie usłyszałem nic — spróbuj jeszcze raz.":
+      "Błąd rozpoznawania ("+ev.error+"). Wymaga internetu i Chrome.");
+    toast("🎤 "+msg);
+    refreshVoiceContext(context);
+  };
+  rec.onend=function(){
+    if(voiceState.listening){ voiceState.listening=false; refreshVoiceContext(context); }
+  };
+  try{ rec.start(); }catch(e){
+    voiceState.listening=false;
+    toast("🎤 Nie udało się uruchomić mikrofonu.");
+    refreshVoiceContext(context);
+  }
+}
+function voicePreparePending(context,parsed){
+  var label,needDouble=false;
+  if(parsed.type==="visit"){
+    label="Suma wizyty: "+parsed.total;
+    if(context==="match"&&state.activeMatch){
+      var m=state.activeMatch, leg=currentLeg(m);
+      var rem=legRemaining(m,leg,m.currentPlayerIdx)-currentScored(m);
+      if(m.config.doubleOut&&parsed.total===rem) needDouble=true;
+      if(parsed.total>rem) label+=" (bust — przekroczenie "+rem+")";
+    }
+  }else{
+    label="Lotki: "+parsed.darts.map(function(d){ return d.label; }).join(" · ")+
+      " = "+parsed.total;
+  }
+  voiceState.pending={type:parsed.type,total:parsed.total,darts:parsed.darts||null,
+    label:label,needDoubleConfirm:needDouble};
+  voiceState.context=context;
+  if(voiceAutoConfirm()&&!needDouble){
+    voiceConfirm(context);
+    return;
+  }
+  refreshVoiceContext(context);
+}
+function voiceConfirm(context){
+  var p=voiceState.pending;
+  if(!p) return;
+  voiceState.pending=null;
+  if(context==="match"){
+    var m=state.activeMatch;
+    if(!m||m.phase!=="playing"){ renderLive(); return; }
+    if(p.type==="darts"){
+      p.darts.forEach(function(d){
+        if(state.activeMatch&&state.activeMatch.phase==="playing") throwDart(d);
+      });
+    }else{
+      var dc=document.getElementById("voiceDartsCount");
+      liveUI.mode="quick";
+      liveUI.quickValue=String(p.total);
+      liveUI.quickDarts=dc?parseInt(dc.value,10):3;
+      var chk=document.getElementById("voiceDoubleCheck");
+      liveUI.quickDouble=chk?chk.checked:false;
+      renderLive();
+      submitQuickVisit();
+      liveUI.mode="dart";
+      if(state.activeMatch) renderLive();
+    }
+  }else if(context==="cricket"){
+    if(p.type==="darts"){
+      p.darts.forEach(function(d){
+        if(state.activeCricket&&state.activeCricket.status==="active") cricketThrow(state.activeCricket,d);
+      });
+      save({localOnly:true}); renderCricket();
+    }else{
+      toast("W Crickecie powiedz lotki, np. „triple dwadzieścia, dziewiętnaście, bull”.");
+      renderCricket();
+    }
+  }else if(context==="training"){
+    if(p.type==="darts"){
+      p.darts.forEach(function(d){ trainingThrow(d); });
+    }else{
+      toast("W treningu powiedz lotki, np. „triple dwadzieścia, double dziesięć”.");
+      renderTraining();
+    }
+  }
+  maybeAiTurn();
+}
+
 /* ---------------- inicjalizacja i zdarzenia ---------------- */
 function init(){
   state=loadState();
@@ -2825,6 +4335,165 @@ function init(){
       }
       return;
     }
+
+    var ctab=e.target.closest("[data-ctab]");
+    if(ctab){ competeTab=ctab.getAttribute("data-ctab"); renderCompete(); return; }
+    function togglePick(list,id){
+      var i=list.indexOf(id);
+      if(i>=0) list.splice(i,1); else list.push(id);
+    }
+    var tpick=e.target.closest("[data-tpick]");
+    if(tpick){ togglePick(tourneySetup.selected,tpick.getAttribute("data-tpick")); renderTournament(); return; }
+    var lpick=e.target.closest("[data-lpick]");
+    if(lpick){ togglePick(leagueSetup.selected,lpick.getAttribute("data-lpick")); renderLeague(); return; }
+    var cpick=e.target.closest("[data-cpick]");
+    if(cpick){ togglePick(cricketSetup.selected,cpick.getAttribute("data-cpick")); renderCricket(); return; }
+    function segVal(id,btn,fn){
+      var seg=btn.closest(id); if(!seg) return false;
+      fn(btn.getAttribute("data-v")); return true;
+    }
+    var segBtn=e.target.closest(".seg button[data-v]");
+    if(segBtn){
+      if(segVal("#tourneyScore",segBtn,function(v){ tourneySetup.startScore=parseInt(v,10); })){ renderTournament(); return; }
+      if(segVal("#tourneyLegs",segBtn,function(v){ tourneySetup.legs=parseInt(v,10); })){ renderTournament(); return; }
+      if(segVal("#leagueScore",segBtn,function(v){ leagueSetup.startScore=parseInt(v,10); })){ renderLeague(); return; }
+      if(segVal("#leagueLegs",segBtn,function(v){ leagueSetup.legs=parseInt(v,10); })){ renderLeague(); return; }
+      if(segVal("#aiLevelSeg",segBtn,function(v){ aiSetup.level=v; })){ renderAI(); return; }
+      if(segVal("#aiScoreSeg",segBtn,function(v){ aiSetup.startScore=parseInt(v,10); })){ renderAI(); return; }
+      if(segVal("#aiLegsSeg",segBtn,function(v){ aiSetup.legs=parseInt(v,10); })){ renderAI(); return; }
+    }
+    if(e.target.closest("#startTournamentBtn")){
+      if(tourneySetup.selected.length<2){ toast("Wybierz co najmniej 2 graczy do turnieju."); return; }
+      var t=createTournament(tourneySetup.selected,
+        {startScore:tourneySetup.startScore,legsValue:tourneySetup.legs});
+      state.tournaments.push(t); save(); renderTournament(); renderHome();
+      toast("🏆 Drabinka wylosowana — powodzenia!");
+      return;
+    }
+    if(e.target.closest("#startLeagueBtn")){
+      if(leagueSetup.selected.length<2){ toast("Wybierz co najmniej 2 graczy do ligi."); return; }
+      var rem=document.getElementById("leagueRematches");
+      var lg=createLeague(leagueSetup.selected,
+        {startScore:leagueSetup.startScore,legsValue:leagueSetup.legs},rem?rem.checked:false);
+      state.leagues.push(lg); save(); renderLeague(); renderHome();
+      toast("📋 Sezon ligowy rozpoczęty!");
+      return;
+    }
+    var tact=e.target.closest("[data-tact]");
+    if(tact){
+      var ta=tact.getAttribute("data-tact"), tourney=activeTournament();
+      if(ta==="play"&&tourney){
+        var bm=null;
+        tourney.rounds.forEach(function(r){ r.forEach(function(m){ if(m.id===tact.getAttribute("data-id")) bm=m; }); });
+        if(bm) startContextMatch(bm.p1,bm.p2,
+          matchConfigFrom(tourney.config.startScore,tourney.config.legsValue),
+          {type:"tournament",tournamentId:tourney.id,bracketMatchId:bm.id});
+      }
+      if(ta==="cancel"&&tourney){
+        confirmModal("Anulować turniej?","Drabinka w toku zostanie usunięta. Rozegrane mecze zostaną w historii.",
+          "Anuluj turniej",function(){
+            state.tournaments=state.tournaments.filter(function(x){ return x.id!==tourney.id; });
+            save(); renderTournament(); renderHome(); toast("Turniej anulowany.");
+          },true);
+      }
+      return;
+    }
+    var lact=e.target.closest("[data-lact]");
+    if(lact){
+      var la=lact.getAttribute("data-lact"), league=activeLeague();
+      if(la==="play"&&league){
+        var fx=null;
+        league.fixtures.forEach(function(f){ if(f.id===lact.getAttribute("data-id")) fx=f; });
+        if(fx) startContextMatch(fx.p1,fx.p2,
+          matchConfigFrom(league.config.startScore,league.config.legsValue),
+          {type:"league",leagueId:league.id,fixtureId:fx.id});
+      }
+      if(la==="cancel"&&league){
+        confirmModal("Zakończyć ligę?","Sezon zostanie zamknięty z obecną tabelą jako archiwum (mistrz = lider tabeli).",
+          "Zakończ sezon",function(){
+            league.status="finished"; league.finishedAt=Date.now();
+            var table=leagueTable(league);
+            league.championId=table.length?table[0].playerId:null;
+            save(); renderLeague(); renderHome();
+            toast("🏆 Sezon zakończony. Mistrz: "+playerName(league.championId));
+          });
+      }
+      return;
+    }
+    if(e.target.closest("#addEventBtn")){ openEventForm(); return; }
+    var eact=e.target.closest("[data-eact]");
+    if(eact){
+      var ea=eact.getAttribute("data-eact"), eid=eact.getAttribute("data-id");
+      var ev=state.events.filter(function(x){ return x.id===eid; })[0];
+      if(ea==="delete"&&ev){
+        confirmModal("Usunąć spotkanie?","Spotkanie zniknie z terminarza całej drużyny.",
+          "Usuń",function(){
+            state.events=state.events.filter(function(x){ return x.id!==eid; });
+            save(); renderSchedule(); renderHome(); toast("Spotkanie usunięte.");
+          },true);
+      }
+      if((ea==="yes"||ea==="no")&&ev&&rsvpPlayerId){
+        ev.attendance=ev.attendance||{};
+        ev.attendance[rsvpPlayerId]=ea;
+        save(); renderSchedule(); renderHome();
+        toast(ea==="yes"?"✓ Potwierdzono obecność.":"✗ Oznaczono nieobecność.");
+      }
+      return;
+    }
+    if(e.target.closest("#startCricketBtn")){
+      if(cricketSetup.selected.length<2){ toast("Wybierz co najmniej 2 graczy."); return; }
+      state.activeCricket=createCricket(cricketSetup.selected.map(playerById));
+      cricketUI.mult=1; save({localOnly:true}); renderCricket();
+      toast("🦗 Cricket rozpoczęty!");
+      return;
+    }
+    var cact=e.target.closest("[data-cact]");
+    if(cact){
+      var ca=cact.getAttribute("data-cact"), cv=cact.getAttribute("data-v");
+      if(ca==="mult"){ cricketUI.mult=parseInt(cv,10); renderCricket(); }
+      if(ca==="num") cricketApplyDart(makeDart(parseInt(cv,10),cricketUI.mult));
+      if(ca==="special") cricketApplyDart(makeDart(parseInt(cv,10),1));
+      if(ca==="undo"){
+        var r=state.activeCricket?cricketUndo(state.activeCricket):null;
+        toast(r?"Cofnięto rzut.":"Nie ma czego cofać.");
+        save({localOnly:true}); renderCricket();
+      }
+      if(ca==="finish"&&state.activeCricket){
+        state.matches.push(state.activeCricket);
+        state.activeCricket=null; save(); renderCricket();
+        toast("🦗 Cricket zapisany w historii.");
+      }
+      if(ca==="abandon"){
+        confirmModal("Przerwać Cricket?","Gra zostanie usunięta i nie trafi do historii.",
+          "Przerwij",function(){
+            state.activeCricket=null; save({localOnly:true}); renderCricket();
+            toast("Cricket przerwany.");
+          },true);
+      }
+      return;
+    }
+    if(e.target.closest("#startAiBtn")){ startAiMatch(); return; }
+    var tract=e.target.closest("[data-tract]");
+    if(tract){
+      var tra=tract.getAttribute("data-tract"), trv=tract.getAttribute("data-v");
+      if(tra==="mult"){ liveUI.mult=parseInt(trv,10); renderTraining(); }
+      if(tra==="num") trainingThrow(makeDart(parseInt(trv,10),liveUI.mult));
+      if(tra==="special") trainingThrow(makeDart(parseInt(trv,10),1));
+      if(tra==="skip"){ newTrainingTarget(); renderTraining(); }
+      if(tra==="reset"){
+        training.attempts=0; training.success=0; training.streak=0; training.bestStreak=0;
+        newTrainingTarget(); renderTraining(); toast("Sesja treningowa zresetowana.");
+      }
+      return;
+    }
+    var voiceBtn=e.target.closest("[data-voice]");
+    if(voiceBtn){
+      var va=voiceBtn.getAttribute("data-voice"), vctx=voiceBtn.getAttribute("data-ctx");
+      if(va==="listen"||va==="retry") voiceListen(vctx);
+      if(va==="confirm") voiceConfirm(vctx);
+      if(va==="cancel"){ voiceState.pending=null; refreshVoiceContext(vctx); }
+      return;
+    }
     var sact=e.target.closest("[data-sact]");
     if(sact){
       var sa=sact.getAttribute("data-sact");
@@ -2835,7 +4504,8 @@ function init(){
           "Gracze, historia meczów i mecz w toku zostaną trwale usunięte z tego urządzenia. "+
           "Jeśli chcesz je zachować, najpierw wyeksportuj kopię JSON.",
           "Tak, resetuj",function(){
-            state={schemaVersion:SCHEMA_VERSION,seeded:true,players:[],matches:[],activeMatch:null};
+            state={schemaVersion:SCHEMA_VERSION,seeded:true,players:[],matches:[],activeMatch:null,
+              tournaments:[],leagues:[],events:[],trainingStats:{},activeCricket:null};
             setup.selected=[]; profilePlayerId=null; save();
             showView("settings"); renderHome(); toast("Dane zresetowane.");
           },true);
@@ -2849,6 +4519,20 @@ function init(){
   document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeModal(); });
   $("#profileSelect").addEventListener("change",function(){
     profilePlayerId=this.value; renderProfile();
+  });
+  document.addEventListener("change",function(e){
+    if(e.target.id==="rsvpPlayerSelect"){ rsvpPlayerId=e.target.value; renderSchedule(); }
+    if(e.target.id==="aiPlayerSelect"){ aiSetup.playerId=e.target.value; }
+    if(e.target.id==="trainingPlayerSelect"){
+      training.playerId=e.target.value;
+      training.attempts=0; training.success=0; training.streak=0; training.bestStreak=0;
+      newTrainingTarget(); renderTraining();
+    }
+    if(e.target.id==="leagueRematches"){ leagueSetup.rematches=e.target.checked; }
+    if(e.target.id==="voiceAutoToggle"){
+      try{ localStorage.setItem("gospodarze-darta.voiceAuto",e.target.checked?"1":"0"); }catch(err){}
+      toast(e.target.checked?"🎤 Głos będzie zatwierdzał automatycznie.":"🎤 Głos wymaga przycisku Zatwierdź.");
+    }
   });
   $("#importFile").addEventListener("change",function(){
     if(this.files&&this.files[0]) importDataFile(this.files[0]);
