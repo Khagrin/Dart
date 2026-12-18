@@ -555,6 +555,13 @@ pre.sql{background:#060b18;border:1px solid var(--line);border-radius:12px;paddi
 .badge-grid{display:flex;flex-wrap:wrap;gap:9px}
 .odznaka{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border-radius:999px;border:1px solid rgba(245,184,46,.5);background:rgba(245,184,46,.12);font-weight:850}
 .odznaka.locked{opacity:.42;border-color:var(--line);background:rgba(10,18,36,.5);filter:grayscale(1)}
+.odznaka-card{flex:1 1 150px;max-width:230px;padding:10px 12px;border-radius:14px;border:1px solid rgba(245,184,46,.5);background:rgba(245,184,46,.10)}
+.odznaka-card.locked{opacity:.55;border-color:var(--line);background:rgba(10,18,36,.5)}
+.odznaka-card.locked .odznaka-ic{filter:grayscale(1)}
+.odznaka-top{display:flex;align-items:center;gap:7px;font-weight:900}
+.odznaka-ic{font-size:1.15rem}
+.odznaka-check{margin-left:auto;color:var(--green2);font-weight:950}
+.odznaka-desc{color:var(--muted);font-size:.8rem;margin-top:3px;line-height:1.35}
 .event-card{margin-bottom:14px}
 .rsvp-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .rsvp-chip{display:inline-flex;gap:6px;align-items:center;padding:6px 11px;border-radius:999px;border:1px solid var(--line);font-weight:750;font-size:.9rem}
@@ -1096,7 +1103,7 @@ body.match-mode #toast{bottom:calc(8px + env(safe-area-inset-bottom,0px));paddin
    Jeden plik, 100% offline. Dane w localStorage pod stałym kluczem,
    niezależnym od wersji aplikacji (aktualizacja pliku = dane zostają).
    ================================================================ */
-var APP_VERSION = "2.8.0";
+var APP_VERSION = "2.9.0";
 var SCHEMA_VERSION = 3;
 var STORAGE_KEY = "gospodarze-darta.data";
 /* ================================================================
@@ -2127,20 +2134,47 @@ function teamRecords(players,matches){
   return rec;
 }
 var BADGES=[
+  {id:"firstMatch",icon:"🎽",name:"Pierwszy mecz",desc:"Rozegraj pierwszy mecz"},
+  {id:"firstLeg",icon:"🌱",name:"Pierwszy leg",desc:"Wygraj pierwszego lega"},
+  {id:"firstDouble",icon:"✌️",name:"Pierwsza double",desc:"Traf pierwszą podwójną"},
+  {id:"firstTriple",icon:"🔱",name:"Pierwsza triple",desc:"Traf pierwszą potrójną"},
+  {id:"avg25",icon:"📈",name:"Średnia 25+",desc:"Średnia meczu co najmniej 25"},
+  {id:"firstWin",icon:"🎉",name:"Pierwsza wygrana",desc:"Wygraj pierwszy mecz"},
+  {id:"visit60",icon:"🎯",name:"Wizyta 60+",desc:"Zdobądź 60+ punktów w jednej wizycie"},
+  {id:"firstCheckout",icon:"🏁",name:"Pierwszy checkout",desc:"Skończ lega dowolnym checkoutem"},
+  {id:"matches5",icon:"🖐️",name:"5 meczów",desc:"Rozegraj 5 meczów"},
+  {id:"avg30",icon:"📊",name:"Średnia 30+",desc:"Średnia meczu co najmniej 30"},
+  {id:"checkout40",icon:"🪜",name:"Finish 40+",desc:"Skończ lega checkoutem 40+"},
+  {id:"trainingFirst",icon:"🥋",name:"Pierwszy trening",desc:"Zrób pierwszą próbę w treningu checkoutów"},
+  {id:"visit100",icon:"💥",name:"Wizyta 100+",desc:"Zdobądź 100+ punktów w jednej wizycie"},
+  {id:"wins3",icon:"🍀",name:"3 wygrane",desc:"Wygraj 3 mecze"},
+  {id:"leg30",icon:"🐢",name:"Leg w 30 lotkach",desc:"Wygraj lega w maks. 30 lotkach"},
+  {id:"avg35",icon:"🌡️",name:"Średnia 35+",desc:"Średnia meczu co najmniej 35"},
+  {id:"matches10",icon:"🔟",name:"10 meczów",desc:"Rozegraj 10 meczów"},
+  {id:"checkout60",icon:"🎢",name:"Finish 60+",desc:"Skończ lega checkoutem 60+"},
+  {id:"cricketWin",icon:"🦗",name:"Cricket: pierwsza wygrana",desc:"Wygraj pierwszy mecz Cricketa"},
+  {id:"streak3",icon:"🌶️",name:"Seria 3",desc:"3 wygrane mecze z rzędu"},
+  {id:"avg40",icon:"💪",name:"Średnia 40+",desc:"Średnia meczu co najmniej 40"},
+  {id:"visit140",icon:"🧨",name:"Wizyta 140+",desc:"Zdobądź 140+ punktów w jednej wizycie"},
+  {id:"leg24",icon:"🏃",name:"Leg w 24 lotkach",desc:"Wygraj lega w maks. 24 lotkach"},
+  {id:"checkout80",icon:"🛝",name:"Finish 80+",desc:"Skończ lega checkoutem 80+"},
+  {id:"training20",icon:"🎓",name:"Trening 20%",desc:"Skuteczność treningu checkoutów co najmniej 20% (min. 5 prób)"},
+  {id:"cricketClosed",icon:"🔒",name:"Cricket: wszystko zamknięte",desc:"Zamknij wszystkie liczby w Crickecie"},
+  {id:"avg50",icon:"🚀",name:"Średnia 50+",desc:"Średnia meczu co najmniej 50"},
   {id:"first180",icon:"🎯",name:"Pierwsza 180",desc:"Rzuć 180 w meczu"},
   {id:"checkout100",icon:"💯",name:"Finish 100+",desc:"Skończ lega checkoutem 100+"},
-  {id:"checkout170",icon:"👑",name:"Big Fish 170",desc:"Skończ lega checkoutem 170"},
-  {id:"avg60",icon:"🔥",name:"Średnia 60+",desc:"Średnia meczu co najmniej 60"},
-  {id:"avg80",icon:"⚡",name:"Średnia 80+",desc:"Średnia meczu co najmniej 80"},
   {id:"wins10",icon:"🏅",name:"10 wygranych",desc:"Wygraj 10 meczów"},
-  {id:"wins50",icon:"🏆",name:"50 wygranych",desc:"Wygraj 50 meczów"},
+  {id:"streak5",icon:"🌊",name:"Seria 5",desc:"5 wygranych meczów z rzędu"},
+  {id:"avg60",icon:"🔥",name:"Średnia 60+",desc:"Średnia meczu co najmniej 60"},
+  {id:"fastleg",icon:"⚡",name:"Leg w 12 lotkach",desc:"Wygraj lega w maks. 12 lotkach"},
+  {id:"n180x10",icon:"🎰",name:"10× 180",desc:"Rzuć łącznie 10 razy 180"},
   {id:"tournament",icon:"🥇",name:"Mistrz turnieju",desc:"Wygraj turniej drabinkowy"},
   {id:"league",icon:"📋",name:"Mistrz ligi",desc:"Wygraj sezon ligowy"},
-  {id:"n180x10",icon:"🎰",name:"10× 180",desc:"Rzuć łącznie 10 razy 180"},
-  {id:"fastleg",icon:"🚀",name:"Leg w 12 lotkach",desc:"Wygraj lega w maks. 12 lotkach"},
-  {id:"streak5",icon:"🌊",name:"Seria 5",desc:"5 wygranych meczów z rzędu"}
+  {id:"wins50",icon:"🏆",name:"50 wygranych",desc:"Wygraj 50 meczów"},
+  {id:"avg80",icon:"🌟",name:"Średnia 80+",desc:"Średnia meczu co najmniej 80"},
+  {id:"checkout170",icon:"👑",name:"Big Fish 170",desc:"Skończ lega checkoutem 170"}
 ];
-function playerBadges(playerId,matches,tournaments,leagues){
+function playerBadges(playerId,matches,tournaments,leagues,trainingStats){
   var cs=playerCareerStats(matches,playerId);
   var bestAvg=0;
   cs.perMatch.forEach(function(x){ if(x.darts>=9&&x.avg>bestAvg) bestAvg=x.avg; });
@@ -2148,12 +2182,57 @@ function playerBadges(playerId,matches,tournaments,leagues){
   cs.perMatch.forEach(function(x){
     if(x.won){ streak++; if(streak>bestStreak) bestStreak=streak; } else streak=0;
   });
+  var bestVisit=0;
+  cs.visitTotals.forEach(function(t){ if(t>bestVisit) bestVisit=t; });
+  var hasDouble=false,hasTriple=false,cricketWon=false,cricketClosed=false;
+  (matches||[]).forEach(function(m){
+    if(!m||m.status!=="finished"||m.aiMatch) return;
+    var idx=-1;
+    (m.players||[]).forEach(function(p,i){ if(p.playerId===playerId) idx=i; });
+    if(idx<0) return;
+    if(m.kind==="cricket"){
+      if(m.winnerIdx===idx) cricketWon=true;
+      var marks=m.marks&&m.marks[idx];
+      if(marks&&CRICKET_NUMBERS.every(function(n){ return (marks[n]||0)>=3; })) cricketClosed=true;
+      return;
+    }
+    if(m.kind&&m.kind!=="x01") return;
+    (m.legs||[]).forEach(function(leg){
+      (leg.visits||[]).forEach(function(v){
+        if(v.playerIdx!==idx) return;
+        (v.darts||[]).forEach(function(d){
+          if(d.mult===2||d.isDouble) hasDouble=true;
+          if(d.mult===3) hasTriple=true;
+        });
+      });
+    });
+  });
+  var ts=(trainingStats&&trainingStats[playerId])||null;
+  var trainingAttempts=ts?(ts.attempts||0):0;
+  var trainingPct=trainingAttempts?((ts.success||0)/trainingAttempts*100):0;
   var earned={
-    first180:cs.n180>=1, checkout100:cs.bestFinish>=100, checkout170:cs.bestFinish>=170,
-    avg60:bestAvg>=60, avg80:bestAvg>=80, wins10:cs.matchesWon>=10, wins50:cs.matchesWon>=50,
+    firstMatch:cs.matchesPlayed>=1, firstLeg:cs.legsWon>=1,
+    firstDouble:hasDouble, firstTriple:hasTriple,
+    avg25:bestAvg>=25, avg30:bestAvg>=30, avg35:bestAvg>=35, avg40:bestAvg>=40,
+    avg50:bestAvg>=50, avg60:bestAvg>=60, avg80:bestAvg>=80,
+    firstWin:cs.matchesWon>=1, wins3:cs.matchesWon>=3,
+    wins10:cs.matchesWon>=10, wins50:cs.matchesWon>=50,
+    matches5:cs.matchesPlayed>=5, matches10:cs.matchesPlayed>=10,
+    visit60:bestVisit>=60, visit100:bestVisit>=100, visit140:bestVisit>=140,
+    firstCheckout:cs.finishes>=1,
+    checkout40:cs.bestFinish>=40, checkout60:cs.bestFinish>=60,
+    checkout80:cs.bestFinish>=80, checkout100:cs.bestFinish>=100,
+    checkout170:cs.bestFinish>=170,
+    leg30:cs.bestLeg!==null&&cs.bestLeg<=30,
+    leg24:cs.bestLeg!==null&&cs.bestLeg<=24,
+    fastleg:cs.bestLeg!==null&&cs.bestLeg<=12,
+    streak3:bestStreak>=3, streak5:bestStreak>=5,
+    trainingFirst:trainingAttempts>=1,
+    training20:trainingAttempts>=5&&trainingPct>=20,
+    cricketWin:cricketWon, cricketClosed:cricketClosed,
+    first180:cs.n180>=1, n180x10:cs.n180>=10,
     tournament:(tournaments||[]).some(function(t){ return t.championId===playerId; }),
-    league:(leagues||[]).some(function(l){ return l.championId===playerId; }),
-    n180x10:cs.n180>=10, fastleg:cs.bestLeg!==null&&cs.bestLeg<=12, streak5:bestStreak>=5
+    league:(leagues||[]).some(function(l){ return l.championId===playerId; })
   };
   return BADGES.map(function(b){
     return {id:b.id,icon:b.icon,name:b.name,desc:b.desc,earned:!!earned[b.id]};
@@ -4531,14 +4610,26 @@ function renderProfile(){
 }
 
 function profileExtrasHtml(p){
-  var badges=playerBadges(p.id,state.matches,state.tournaments,state.leagues);
+  var badges=playerBadges(p.id,state.matches,state.tournaments,state.leagues,state.trainingStats);
   var earned=badges.filter(function(b){ return b.earned; }).length;
   var h2h=headToHead(state.matches,p.id);
   var eloRow=eloRanking(state.players,state.matches).filter(function(r){ return r.player.id===p.id; })[0];
+  function badgeCard(b){
+    return '<div class="odznaka-card'+(b.earned?"":" locked")+'"><div class="odznaka-top">'+
+      '<span class="odznaka-ic">'+b.icon+'</span><b>'+esc(b.name)+"</b>"+
+      (b.earned?'<span class="odznaka-check">✓</span>':"")+"</div>"+
+      '<div class="odznaka-desc">'+esc(b.desc)+"</div></div>";
+  }
+  var earnedList=badges.filter(function(b){ return b.earned; });
+  var lockedList=badges.filter(function(b){ return !b.earned; });
   return '<div class="card" style="margin-top:16px"><h3 style="font-size:1.15rem;font-weight:920">🏅 Odznaki ('+earned+"/"+badges.length+")</h3>"+
-    '<div class="badge-grid" style="margin-top:12px">'+badges.map(function(b){
-      return '<span class="odznaka'+(b.earned?"":" locked")+'" title="'+esc(b.desc)+'">'+b.icon+" "+esc(b.name)+"</span>";
-    }).join("")+"</div>"+
+    '<p style="color:var(--muted);margin-top:6px">Od najłatwiejszych — progi dla początkujących zaczynają się od średniej 25. Zdobyte liczą się też wstecz, z całej historii.</p>'+
+    '<h4 style="font-weight:920;margin-top:14px">Zdobyte ('+earnedList.length+")</h4>"+
+    (earnedList.length?'<div class="badge-grid" style="margin-top:10px">'+earnedList.map(badgeCard).join("")+"</div>"
+      :'<p style="color:var(--muted);margin-top:8px">Jeszcze żadnej — pierwsza czeka po pierwszym meczu.</p>')+
+    '<h4 style="font-weight:920;margin-top:16px">Do zdobycia ('+lockedList.length+")</h4>"+
+    (lockedList.length?'<div class="badge-grid" style="margin-top:10px">'+lockedList.map(badgeCard).join("")+"</div>"
+      :'<p style="color:var(--muted);margin-top:8px">Wszystkie odznaki zdobyte — gratulacje! 👑</p>')+
     (eloRow?'<p style="color:var(--muted);margin-top:12px">Ranking Elo: <b class="num" style="color:var(--gold2)">'+eloRow.elo+
       "</b> (mecze 1v1: "+eloRow.won+"/"+eloRow.played+")</p>":"")+"</div>"+
     '<div class="card" style="margin-top:16px"><h3 style="font-size:1.15rem;font-weight:920">⚔️ Pojedynki bezpośrednie</h3>'+
@@ -4839,6 +4930,10 @@ function renderSettings(){
     '<div class="set-row"><div class="grow"><div class="t">🔊 Czytanie wyników głosem</div>'+
     '<div class="d">Po zakończonej wizycie czyta, ile gracz trafił, a przy zmianie zawodnika — kto rzuca i ile ma do końca. W zasięgu finishu po każdej lotce mówi, ile zostało do końca, z podpowiedzią kolejnego celu. Działa na telefonie prowadzącym mecz.</div></div>'+
     '<label class="switch"><input type="checkbox" id="ttsToggle" '+(ttsEnabled()?"checked":"")+'><span class="track"></span></label></div>'+
+    '<h4 style="font-weight:920;margin-top:16px">Nowości w v2.9.0</h4>'+
+    '<ol class="steps">'+
+    "<li><b>Więcej odznak dla początkujących 🏅</b> — teraz 39 odznak od najłatwiejszych: pierwszy mecz, pierwszy leg, pierwsza double i triple, średnie 25+/30+/35+/40+/50+, pierwsza wygrana, wizyty 60+/100+/140+, finishy 40+/60+/80+, leg w 30 i 24 lotkach, seria 3, trening i Cricket. W profilu odznaki są pogrupowane na zdobyte i do zdobycia, z opisem, jak je zdobyć. Liczą się też wstecz, z całej historii.</li>"+
+    "</ol>"+
     '<h4 style="font-weight:920;margin-top:16px">Nowości w v2.8.0</h4>'+
     '<ol class="steps">'+
     "<li><b>Głos w zasięgu finishu 🔊</b> — gdy można już skończyć lega, po każdej lotce aplikacja mówi, ile zostało do końca, i podpowiada kolejny cel. Poza zasięgiem finishu czyta jak dotychczas: wynik po wizycie i ile zostało przy zmianie gracza.</li>"+
