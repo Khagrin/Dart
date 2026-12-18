@@ -1086,7 +1086,7 @@ body.match-mode #toast{bottom:calc(8px + env(safe-area-inset-bottom,0px));paddin
    Jeden plik, 100% offline. Dane w localStorage pod stałym kluczem,
    niezależnym od wersji aplikacji (aktualizacja pliku = dane zostają).
    ================================================================ */
-var APP_VERSION = "2.6.0";
+var APP_VERSION = "2.7.0";
 var SCHEMA_VERSION = 3;
 var STORAGE_KEY = "gospodarze-darta.data";
 /* ================================================================
@@ -1562,7 +1562,8 @@ function seedData(){
       {id:uid(), name:"Gość", color:PLAYER_COLORS[1], createdAt:Date.now()}
     ],
     matches: [], activeMatch: null, updatedAt: 0,
-    tournaments: [], leagues: [], events: [], trainingStats: {}, live: null
+    tournaments: [], leagues: [], events: [], trainingStats: {}, live: null,
+    cancelledGames: []
   };
 }
 function migrateData(raw){
@@ -1598,6 +1599,7 @@ function migrateData(raw){
   if(!data.trainingStats || typeof data.trainingStats!=="object") data.trainingStats = {};
   if(data.activeMatch === undefined) data.activeMatch = null;
   if(data.live === undefined) data.live = null;
+  if(!Array.isArray(data.cancelledGames)) data.cancelledGames = [];
   if(data.trainingSession === undefined) data.trainingSession = null;
   if(typeof data.updatedAt !== "number") data.updatedAt = 0;
   data.schemaVersion = SCHEMA_VERSION;
@@ -1655,6 +1657,7 @@ function teamPayload(data){
     leagues: data.leagues || [],
     events: data.events || [],
     trainingStats: data.trainingStats || {},
+    cancelledGames: data.cancelledGames || [],
     live: data.live || null,
     updatedAt: typeof data.updatedAt === "number" ? data.updatedAt : 0
   };
@@ -1738,6 +1741,16 @@ function createSyncEngine(deps){
       return {action:"pushed"};
     });
   }
+  /* Anulowania z chmury łączymy z lokalnymi ZAWSZE, także gdy lokalna
+     wersja jest nowsza i zaraz poleci push — inaczej telefon oglądający
+     nadpisałby anulowanie swoim starym stanem i mecz by „wskrzesł". */
+  function absorbTombstones(cloud){
+    if(!cloud||!cloud.data||!Array.isArray(cloud.data.cancelledGames)||
+       !cloud.data.cancelledGames.length) return;
+    if(deps.onRemoteTombstones){ deps.onRemoteTombstones(cloud.data.cancelledGames); return; }
+    var local=deps.getLocal();
+    if(local&&local.data) mergeCancelledGames(local.data,cloud.data.cancelledGames,deps.now());
+  }
   function applyCloud(cloud, note){
     deps.applyRemote(cloud.data, cloud.updatedAt);
     deps.saveMeta({dirty:false, connected:true, lastSyncAt:deps.now()});
@@ -1787,6 +1800,7 @@ function createSyncEngine(deps){
     return run(function(){
       emit("syncing","Synchronizacja…");
       return fetchCloud().then(function(cloud){
+        absorbTombstones(cloud);
         var local = deps.getLocal();
         var localTs = typeof local.data.updatedAt === "number" ? local.data.updatedAt : 0;
         if(!cloud) return pushNow();                       // chmura pusta → wyślij lokalne
@@ -1817,6 +1831,7 @@ function createSyncEngine(deps){
     return run(function(){
       emit("syncing","Pobieranie z chmury…");
       return fetchCloud().then(function(cloud){
+        absorbTombstones(cloud);
         if(!cloud){ emit("error","W chmurze nie ma jeszcze danych tej drużyny"); return {action:"empty"}; }
         var local = deps.getLocal();
         var localTs = typeof local.data.updatedAt === "number" ? local.data.updatedAt : 0;
@@ -1836,6 +1851,7 @@ function createSyncEngine(deps){
     return run(function(){
       emit("syncing","Wysyłanie do chmury…");
       return fetchCloud().then(function(cloud){
+        absorbTombstones(cloud);
         var local = deps.getLocal();
         var localTs = typeof local.data.updatedAt === "number" ? local.data.updatedAt : 0;
         if(cloud && cloud.updatedAt > localTs){
@@ -2669,12 +2685,174 @@ function trainingSessionActive(sess){
   return !!(sess&&sess.target!==null&&sess.target!==undefined&&
     (sess.attempts>0||(sess.darts&&sess.darts.length>0)));
 }
+
+/* ---------------- v2.7: anulowanie znika u wszystkich ----------------
+   Anulowanie/przerwanie rozgrywki zapisuje w synchronizowanych danych
+   znacznik (tombstone): id rozgrywki, klucz kontekstu turniej/liga i czas
+   anulowania. Inne telefony przy pollingu usuwają lokalną kopię tej
+   rozgrywki i czyszczą podgląd NA ŻYWO. Mecz rozpoczęty PO anulowaniu
+   (np. ponowna gra tego samego meczu drabinki) ma createdAt późniejsze
+   niż cancelledAt i NIE jest kasowany. Tombstone'y żyją 7 dni. */
+var CANCELLED_TTL_MS=7*24*3600*1000;
+function gameContextKey(game){
+  var ctx=game&&game.context;
+  if(!ctx) return null;
+  if(ctx.type==="tournament"&&ctx.tournamentId&&ctx.bracketMatchId)
+    return "tournament:"+ctx.tournamentId+":"+ctx.bracketMatchId;
+  if(ctx.type==="league"&&ctx.leagueId&&ctx.fixtureId)
+    return "league:"+ctx.leagueId+":"+ctx.fixtureId;
+  return null;
+}
+function tombstoneKey(t){
+  return t.contextKey||((t.kind||"match")+":"+(t.id||""));
+}
+function pruneCancelledGames(data,now){
+  if(!data) return [];
+  var ts=typeof now==="number"?now:Date.now();
+  var list=Array.isArray(data.cancelledGames)?data.cancelledGames:[];
+  var byKey={};
+  list.forEach(function(t){
+    if(!t||typeof t.cancelledAt!=="number") return;
+    if(ts-t.cancelledAt>CANCELLED_TTL_MS) return;
+    var k=tombstoneKey(t)+"|"+(t.id||"");
+    if(!byKey[k]||byKey[k].cancelledAt<t.cancelledAt) byKey[k]=t;
+  });
+  var out=Object.keys(byKey).map(function(k){ return byKey[k]; })
+    .sort(function(a,b){ return a.cancelledAt-b.cancelledAt; });
+  if(out.length>200) out=out.slice(out.length-200);
+  data.cancelledGames=out;
+  return out;
+}
+function mergeCancelledGames(data,list,now){
+  if(!data) return [];
+  if(!Array.isArray(data.cancelledGames)) data.cancelledGames=[];
+  var before={};
+  data.cancelledGames.forEach(function(t){
+    before[tombstoneKey(t)+"|"+(t.id||"")+"|"+t.cancelledAt]=true;
+  });
+  var added=[];
+  (list||[]).forEach(function(t){
+    if(!t||typeof t.cancelledAt!=="number") return;
+    var k=tombstoneKey(t)+"|"+(t.id||"")+"|"+t.cancelledAt;
+    if(!before[k]){ added.push(t); before[k]=true; }
+    data.cancelledGames.push(t);
+  });
+  pruneCancelledGames(data,now);
+  return added;
+}
+function addCancelledGame(data,tombstone,now){
+  if(!data||!tombstone) return null;
+  mergeCancelledGames(data,[tombstone],typeof now==="number"?now:tombstone.cancelledAt);
+  return tombstone;
+}
+/* Czy dana rozgrywka jest anulowana (tombstone po id albo po kontekście
+   turniej/liga dla kopii rozpoczętej przed anulowaniem). */
+function findGameTombstone(data,game,kind){
+  if(!data||!game||!Array.isArray(data.cancelledGames)) return null;
+  var ctxKey=gameContextKey(game);
+  for(var i=0;i<data.cancelledGames.length;i++){
+    var t=data.cancelledGames[i];
+    if(!t) continue;
+    if(kind&&t.kind&&t.kind!==kind) continue;
+    if(t.id&&game.id&&t.id===game.id) return t;
+    if(ctxKey&&t.contextKey===ctxKey&&
+       (typeof game.createdAt!=="number"||game.createdAt<=t.cancelledAt)) return t;
+  }
+  return null;
+}
+function isGameCancelled(data,game,kind){
+  return !!findGameTombstone(data,game,kind);
+}
+/* Usuwa lokalne kopie anulowanych rozgrywwek, duplikaty w historii
+   i fałszywe wyniki w drabince/tabeli. Zwraca listę usuniętych
+   rozgrywwek w toku (do komunikatu na ekranie meczu). */
+function applyCancelledGames(data,opts){
+  var removed=[];
+  if(!data) return removed;
+  opts=opts||{};
+  var now=typeof opts.now==="number"?opts.now:Date.now();
+  var ownDeviceId=opts.ownDeviceId||null;
+  if(!Array.isArray(data.cancelledGames)) data.cancelledGames=[];
+  if(!Array.isArray(data.matches)) data.matches=[];
+  var tombstones=data.cancelledGames.slice();
+  function recordById(id){
+    for(var i=0;i<data.matches.length;i++) if(data.matches[i].id===id) return data.matches[i];
+    return null;
+  }
+  tombstones.forEach(function(t){
+    if(!t) return;
+    /* duplikat w historii: kopia tego samego meczu turniejowego/ligowego
+       z innego telefonu (inne id, ten sam kontekst, start przed anulowaniem) */
+    if(t.contextKey){
+      var recCreated={};
+      data.matches.forEach(function(rec){ recCreated[rec.id]=rec.createdAt; });
+      data.matches=data.matches.filter(function(rec){
+        return !(rec.id!==t.id&&gameContextKey(rec)===t.contextKey&&
+          (typeof rec.createdAt!=="number"||rec.createdAt<=t.cancelledAt));
+      });
+      /* drabinka/tabela: cofnij wynik wpisany przez anulowaną kopię,
+         chyba że wynik był rozstrzygnięty albo wpisany przez nowszy mecz */
+      if(!t.resolved){
+        (data.tournaments||[]).forEach(function(tr){
+          (tr.rounds||[]).forEach(function(round){ round.forEach(function(bm){
+            if("tournament:"+tr.id+":"+bm.id!==t.contextKey) return;
+            var recAt=bm.matchId?recCreated[bm.matchId]:undefined;
+            if(bm.winnerId&&(!bm.matchId||bm.matchId===t.id||
+               (recAt!==undefined&&(typeof recAt!=="number"||recAt<=t.cancelledAt)))){
+              bm.winnerId=null; bm.score=null; bm.matchId=null;
+              if(tr.status==="finished"&&tr.championId){
+                tr.status="active"; tr.championId=null; tr.finishedAt=null;
+              }
+            }
+          }); });
+        });
+        (data.leagues||[]).forEach(function(lg){
+          (lg.fixtures||[]).forEach(function(f){
+            if("league:"+lg.id+":"+f.id!==t.contextKey) return;
+            var recAt=f.matchId?recCreated[f.matchId]:undefined;
+            if(f.played&&(!f.matchId||f.matchId===t.id||
+               (recAt!==undefined&&(typeof recAt!=="number"||recAt<=t.cancelledAt)))){
+              f.played=false; f.winnerId=null; f.legs1=0; f.legs2=0; f.matchId=null;
+              if(lg.status==="finished"&&lg.championId){
+                lg.status="active"; lg.championId=null; lg.finishedAt=null;
+              }
+            }
+          });
+        });
+      }
+    }
+    /* ten sam mecz dokończony na innym telefonie po anulowaniu:
+       zapis w historii wraca do „przerwany" (bez zwycięzcy) */
+    if(t.id&&!t.resolved&&t.deviceId&&ownDeviceId&&t.deviceId!==ownDeviceId){
+      var own=recordById(t.id);
+      if(own&&own.status==="finished"){
+        own.status="abandoned"; own.abandoned=true; own.winnerIdx=null;
+      }
+    }
+  });
+  [["match","activeMatch"],["cricket","activeCricket"]].forEach(function(pair){
+    var game=data[pair[1]];
+    if(game&&findGameTombstone(data,game,pair[0])){
+      removed.push({kind:pair[0],id:game.id||null,
+        contextType:(game.context&&game.context.type)||null});
+      data[pair[1]]=null;
+    }
+  });
+  var sess=data.trainingSession;
+  if(sess&&sess.id&&findGameTombstone(data,sess,"training")){
+    removed.push({kind:"training",id:sess.id,contextType:null});
+    data.trainingSession=null;
+  }
+  pruneCancelledGames(data,now);
+  return removed;
+}
+
 /* Opis wszystkich rozgrywwek w toku (do okna potwierdzenia). */
 function activeGamesInfo(data){
   var infos=[];
   if(!data) return infos;
   var m=data.activeMatch;
-  if(m){
+  if(m&&!isGameCancelled(data,m,"match")){
     var leg=currentLeg(m);
     var ctx=m.context&&m.context.type;
     var label=ctx==="tournament"?"Mecz turniejowy":
@@ -2695,7 +2873,7 @@ function activeGamesInfo(data){
           "Zapisze się w historii jako przerwany, bez wpływu na statystyki, Elo i rekordy.")});
   }
   var g=data.activeCricket;
-  if(g){
+  if(g&&!isGameCancelled(data,g,"cricket")){
     var gResolved=((g.winnerIdx!==null&&g.winnerIdx!==undefined)||cricketWinner(g)!==null);
     infos.push({kind:"cricket",id:g.id,label:"Cricket",contextType:null,
       playersText:g.players.map(function(pl){ return pl.name; }).join(" vs "),
@@ -2704,10 +2882,11 @@ function activeGamesInfo(data){
       note:gResolved?"Wynik jest już rozstrzygnięty — Cricket zapisze się normalnie w historii.":
         "Zapisze się w historii jako przerwany."});
   }
-  if(trainingSessionActive(data.trainingSession)){
+  if(trainingSessionActive(data.trainingSession)&&
+     !isGameCancelled(data,data.trainingSession,"training")){
     var sess=data.trainingSession;
     var pl=(data.players||[]).filter(function(x){ return x.id===sess.playerId; })[0];
-    infos.push({kind:"training",id:null,label:"Trening checkoutów",contextType:null,
+    infos.push({kind:"training",id:sess.id||null,label:"Trening checkoutów",contextType:null,
       playersText:pl?pl.name:"gracz",
       scoreText:"udane "+sess.success+"/"+sess.attempts+", cel "+sess.remaining,
       resolved:false,
@@ -2717,7 +2896,7 @@ function activeGamesInfo(data){
 }
 /* Kończy JEDNĄ rozgrywkę w toku (kind: match|cricket|training).
    Zwraca opis zakończonej albo null, gdy takiej nie było. */
-function endActiveGame(data,kind,now){
+function endActiveGame(data,kind,now,deviceId){
   if(!data) return null;
   if(!Array.isArray(data.matches)) data.matches=[];
   if(kind==="match"){
@@ -2757,27 +2936,38 @@ function endActiveGame(data,kind,now){
         }
       }
     }
+    addCancelledGame(data,{id:m.id,kind:"match",contextKey:gameContextKey(m),
+      contextType:ctx.type||null,resolved:r.resolved,deviceId:deviceId||null,
+      cancelledAt:typeof now==="number"?now:Date.now()},now);
     return {kind:"match",id:m.id,resolved:r.resolved,contextType:ctx.type||null};
   }
   if(kind==="cricket"){
     var g=data.activeCricket; if(!g) return null;
     var gr=abandonCricketRecord(g,now);
     data.matches.push(g); data.activeCricket=null;
+    addCancelledGame(data,{id:g.id,kind:"cricket",contextKey:null,
+      contextType:null,resolved:gr.resolved,deviceId:deviceId||null,
+      cancelledAt:typeof now==="number"?now:Date.now()},now);
     return {kind:"cricket",id:g.id,resolved:gr.resolved,contextType:null};
   }
   if(kind==="training"){
-    var wasActive=trainingSessionActive(data.trainingSession);
+    var sess=data.trainingSession;
+    var wasActive=trainingSessionActive(sess);
+    var sessId=sess?(sess.id||("training:"+(sess.playerId||"?")+":"+(sess.createdAt||now||0))):null;
     data.trainingSession=null;
-    return wasActive?{kind:"training",id:null,resolved:false,contextType:null}:null;
+    if(wasActive) addCancelledGame(data,{id:sessId,kind:"training",contextKey:null,
+      contextType:null,resolved:false,deviceId:deviceId||null,
+      cancelledAt:typeof now==="number"?now:Date.now()},now);
+    return wasActive?{kind:"training",id:sessId,resolved:false,contextType:null}:null;
   }
   return null;
 }
 /* Kończy wszystkie rozgrywki w toku. Zwraca listę zakończonych. */
-function endActiveGames(data,now){
+function endActiveGames(data,now,deviceId){
   var ended=[];
   if(!data) return ended;
   ["match","cricket","training"].forEach(function(kind){
-    var e=endActiveGame(data,kind,now);
+    var e=endActiveGame(data,kind,now,deviceId);
     if(e) ended.push(e);
   });
   return ended;
@@ -2812,7 +3002,11 @@ if(typeof module !== "undefined" && module.exports){
     scoreTextForMatch:scoreTextForMatch,matchResolvedWinner:matchResolvedWinner,
     abandonMatchRecord:abandonMatchRecord,abandonCricketRecord:abandonCricketRecord,
     trainingSessionActive:trainingSessionActive,activeGamesInfo:activeGamesInfo,
-    endActiveGames:endActiveGames,endActiveGame:endActiveGame};
+    endActiveGames:endActiveGames,endActiveGame:endActiveGame,
+    gameContextKey:gameContextKey,pruneCancelledGames:pruneCancelledGames,
+    mergeCancelledGames:mergeCancelledGames,addCancelledGame:addCancelledGame,
+    findGameTombstone:findGameTombstone,isGameCancelled:isGameCancelled,
+    applyCancelledGames:applyCancelledGames,CANCELLED_TTL_MS:CANCELLED_TTL_MS};
 }
 </script>
 <script>
@@ -2930,6 +3124,7 @@ function deviceId(){
 }
 var remoteLive=null;          // cudzy mecz na żywo (tylko odczyt)
 var ownLiveMatchId=null;      // mecz publikowany przez ten telefon
+var pendingLiveClearId=null;  // czyszczenie live do ponowienia (np. po offline)
 var livePublishTimer=null, livePollTimer=null, lastLivePublishAt=0;
 function liveTeamCode(){ return SYNC_CONFIG.teamCode+"-live"; }
 function liveEndpoint(){
@@ -2960,6 +3155,9 @@ function publishLiveSoon(){
   if(!state||!syncConfigured()) return;
   var match=state.activeMatch||state.activeCricket||null;
   if(!match) return;
+  /* anulowany mecz nigdy nie wraca do podglądu NA ŻYWO (autosave po
+     anulowaniu na innym telefonie nie może go wskrzesić) */
+  if(isGameCancelled(state,match,match.kind==="cricket"?"cricket":"match")) return;
   ownLiveMatchId=match.id;
   if(livePublishTimer) clearTimeout(livePublishTimer);
   livePublishTimer=setTimeout(function(){
@@ -2968,23 +3166,55 @@ function publishLiveSoon(){
     if(m) publishLiveNow(makeLiveSnapshot(m,deviceId(),Date.now()));
   },250);
 }
-function clearOwnLive(matchId){
-  if(ownLiveMatchId&&matchId&&ownLiveMatchId!==matchId) return;
-  ownLiveMatchId=null;
-  if(livePublishTimer){ clearTimeout(livePublishTimer); livePublishTimer=null; }
-  publishLiveNow(null);
-}
-function fetchRemoteLive(){
-  if(!syncConfigured()||!navigator.onLine) return Promise.resolve(null);
+function fetchLiveRow(){
+  if(!syncConfigured()||!navigator.onLine) return Promise.resolve(undefined);
   var url=liveEndpoint()+"?team_code=eq."+encodeURIComponent(liveTeamCode())+
     "&select=data";
   return liveFetch(url,{method:"GET",
     headers:{"apikey":String(SYNC_CONFIG.supabaseAnonKey).trim()}})
-    .then(function(r){ return r.ok?r.json():null; },function(){ return null; })
+    .then(function(r){ return r.ok?r.json():undefined; },function(){ return undefined; })
     .then(function(rows){
-      var live=(rows&&rows[0]&&rows[0].data)?rows[0].data.live:null;
+      if(rows===undefined) return undefined;
+      return (rows&&rows[0]&&rows[0].data)?rows[0].data.live:null;
+    });
+}
+/* Czyści podgląd NA ŻYWO tylko, gdy w bazie jest nasz mecz (albo pustka) —
+   nie kasujemy cudzego, nowszego meczu. Po offline ponawia w pollingu. */
+function attemptClearLive(){
+  if(!pendingLiveClearId) return;
+  if(state&&(state.activeMatch||state.activeCricket)){ pendingLiveClearId=null; return; }
+  if(!syncConfigured()||!navigator.onLine) return;
+  var clearId=pendingLiveClearId;
+  fetchLiveRow().then(function(live){
+    if(pendingLiveClearId!==clearId) return;
+    if(live===undefined) return;               // brak połączenia — spróbuj później
+    if(live&&live.deviceId!==deviceId()&&live.matchId!==clearId){
+      pendingLiveClearId=null; return;          // cudzy mecz na żywo — nie ruszamy
+    }
+    publishLiveNow(null).then(function(ok){
+      if(ok&&pendingLiveClearId===clearId) pendingLiveClearId=null;
+    });
+  });
+}
+function clearOwnLive(matchId){
+  if(ownLiveMatchId&&matchId&&ownLiveMatchId!==matchId) return;
+  var id=matchId||ownLiveMatchId;
+  ownLiveMatchId=null;
+  if(livePublishTimer){ clearTimeout(livePublishTimer); livePublishTimer=null; }
+  if(id){ pendingLiveClearId=id; attemptClearLive(); }
+}
+function fetchRemoteLive(){
+  if(!syncConfigured()||!navigator.onLine) return Promise.resolve(null);
+  return fetchLiveRow()
+    .then(function(live){
+      if(live===undefined) live=remoteLive;
       var ownId=state&&state.activeMatch?state.activeMatch.id:
         (state&&state.activeCricket?state.activeCricket.id:null);
+      /* anulowany mecz znika z podglądu NA ŻYWO, nawet jeśli wiersz live
+         w bazie jest jeszcze stary (np. anulujący telefon był offline) */
+      if(live&&state&&(isGameCancelled(state,live.match,live.kind||"match")||
+         (state.cancelledGames||[]).some(function(t){ return t.id&&t.id===live.matchId; })))
+        live=null;
       var next=isRemoteLive(live,deviceId(),ownId)?live:null;
       var changed=JSON.stringify(next)!==JSON.stringify(remoteLive);
       remoteLive=next;
@@ -3003,6 +3233,7 @@ function startLivePolling(){
   livePollTimer=setInterval(function(){
     if(document.visibilityState!=="visible"||!navigator.onLine) return;
     fetchRemoteLive();
+    attemptClearLive();
     /* dane drużyny (drabinka/tabela) też odświeżamy okresowo, ale nigdy
        kosztem lokalnych, jeszcze niewysłanych zmian */
     if(syncEngine&&!syncMeta().dirty) syncEngine.syncNow();
@@ -3019,6 +3250,51 @@ function guardLiveConflict(proceed){
     return;
   }
   proceed();
+}
+
+/* v2.7: rozgrywka anulowana na innym telefonie znika też tutaj.
+   Jeśli była otwarta na ekranie meczu — komunikat i powrót do
+   Start/Rozgrywek, bez możliwości dalszego wpisywania rzutów. */
+function handleCancelledRemoved(removed){
+  if(!removed||!removed.length) return;
+  removed.forEach(function(r){ if(r.id) clearOwnLive(r.id); });
+  if(remoteLive&&removed.some(function(r){ return r.id&&r.id===remoteLive.matchId; }))
+    remoteLive=null;
+  if(typeof aiTimer!=="undefined"&&aiTimer) clearTimeout(aiTimer);
+  if(removed.some(function(r){ return r.kind==="training"; })&&typeof training!=="undefined")
+    training={playerId:training.playerId||null,id:null,createdAt:null,target:null,
+      remaining:null,darts:[],attempts:0,success:0,streak:0,bestStreak:0,lastResult:null};
+  voiceState.pending=null;
+  forceGameSetup=false; forceCricketSetup=false;
+  var onGameScreen=(currentView==="game"||currentView==="cricket"||currentView==="training");
+  var toCompete=removed.some(function(r){ return !!r.contextType; });
+  if(onGameScreen){
+    showView(toCompete?"compete":"home");
+    openModal("<h2>Mecz został anulowany</h2>"+
+      '<p class="desc">Ta rozgrywka została anulowana na innym telefonie '+
+      "i zniknęła u wszystkich. Nie można już do niej wpisywać rzutów."+
+      (toCompete?" Mecz turniejowy/ligowy wrócił do stanu „do rozegrania”.":"")+"</p>"+
+      '<div class="row"><button class="btn primary" data-cancelled-ok="1">Rozumiem</button></div>');
+    var okBtn=$("#modalBox [data-cancelled-ok]");
+    if(okBtn) okBtn.addEventListener("click",closeModal);
+  }else{
+    toast("Rozgrywka anulowana na innym telefonie — zniknęła u wszystkich.");
+    refreshCurrentView();
+  }
+  updateMatchMode();
+}
+/* Tombstone'y pobrane z chmury: łączymy z lokalnymi i usuwamy kopie. */
+function absorbRemoteTombstones(list){
+  if(!state||!Array.isArray(list)||!list.length) return;
+  var added=mergeCancelledGames(state,list,Date.now());
+  var removed=applyCancelledGames(state,{now:Date.now(),ownDeviceId:deviceId()});
+  if(remoteLive&&(isGameCancelled(state,remoteLive.match,remoteLive.kind||"match")||
+     (state.cancelledGames||[]).some(function(t){ return t.id&&t.id===remoteLive.matchId; }))){
+    remoteLive=null;
+    if(!removed.length) refreshLiveViews();
+  }
+  if(added.length||removed.length) save({remote:true});
+  if(removed.length) handleCancelledRemoved(removed);
 }
 
 /* v2.2: nowy mecz przy trwającej rozgrywce — potwierdzenie i zakończenie starej. */
@@ -3050,10 +3326,10 @@ function guardActiveGames(proceed){
         forceGameSetup=false; forceCricketSetup=false;
         showView(activeGameViewName()); return;
       }
-      var ended=endActiveGames(state,Date.now());
+      var ended=endActiveGames(state,Date.now(),deviceId());
       ended.forEach(function(e){ if(e.id) clearOwnLive(e.id); });
       if(typeof aiTimer!=="undefined"&&aiTimer) clearTimeout(aiTimer);
-      training={playerId:training.playerId||null,target:null,remaining:null,darts:[],
+      training={playerId:training.playerId||null,id:null,createdAt:null,target:null,remaining:null,darts:[],
         attempts:0,success:0,streak:0,bestStreak:0,lastResult:null};
       voiceState.pending=null;
       forceGameSetup=false; forceCricketSetup=false;
@@ -3112,15 +3388,15 @@ function cancelActiveGame(kind){
       var yes=btn.getAttribute("data-cancelgame")==="yes";
       closeModal();
       if(!yes) return;
-      var ended=endActiveGame(state,kind,Date.now());
+      var ended=endActiveGame(state,kind,Date.now(),deviceId());
       if(ended&&ended.id) clearOwnLive(ended.id);
       if(kind==="match"&&typeof aiTimer!=="undefined"&&aiTimer) clearTimeout(aiTimer);
       if(kind==="training")
-        training={playerId:training.playerId||null,target:null,remaining:null,darts:[],
+        training={playerId:training.playerId||null,id:null,createdAt:null,target:null,remaining:null,darts:[],
           attempts:0,success:0,streak:0,bestStreak:0,lastResult:null};
       voiceState.pending=null;
       save();
-      toast("Rozgrywka anulowana i zapisana.");
+      toast("Rozgrywka anulowana — zniknie u wszystkich.");
       if(currentView==="home") renderHome();
       else if(currentView==="compete") renderCompete();
       updateMatchMode();
@@ -3872,7 +4148,7 @@ function handleLiveAction(act,v){
   if(act==="abandon"){
     confirmModal("Przerwać mecz?","Mecz zapisze się w historii jako przerwany (poza statystykami, Elo i rekordami). Mecz turniejowy/ligowy bez rozstrzygnięcia wróci do stanu „do rozegrania”.",
       "Przerwij mecz",function(){
-        var ended=endActiveGames(state,Date.now());
+        var ended=endActiveGames(state,Date.now(),deviceId());
         ended.forEach(function(e){ if(e.id) clearOwnLive(e.id); });
         if(typeof aiTimer!=="undefined"&&aiTimer) clearTimeout(aiTimer);
         save(); renderGame(); toast("Mecz przerwany i zapisany w historii.");
@@ -4338,17 +4614,25 @@ function setupSync(){
       var merged=migrateData({schemaVersion:data.schemaVersion,players:data.players,
         matches:data.matches,tournaments:data.tournaments,leagues:data.leagues,
         events:data.events,trainingStats:data.trainingStats,live:null,
+        cancelledGames:(state&&state.cancelledGames)||[],
         activeMatch:active,activeCricket:activeCricket,trainingSession:localTraining,
         updatedAt:ts,seeded:false});
-      if(merged){ state=merged; save({remote:true}); refreshCurrentView(); }
+      if(merged){
+        mergeCancelledGames(merged,data.cancelledGames||[],Date.now());
+        var removed=applyCancelledGames(merged,{now:Date.now(),ownDeviceId:deviceId()});
+        state=merged; save({remote:true});
+        if(removed.length) handleCancelledRemoved(removed);
+        else refreshCurrentView();
+      }
     },
+    onRemoteTombstones:absorbRemoteTombstones,
     isOnline:function(){ return navigator.onLine; },
     now:function(){ return Date.now(); },
     confirmChoice:confirmSyncChoice,
     onStatus:renderSyncStatus,
     debounceMs:1200
   });
-  window.addEventListener("online",function(){ if(syncEngine) syncEngine.syncNow(); });
+  window.addEventListener("online",function(){ attemptClearLive(); if(syncEngine) syncEngine.syncNow(); });
   window.addEventListener("offline",function(){ if(syncEngine) syncEngine.refreshStatus(); });
   document.addEventListener("visibilitychange",function(){
     if(!syncEngine) return;
@@ -4513,6 +4797,10 @@ function renderSettings(){
     '<div class="set-row"><div class="grow"><div class="t">🔊 Czytanie wyników głosem</div>'+
     '<div class="d">Po zakończonej wizycie czyta, ile gracz trafił, a przy zmianie zawodnika — kto rzuca i ile ma do końca. Podpowiedź co trafić tylko, gdy można już kończyć lega. Działa na telefonie prowadzącym mecz.</div></div>'+
     '<label class="switch"><input type="checkbox" id="ttsToggle" '+(ttsEnabled()?"checked":"")+'><span class="track"></span></label></div>'+
+    '<h4 style="font-weight:920;margin-top:16px">Nowości w v2.7.0</h4>'+
+    '<ol class="steps">'+
+    "<li><b>Anulowanie znika u wszystkich</b> — gdy ktoś anuluje/przerwie rozgrywkę, znika ona na telefonach całej drużyny: z listy „Rozgrywki w toku”, banerów kontynuacji i podglądu NA ŻYWO, a mecz turniejowy/ligowy wraca do stanu „do rozegrania” w drabince/tabeli. Jeśli miałeś ten mecz otwarty, zobaczysz komunikat „Mecz został anulowany”.</li>"+
+    "</ol>"+
     '<h4 style="font-weight:920;margin-top:16px">Nowości w v2.6.0</h4>'+
     '<ol class="steps">'+
     "<li><b>Rozgrywki w toku w jednym miejscu</b> — na Start i w Rozgrywkach lista wszystkich zaczętych rozgrywek (mecz, turniej, liga, Cricket, trening, gra z komputerem) z przyciskami Kontynuuj i Anuluj/przerwij.</li>"+
@@ -4705,9 +4993,11 @@ function bracketMatchHtml(t,m){
   if(m.score) html+='<div style="color:var(--muted);font-size:.88rem">Wynik: '+esc(m.score)+"</div>";
   var ownHere=state.activeMatch&&state.activeMatch.context&&
     state.activeMatch.context.type==="tournament"&&
-    state.activeMatch.context.bracketMatchId===m.id;
+    state.activeMatch.context.bracketMatchId===m.id&&
+    !isGameCancelled(state,state.activeMatch,"match");
   var liveHere=remoteLive&&remoteLive.context&&
-    remoteLive.context.type==="tournament"&&remoteLive.context.bracketMatchId===m.id;
+    remoteLive.context.type==="tournament"&&remoteLive.context.bracketMatchId===m.id&&
+    !isGameCancelled(state,remoteLive.match,remoteLive.kind||"match");
   if(ownHere)
     html+='<div style="color:var(--gold2);font-weight:850">⏸ Mecz w toku: '+
       esc(finalScoreText(state.activeMatch))+'</div>'+
@@ -4802,10 +5092,12 @@ function renderLeague(){
             (f.played?'<span class="badge green">rozegrany</span>':
               (state.activeMatch&&state.activeMatch.context&&
                state.activeMatch.context.type==="league"&&
-               state.activeMatch.context.fixtureId===f.id
+               state.activeMatch.context.fixtureId===f.id&&
+               !isGameCancelled(state,state.activeMatch,"match")
                 ?'<button class="btn small green" data-go="game">▶ Kontynuuj</button>'
                 :(remoteLive&&remoteLive.context&&remoteLive.context.type==="league"&&
-                  remoteLive.context.fixtureId===f.id
+                  remoteLive.context.fixtureId===f.id&&
+                  !isGameCancelled(state,remoteLive.match,remoteLive.kind||"match")
                   ?'<span class="badge red"><span class="live-dot"></span> NA ŻYWO '+
                     esc((liveSummary(remoteLive)||{}).scoreText||"")+'</span>'
                   :'<button class="btn small green" data-lact="play" data-id="'+f.id+'">▶ Graj</button>')))+
@@ -5119,7 +5411,7 @@ function maybeAiTurn(){
 }
 
 /* ---------------- TRENING CHECKOUTÓW ---------------- */
-var training={playerId:null,target:null,remaining:null,darts:[],attempts:0,success:0,streak:0,bestStreak:0,lastResult:null};
+var training={playerId:null,id:null,createdAt:null,target:null,remaining:null,darts:[],attempts:0,success:0,streak:0,bestStreak:0,lastResult:null};
 function saveTrainingSession(){
   if(!state) return;
   state.trainingSession=JSON.parse(JSON.stringify(training));
@@ -5129,11 +5421,13 @@ function restoreTrainingSession(){
   if(state&&state.trainingSession&&state.trainingSession.target!==null&&
      state.trainingSession.target!==undefined){
     training=Object.assign(training,state.trainingSession);
+    if(!training.id){ training.id=uid(); training.createdAt=Date.now(); saveTrainingSession(); }
     return true;
   }
   return false;
 }
 function newTrainingTarget(){
+  if(!training.id){ training.id=uid(); training.createdAt=Date.now(); }
   training.target=randomCheckout();
   training.remaining=training.target;
   training.darts=[];
@@ -5561,7 +5855,7 @@ function init(){
       if(ca==="abandon"){
         confirmModal("Przerwać Cricket?","Gra zapisze się w historii jako przerwana.",
           "Przerwij",function(){
-            var ended=endActiveGames(state,Date.now());
+            var ended=endActiveGames(state,Date.now(),deviceId());
             ended.forEach(function(x){ if(x.id) clearOwnLive(x.id); });
             forceCricketSetup=false;
             save(); renderCricket();
