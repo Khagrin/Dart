@@ -626,7 +626,7 @@ body.match-mode #gameLive,body.match-mode #cricketBody,body.match-mode #training
 .match-screen .mult-row{margin:0;gap:7px;flex:none}
 .match-screen .mult-row button{min-height:46px;padding:5px}
 .match-screen .num-grid{flex:1;min-height:0;gap:7px;grid-template-rows:repeat(4,1fr)}
-.match-screen .num-grid button{min-height:0;height:100%;font-size:1.25rem;border-radius:13px}
+.match-screen .num-grid button{min-height:0!important;height:100%;font-size:1.25rem;border-radius:13px}
 body.match-mode .num-grid{grid-template-columns:repeat(5,1fr)}
 .match-screen .special-row{margin:0;gap:7px;flex:none}
 .match-screen .special-row button{min-height:48px}
@@ -689,6 +689,149 @@ body.match-mode .brand .name{display:none}
 .match-screen .training-card .big-target{font-size:2rem}
 .match-screen .training-card .dart-slots{margin-top:6px!important}
 @media(max-height:700px){.match-screen .training-card .checkout-hint{padding:4px 8px}}
+
+/* ---------- v2.6: cała klawiatura widoczna na jednym ekranie ----------
+   Przyczyna ucinania w v2.5: suma stałych wysokości (nagłówek 39 + pasek
+   meczu 36 + karty graczy 85 + sloty lotek 62 + podpowiedź do 85 +
+   głos 48 + zakładki 38 + mnożniki 54 + siatka min. 120 + 25/BULL 42 +
+   akcje 47) przekraczała wysokość telefonu, a panel miał overflow:hidden,
+   więc dół klawiatury znikał poza ekranem. Teraz: nagłówek ukryty w meczu,
+   karty graczy w jednej linii, siatka liczb 7x3 (wyższe przyciski) i
+   elastyczna wysokość klawiatury dopasowana do ekranu. */
+body.match-mode header.top{display:none}
+body.match-mode .webview-banner{display:none!important}
+body.match-mode .wrap{height:100dvh;padding:0 6px}
+.match-screen{gap:5px;padding:5px 0}
+.match-screen .match-top .btn{min-height:32px;padding:4px 9px;font-size:.82rem}
+.match-screen .match-top .title{font-size:.9rem}
+/* karty graczy: nazwa + pozostałe + legi/średnia kompaktowo */
+.match-screen .scoreboard{gap:6px}
+.match-screen .pcard{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center;padding:6px 9px}
+.match-screen .pcard .who{grid-column:1;min-width:0}
+.match-screen .pcard .avatar{width:26px;height:26px;font-size:.72rem}
+.match-screen .pcard .pname{font-size:.92rem}
+.match-screen .pcard .turn-tag{display:none}
+.match-screen .pcard .remain{grid-column:2;grid-row:1;font-size:clamp(1.75rem,8vw,2.6rem);line-height:1;text-align:right}
+.match-screen .pcard .remain small{font-size:.58rem}
+.match-screen .pips{grid-column:1;margin:2px 0 0;flex-wrap:nowrap}
+.match-screen .pip{width:11px;height:11px}
+.match-screen .pips .lab{font-size:.62rem}
+.match-screen .pcard .lstats{grid-column:1/-1;margin-top:4px}
+.match-screen .pcard .lstats div{padding:2px 2px}
+.match-screen .pcard .lstats .v{font-size:.8rem;line-height:1.15}
+.match-screen .pcard .lstats .l{font-size:.5rem;line-height:1.1}
+.match-screen .scoreboard.n3 .pcard .remain,.match-screen .scoreboard.n4 .pcard .remain,
+.match-screen .scoreboard.n5 .pcard .remain,.match-screen .scoreboard.n6 .pcard .remain{font-size:1.45rem}
+.match-screen .scoreboard.n3 .pcard .lstats,.match-screen .scoreboard.n4 .pcard .lstats,
+.match-screen .scoreboard.n5 .pcard .lstats,.match-screen .scoreboard.n6 .pcard .lstats{display:none}
+/* panel tury */
+.match-screen .turn-panel{padding:8px;gap:5px}
+.match-screen .turn-head .avatar{width:30px;height:30px;font-size:.8rem}
+.match-screen .who-now{font-size:.98rem;line-height:1.15}
+.match-screen .turn-head .sub{font-size:.8rem;line-height:1.15}
+.match-screen .dart-slot{min-width:42px;min-height:40px;padding:2px 5px;font-size:.95rem;border-radius:11px}
+.match-screen .dart-slot small{font-size:.58rem}
+.match-screen .checkout-hint{margin:0;padding:4px 9px;gap:7px;flex-wrap:nowrap;overflow:hidden;border-radius:11px}
+.match-screen .checkout-hint .lab{font-size:.66rem;white-space:nowrap}
+.match-screen .checkout-hint .combo{gap:5px;flex-wrap:nowrap}
+.match-screen .checkout-hint .combo span{padding:2px 8px;font-size:.95rem;border-radius:8px;white-space:nowrap}
+.match-screen .checkout-hint .note{font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.match-screen .voice-compact>button{min-height:36px!important;font-size:.95rem;padding:6px 12px}
+.match-screen .voice-compact .card{position:fixed;left:8px;right:8px;bottom:8px;z-index:95;margin:0!important;box-shadow:var(--shadow)}
+.match-screen .mode-tabs{gap:6px}
+.match-screen .mode-tabs button{min-height:34px;padding:4px 10px;font-size:.86rem}
+.match-screen .mult-row{gap:6px}
+.match-screen .mult-row button{min-height:38px;padding:3px;font-size:.95rem}
+.match-screen .mult-row button small{display:inline;font-size:.72rem;margin-left:5px;letter-spacing:0;text-transform:none}
+/* klawiatura liczb: 7 kolumn x 3 rzędy, wysokość elastyczna */
+body.match-mode .num-grid{grid-template-columns:repeat(7,1fr)}
+.match-screen .num-grid{flex:1 1 auto;min-height:0;gap:5px;grid-template-rows:repeat(3,minmax(0,1fr))}
+.match-screen .num-grid button{min-height:0;height:100%;padding:2px;font-size:clamp(1rem,4.6vw,1.3rem);border-radius:11px}
+.match-screen .special-row{gap:6px}
+.match-screen .special-row button{min-height:40px;font-size:1rem;border-radius:11px}
+.match-screen .pad-actions{gap:6px}
+.match-screen .pad-actions .btn{min-height:40px;padding:6px 10px;font-size:.92rem}
+/* suma wizyty */
+.match-screen .quick-row{gap:8px}
+.match-screen .quick-row .field>span{font-size:.78rem}
+.match-screen .quick-total{min-height:46px!important;font-size:1.45rem!important}
+.match-screen .seg button{min-height:46px}
+.match-screen .check-line{min-height:36px;padding:2px 4px;font-size:.9rem}
+.match-screen .chip-row{margin:0;gap:6px}
+.match-screen .chip{min-height:34px;padding:4px 12px;font-size:.9rem}
+.match-screen .msg{margin:0;padding:8px 12px}
+/* cricket */
+.match-screen .cricket-card{padding:6px 9px}
+.match-screen .cricket-card>div:last-child{display:none}
+.match-screen .cricket-table{font-size:.88rem}
+.match-screen .cricket-table th,.match-screen .cricket-table td{padding:2px 4px;line-height:1.2}
+.match-screen .cricket-table .marks{font-size:1.05rem}
+.match-screen .cricket-card+.turn-panel .num-grid{grid-template-rows:repeat(2,minmax(0,1fr))}
+/* trening */
+.match-screen .training-card{padding:8px;gap:5px}
+.match-screen .training-card select{min-height:36px}
+.match-screen .training-card .big-target{font-size:2.1rem}
+.match-screen .training-card .dart-slots{margin-top:4px!important}
+/* niskie ekrany (pasek przeglądarki): dociskamy karty, nie klawiaturę */
+@media(max-height:700px){
+  .match-screen .pcard .lstats{display:none}
+  .match-screen .pcard .remain{font-size:1.65rem}
+  .match-screen .checkout-hint.tip{display:none}
+  .match-screen .training-card .big-target{font-size:1.8rem}
+}
+@media(max-height:600px){
+  .match-screen{gap:4px;padding:4px 0}
+  .match-screen .match-top .btn{min-height:30px}
+  .match-screen .pcard{padding:4px 8px}
+  .match-screen .pcard .avatar{width:23px;height:23px}
+  .match-screen .pcard .remain{font-size:1.5rem}
+  .match-screen .turn-panel{padding:6px;gap:4px}
+  .match-screen .dart-slot{min-height:36px}
+  .match-screen .voice-compact>button{min-height:34px!important}
+  .match-screen .mode-tabs button{min-height:32px}
+  .match-screen .mult-row button{min-height:36px}
+  .match-screen .special-row button{min-height:38px}
+  .match-screen .pad-actions .btn{min-height:38px}
+  .match-screen .cricket-table th,.match-screen .cricket-table td{padding:1px 4px}
+}
+
+/* v2.6: rozgrywki w toku w jednym miejscu */
+.active-game-row .btn{flex:none}
+@media(max-width:560px){.active-game-row .btn{flex:1}}
+.match-screen .pad-actions{margin-top:auto}
+@media(max-height:600px){
+  .match-screen .training-card select{min-height:32px}
+  .match-screen .training-card .big-target{font-size:1.55rem}
+  .match-screen .training-card .dart-slot{min-height:34px}
+}
+
+@media(max-height:600px){
+  .match-screen .training-card>div:nth-child(2)>div:nth-child(3){display:none}
+  .match-screen .training-card .checkout-hint{padding:2px 8px}
+  .match-screen .training-card .checkout-hint .combo span{font-size:.85rem;padding:1px 7px}
+}
+
+/* v2.6 docisk po zrzucie 360x560: nazwisko, legi, sloty lotek, toast */
+.match-screen .pcard{grid-template-areas:"who remain" "pips remain"}
+.match-screen .pcard .who{grid-area:who}
+.match-screen .pcard .remain{grid-area:remain;align-self:center}
+.match-screen .pcard .remain small{display:none}
+.match-screen .pips{grid-area:pips}
+.match-screen .pcard .lstats{grid-column:1/-1}
+.match-screen .turn-head{gap:7px}
+.match-screen .turn-head>div:nth-child(2){min-width:0}
+.match-screen .who-now{overflow:hidden;text-overflow:ellipsis}
+.match-screen .turn-head .sub{overflow:hidden;text-overflow:ellipsis}
+.match-screen .dart-slots{gap:4px}
+.match-screen .dart-slot{min-width:39px}
+body.match-mode #toast{bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:8px 16px;font-size:.92rem;border-radius:16px}
+@media(max-width:430px){
+  .match-screen .turn-head .sub{font-size:.74rem}
+  .match-screen .dart-slot{min-width:37px;font-size:.88rem}
+}
+
+.match-screen .pcard .pips{display:flex;align-items:center;gap:4px}
+@media(max-width:430px){.match-screen .who-now{font-size:.92rem}}
 
 </style>
 </head>
@@ -943,7 +1086,7 @@ body.match-mode .brand .name{display:none}
    Jeden plik, 100% offline. Dane w localStorage pod stałym kluczem,
    niezależnym od wersji aplikacji (aktualizacja pliku = dane zostają).
    ================================================================ */
-var APP_VERSION = "2.5.0";
+var APP_VERSION = "2.6.0";
 var SCHEMA_VERSION = 3;
 var STORAGE_KEY = "gospodarze-darta.data";
 /* ================================================================
@@ -2572,13 +2715,13 @@ function activeGamesInfo(data){
   }
   return infos;
 }
-/* Kończy wszystkie rozgrywki w toku. Zwraca listę zakończonych. */
-function endActiveGames(data,now){
-  var ended=[];
-  if(!data) return ended;
+/* Kończy JEDNĄ rozgrywkę w toku (kind: match|cricket|training).
+   Zwraca opis zakończonej albo null, gdy takiej nie było. */
+function endActiveGame(data,kind,now){
+  if(!data) return null;
   if(!Array.isArray(data.matches)) data.matches=[];
-  var m=data.activeMatch;
-  if(m){
+  if(kind==="match"){
+    var m=data.activeMatch; if(!m) return null;
     var r=abandonMatchRecord(m,now);
     data.matches.push(m); data.activeMatch=null;
     var ctx=m.context||{};
@@ -2614,18 +2757,29 @@ function endActiveGames(data,now){
         }
       }
     }
-    ended.push({kind:"match",id:m.id,resolved:r.resolved,contextType:ctx.type||null});
+    return {kind:"match",id:m.id,resolved:r.resolved,contextType:ctx.type||null};
   }
-  var g=data.activeCricket;
-  if(g){
+  if(kind==="cricket"){
+    var g=data.activeCricket; if(!g) return null;
     var gr=abandonCricketRecord(g,now);
     data.matches.push(g); data.activeCricket=null;
-    ended.push({kind:"cricket",id:g.id,resolved:gr.resolved,contextType:null});
+    return {kind:"cricket",id:g.id,resolved:gr.resolved,contextType:null};
   }
-  if(trainingSessionActive(data.trainingSession)){
-    ended.push({kind:"training",id:null,resolved:false,contextType:null});
+  if(kind==="training"){
+    var wasActive=trainingSessionActive(data.trainingSession);
+    data.trainingSession=null;
+    return wasActive?{kind:"training",id:null,resolved:false,contextType:null}:null;
   }
-  data.trainingSession=null;
+  return null;
+}
+/* Kończy wszystkie rozgrywki w toku. Zwraca listę zakończonych. */
+function endActiveGames(data,now){
+  var ended=[];
+  if(!data) return ended;
+  ["match","cricket","training"].forEach(function(kind){
+    var e=endActiveGame(data,kind,now);
+    if(e) ended.push(e);
+  });
   return ended;
 }
 
@@ -2658,7 +2812,7 @@ if(typeof module !== "undefined" && module.exports){
     scoreTextForMatch:scoreTextForMatch,matchResolvedWinner:matchResolvedWinner,
     abandonMatchRecord:abandonMatchRecord,abandonCricketRecord:abandonCricketRecord,
     trainingSessionActive:trainingSessionActive,activeGamesInfo:activeGamesInfo,
-    endActiveGames:endActiveGames};
+    endActiveGames:endActiveGames,endActiveGame:endActiveGame};
 }
 </script>
 <script>
@@ -2920,6 +3074,59 @@ function activeGameNoticeHtml(){
     'i zakończy tę w toku.</span></div>'+
     '<button class="btn green" data-newgame-back="1">▶ Kontynuuj</button></div>';
 }
+/* v2.6: wszystkie zaczęte rozgrywki w jednym miejscu (Start + Rozgrywki),
+   każda z Kontynuuj i Anuluj/Przerwij (z potwierdzeniem). */
+function activeGamesSectionHtml(){
+  var infos=activeGamesInfo(state);
+  if(!infos.length) return "";
+  var icons={match:"🎯",cricket:"🦗",training:"🎓"};
+  return '<div class="section" style="margin-top:22px"><div class="section-head">'+
+    '<h2>⏸ Rozgrywki w toku</h2><span class="hint">'+infos.length+
+    (infos.length===1?" zaczęta rozgrywka":" zaczęte rozgrywki")+'</span></div>'+
+    infos.map(function(info){
+      var icon=info.contextType==="tournament"?"🏆":
+        (info.contextType==="league"?"📋":(icons[info.kind]||"🎯"));
+      return '<div class="fixture active-game-row"><div class="grow">'+
+        '<b>'+icon+" "+esc(info.label)+":</b> "+esc(info.playersText)+
+        '<br><span style="color:var(--muted)">'+esc(info.scoreText)+"</span></div>"+
+        '<button class="btn small green" data-active-continue="'+info.kind+'">▶ Kontynuuj</button>'+
+        '<button class="btn small danger" data-active-cancel="'+info.kind+'">✕ Anuluj / przerwij</button></div>';
+    }).join("")+"</div>";
+}
+function continueActiveGame(kind){
+  if(kind==="match"){ forceGameSetup=false; showView("game"); }
+  else if(kind==="cricket"){ forceCricketSetup=false; showView("cricket"); }
+  else showView("training");
+}
+function cancelActiveGame(kind){
+  var info=activeGamesInfo(state).filter(function(i){ return i.kind===kind; })[0];
+  if(!info) return;
+  openModal("<h2>Anulować rozgrywkę?</h2>"+
+    '<p class="desc"><b>'+esc(info.label)+":</b> "+esc(info.playersText)+
+    ' <span style="color:var(--muted)">('+esc(info.scoreText)+")</span><br><br>"+
+    esc(info.note)+"</p>"+
+    '<div class="row"><button class="btn ghost" data-cancelgame="no">Nie, zostaw</button>'+
+    '<button class="btn danger" data-cancelgame="yes">Tak, anuluj / przerwij</button></div>');
+  $all("#modalBox [data-cancelgame]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var yes=btn.getAttribute("data-cancelgame")==="yes";
+      closeModal();
+      if(!yes) return;
+      var ended=endActiveGame(state,kind,Date.now());
+      if(ended&&ended.id) clearOwnLive(ended.id);
+      if(kind==="match"&&typeof aiTimer!=="undefined"&&aiTimer) clearTimeout(aiTimer);
+      if(kind==="training")
+        training={playerId:training.playerId||null,target:null,remaining:null,darts:[],
+          attempts:0,success:0,streak:0,bestStreak:0,lastResult:null};
+      voiceState.pending=null;
+      save();
+      toast("Rozgrywka anulowana i zapisana.");
+      if(currentView==="home") renderHome();
+      else if(currentView==="compete") renderCompete();
+      updateMatchMode();
+    });
+  });
+}
 function liveCardHtml(){
   if(!remoteLive) return "";
   var sum=liveSummary(remoteLive); if(!sum) return "";
@@ -3122,26 +3329,7 @@ function renderHome(){
   $("#homeStats").innerHTML=boxes.map(function(b){
     return '<div class="stat-box"><div class="v num">'+b[0]+'</div><div class="l">'+b[1]+"</div></div>";
   }).join("");
-  var am=state.activeMatch;
-  var amKind=am&&am.context&&am.context.type==="tournament"?"mecz turniejowy":
-    (am&&am.context&&am.context.type==="league"?"mecz ligowy":"mecz");
-  $("#homeResume").innerHTML=(am?
-    '<div class="resume-banner"><div class="grow"><b style="font-size:1.1rem">⏸ '+
-    (amKind==="mecz"?"Mecz w toku":"Trwa "+amKind)+':</b> '+
-    esc(am.players.map(function(p){ return p.name; }).join(" vs "))+
-    ' <span style="color:var(--muted)">('+esc(configLabel(am.config))+", wynik "+esc(finalScoreText(am))+")</span></div>"+
-    '<button class="btn green" data-go="game">▶ Kontynuuj '+amKind+'</button></div>':"")+
-    (state.activeCricket?
-      '<div class="resume-banner" style="margin-top:14px"><div class="grow"><b>⏸ Cricket w toku:</b> '+
-      esc(state.activeCricket.players.map(function(p){ return p.name; }).join(" vs "))+
-      '</div><button class="btn green" data-go="cricket">▶ Kontynuuj Cricket</button></div>':"")+
-    (state.trainingSession&&state.trainingSession.target!==null&&
-     state.trainingSession.target!==undefined&&state.trainingSession.attempts>0?
-      '<div class="resume-banner" style="margin-top:14px"><div class="grow"><b>🎓 Trening checkoutów:</b> '+
-      'cel '+state.trainingSession.remaining+', udane '+state.trainingSession.success+
-      '/'+state.trainingSession.attempts+
-      '</div><button class="btn green" data-go="training">▶ Kontynuuj trening</button></div>':"")+
-    liveCardHtml();
+  $("#homeResume").innerHTML=activeGamesSectionHtml()+liveCardHtml();
   var recent=state.matches.slice().sort(function(a,b){
     return (b.finishedAt||b.createdAt)-(a.finishedAt||a.createdAt);
   }).slice(0,3);
@@ -3444,7 +3632,7 @@ function renderLive(){
     html+='<div class="card turn-panel">'+
       '<div class="turn-head">'+avatarFor(cur)+
       '<div><div class="who-now">Rzuca: '+esc(cur.name)+"</div>"+
-      '<div class="sub">Zostało <b class="num" style="color:var(--gold2)">'+remNow+"</b> · lotek w wizycie: "+dartsLeft+
+      '<div class="sub">Zostało <b class="num" style="color:var(--gold2)">'+remNow+"</b> · lotek: "+dartsLeft+
       (cfg.doubleIn&&!isIn?' · <span style="color:#ff8b96;font-weight:850">najpierw double in!</span>':"")+"</div></div>"+
       '<div class="dart-slots">'+[0,1,2].map(function(i){
         var d=m.currentDarts[i];
@@ -3471,7 +3659,7 @@ function renderLive(){
     }
 
     if(!(cfg.doubleIn&&!isIn)&&remNow>170){
-      html+='<div class="checkout-hint"><span class="lab">Podpowiedź</span>'+
+      html+='<div class="checkout-hint tip"><span class="lab">Podpowiedź</span>'+
         '<span class="note">Celuj w triple 20 — finish będzie możliwy od 170.</span></div>';
     }
     html+=voicePanelHtml("match");
@@ -4325,6 +4513,11 @@ function renderSettings(){
     '<div class="set-row"><div class="grow"><div class="t">🔊 Czytanie wyników głosem</div>'+
     '<div class="d">Po zakończonej wizycie czyta, ile gracz trafił, a przy zmianie zawodnika — kto rzuca i ile ma do końca. Podpowiedź co trafić tylko, gdy można już kończyć lega. Działa na telefonie prowadzącym mecz.</div></div>'+
     '<label class="switch"><input type="checkbox" id="ttsToggle" '+(ttsEnabled()?"checked":"")+'><span class="track"></span></label></div>'+
+    '<h4 style="font-weight:920;margin-top:16px">Nowości w v2.6.0</h4>'+
+    '<ol class="steps">'+
+    "<li><b>Rozgrywki w toku w jednym miejscu</b> — na Start i w Rozgrywkach lista wszystkich zaczętych rozgrywek (mecz, turniej, liga, Cricket, trening, gra z komputerem) z przyciskami Kontynuuj i Anuluj/przerwij.</li>"+
+    "<li><b>Cała klawiatura na ekranie meczu</b> — liczby, 25, BULL, pudło, cofanie i głos mieszczą się teraz na jednym ekranie telefonu bez scrollowania i bez ucinania, także przy pasku przeglądarki. Karty graczy są bardziej kompaktowe, a przyciski liczb większe.</li>"+
+    "</ol>"+
     '<h4 style="font-weight:920;margin-top:16px">Nowości w v2.5.0</h4>'+
     '<ol class="steps">'+
     "<li><b>Poprawka przewijania</b> — ekran ustawiania nowego meczu (i Cricketa) przewija się znowu normalnie w dół, także gdy poprzednia rozgrywka jest jeszcze w toku. Blokada scrolla działa tylko na ekranie samej gry, gdzie wszystko mieści się na jednym ekranie.</li>"+
@@ -4495,15 +4688,7 @@ function renderCompete(){
     b.classList.toggle("active",b.getAttribute("data-ctab")===competeTab);
   });
   if(competeTab==="tournament") renderTournament(); else renderLeague();
-  var am=state.activeMatch, banner="";
-  if(am&&am.context&&(am.context.type==="tournament"||am.context.type==="league")){
-    banner='<div class="resume-banner" style="margin-bottom:14px"><div class="grow">'+
-      '<b>⏸ Trwa '+(am.context.type==="tournament"?"mecz turniejowy":"mecz ligowy")+':</b> '+
-      esc(am.players.map(function(p){ return p.name; }).join(" vs "))+
-      ' <span style="color:var(--muted)">(wynik '+esc(finalScoreText(am))+')</span></div>'+
-      '<button class="btn green" data-go="game">▶ Kontynuuj mecz</button></div>';
-  }
-  banner+=liveCardHtml();
+  var banner=activeGamesSectionHtml()+liveCardHtml();
   if(banner) $("#competeBody").innerHTML=banner+$("#competeBody").innerHTML;
 }
 function activeTournament(){
@@ -5196,6 +5381,10 @@ function init(){
   document.addEventListener("click",function(e){
     var newMatchBtn=e.target.closest("[data-new-match]");
     if(newMatchBtn){ forceGameSetup=true; showView("game"); return; }
+    var contBtn=e.target.closest("[data-active-continue]");
+    if(contBtn){ continueActiveGame(contBtn.getAttribute("data-active-continue")); return; }
+    var cancelBtn=e.target.closest("[data-active-cancel]");
+    if(cancelBtn){ cancelActiveGame(cancelBtn.getAttribute("data-active-cancel")); return; }
     var backBtn=e.target.closest("[data-newgame-back]");
     if(backBtn){ forceGameSetup=false; forceCricketSetup=false; showView(activeGameViewName()); return; }
     var go=e.target.closest("[data-go]");
