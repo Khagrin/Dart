@@ -812,6 +812,23 @@ body.match-mode .num-grid{grid-template-columns:repeat(7,1fr)}
   .match-screen .pcard .pavg{font-size:.7rem}
 }
 
+/* v3.1: trening poziomowy */
+.level-progress{height:12px;border-radius:999px;background:#0a1224;border:1px solid var(--line2);overflow:hidden;margin:8px 0}
+.level-progress>i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--gold));border-radius:999px;transition:width .35s}
+.level-list{display:grid;gap:10px;margin-top:12px}
+.level-row{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:rgba(10,18,36,.55)}
+.level-row.current{border-color:var(--gold);box-shadow:0 0 0 2px rgba(245,184,46,.18)}
+.level-row.done{border-color:rgba(52,227,154,.55)}
+.level-row.locked{opacity:.62}
+.level-row .tasks{margin:8px 0 0;padding-left:20px;color:var(--muted);line-height:1.55}
+.level-rank-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(38,54,90,.55)}
+.level-rank-row:last-child{border-bottom:0}
+.lvl-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:rgba(245,184,46,.16);border:1px solid rgba(245,184,46,.55);color:var(--gold2);font-weight:950;white-space:nowrap}
+body.match-mode #view-levels{height:100%}
+body.match-mode #view-levels .section-head{display:none}
+body.match-mode #levelsBody{height:100%;display:flex;flex-direction:column}
+.match-screen .level-task{font-size:1.25rem;font-weight:950;text-align:center;line-height:1.25}
+.match-screen .level-sub{text-align:center;color:var(--muted);font-weight:800}
 /* v2.6: rozgrywki w toku w jednym miejscu */
 .active-game-row .btn{flex:none}
 @media(max-width:560px){.active-game-row .btn{flex:1}}
@@ -953,6 +970,7 @@ body.match-mode #toast{bottom:calc(8px + env(safe-area-inset-bottom,0px));paddin
         <button class="menu-card" data-go="cricket"><span class="ic">🦗</span><b>Cricket</b><span>Zamykanie 20–15 i bull</span></button>
         <button class="menu-card" data-go="ai"><span class="ic">🤖</span><b>Gra z komputerem</b><span>Przeciwnik AI, 4 poziomy</span></button>
         <button class="menu-card" data-go="training"><span class="ic">🎓</span><b>Trening checkoutów</b><span>Losowe zakończenia 2–170</span></button>
+        <button class="menu-card" data-go="levels"><span class="ic">🪜</span><b>Trening poziomowy</b><span>Zdobywaj lvl: zadania od prostych do trudnych</span></button>
       </div>
       <div id="activeGameNotice"></div>
       <div class="section-head">
@@ -1092,6 +1110,12 @@ body.match-mode #toast{bottom:calc(8px + env(safe-area-inset-bottom,0px));paddin
     <div id="trainingBody"></div>
   </section>
 
+  <!-- TRENING POZIOMOWY -->
+  <section class="view" id="view-levels">
+    <div class="section-head" style="margin-top:24px"><div><h2>Trening poziomowy</h2><div class="hint">Te same zadania dla każdego gracza na danym lvl — od prostych do trudniejszych. Wykonaj wszystkie zadania poziomu, aby awansować.</div></div></div>
+    <div id="levelsBody"></div>
+  </section>
+
   <!-- PODSUMOWANIE WIECZORU -->
   <section class="view" id="view-summary">
     <div class="section-head" style="margin-top:24px"><div><h2>Podsumowanie wieczoru</h2><div class="hint">Statystyki z wybranego dnia i gotowy tekst do wysłania na grupę.</div></div></div>
@@ -1112,6 +1136,7 @@ body.match-mode #toast{bottom:calc(8px + env(safe-area-inset-bottom,0px));paddin
       <button class="menu-card" data-go="cricket"><span class="ic">🦗</span><b>Cricket</b><span>Drugi tryb gry</span></button>
       <button class="menu-card" data-go="ai"><span class="ic">🤖</span><b>Gra z komputerem</b><span>Trening solo</span></button>
       <button class="menu-card" data-go="training"><span class="ic">🎓</span><b>Trening checkoutów</b><span>Ćwicz zakończenia</span></button>
+      <button class="menu-card" data-go="levels"><span class="ic">🪜</span><b>Trening poziomowy</b><span>Poziomy i ranking treningowy</span></button>
       <button class="menu-card" data-go="settings"><span class="ic">⚙️</span><b>Ustawienia</b><span>Sync, kopia zapasowa</span></button>
     </div>
   </section>
@@ -1139,7 +1164,7 @@ body.match-mode #toast{bottom:calc(8px + env(safe-area-inset-bottom,0px));paddin
    Jeden plik, 100% offline. Dane w localStorage pod stałym kluczem,
    niezależnym od wersji aplikacji (aktualizacja pliku = dane zostają).
    ================================================================ */
-var APP_VERSION = "3.0.0";
+var APP_VERSION = "3.1.0";
 var SCHEMA_VERSION = 3;
 var STORAGE_KEY = "gospodarze-darta.data";
 /* ================================================================
@@ -1646,7 +1671,8 @@ function seedData(){
     ],
     matches: [], activeMatch: null, updatedAt: 0,
     tournaments: [], leagues: [], events: [], trainingStats: {}, live: null,
-    cancelledGames: [], badgeBaseline: {}
+    cancelledGames: [], badgeBaseline: {},
+    levelProgress: {}, levelSession: null
   };
 }
 function migrateData(raw){
@@ -1687,6 +1713,8 @@ function migrateData(raw){
      typeof data.badgeBaseline!=="object"||Array.isArray(data.badgeBaseline))
     data.badgeBaseline = null;
   if(data.trainingSession === undefined) data.trainingSession = null;
+  if(!data.levelProgress || typeof data.levelProgress!=="object" || Array.isArray(data.levelProgress)) data.levelProgress = {};
+  if(data.levelSession === undefined) data.levelSession = null;
   if(typeof data.updatedAt !== "number") data.updatedAt = 0;
   data.schemaVersion = SCHEMA_VERSION;
   return data;
@@ -1743,6 +1771,7 @@ function teamPayload(data){
     leagues: data.leagues || [],
     events: data.events || [],
     trainingStats: data.trainingStats || {},
+    levelProgress: data.levelProgress || {},
     cancelledGames: data.cancelledGames || [],
     badgeBaseline: data.badgeBaseline || null,
     live: data.live || null,
@@ -2242,9 +2271,13 @@ var BADGES=[
   {id:"league",icon:"📋",name:"Mistrz ligi",desc:"Wygraj sezon ligowy"},
   {id:"wins50",icon:"🏆",name:"50 wygranych",desc:"Wygraj 50 meczów"},
   {id:"avg80",icon:"🌟",name:"Średnia 80+",desc:"Średnia meczu co najmniej 80"},
-  {id:"checkout170",icon:"👑",name:"Big Fish 170",desc:"Skończ lega checkoutem 170"}
+  {id:"checkout170",icon:"👑",name:"Big Fish 170",desc:"Skończ lega checkoutem 170"},
+  {id:"level5",icon:"🪜",name:"Trening lvl 5",desc:"Osiągnij 5. poziom treningu poziomowego"},
+  {id:"level10",icon:"🧗",name:"Trening lvl 10",desc:"Osiągnij 10. poziom treningu poziomowego"},
+  {id:"level15",icon:"🏔️",name:"Trening lvl 15",desc:"Osiągnij 15. poziom treningu poziomowego"},
+  {id:"level20",icon:"👑",name:"Mistrz treningu lvl 20",desc:"Ukończ 20. poziom treningu poziomowego"}
 ];
-function playerBadges(playerId,matches,tournaments,leagues,trainingStats){
+function playerBadges(playerId,matches,tournaments,leagues,trainingStats,levelProgress){
   var cs=playerCareerStats(matches,playerId);
   var bestAvg=0;
   cs.perMatch.forEach(function(x){ if(x.darts>=9&&x.avg>bestAvg) bestAvg=x.avg; });
@@ -2302,7 +2335,11 @@ function playerBadges(playerId,matches,tournaments,leagues,trainingStats){
     cricketWin:cricketWon, cricketClosed:cricketClosed,
     first180:cs.n180>=1, n180x10:cs.n180>=10,
     tournament:(tournaments||[]).some(function(t){ return t.championId===playerId; }),
-    league:(leagues||[]).some(function(l){ return l.championId===playerId; })
+    league:(leagues||[]).some(function(l){ return l.championId===playerId; }),
+    level5:levelReached(levelProgress,playerId)>=5,
+    level10:levelReached(levelProgress,playerId)>=10,
+    level15:levelReached(levelProgress,playerId)>=15,
+    level20:levelReached(levelProgress,playerId)>=21
   };
   return BADGES.map(function(b){
     return {id:b.id,icon:b.icon,name:b.name,desc:b.desc,earned:!!earned[b.id]};
@@ -2314,7 +2351,7 @@ function playerBadges(playerId,matches,tournaments,leagues,trainingStats){
    telefony nie pokazują jej drugi raz. Brak baseline (stare dane) =
    inicjalizacja z bieżącego stanu BEZ gratulacji wstecznych. */
 function earnedBadgeIds(data,playerId){
-  return playerBadges(playerId,data.matches,data.tournaments,data.leagues,data.trainingStats)
+  return playerBadges(playerId,data.matches,data.tournaments,data.leagues,data.trainingStats,data.levelProgress)
     .filter(function(b){ return b.earned; }).map(function(b){ return b.id; });
 }
 function ensureBadgeBaseline(data,initializeMissing){
@@ -2340,7 +2377,7 @@ function collectNewBadges(data){
   var fresh=[];
   (data.players||[]).forEach(function(p){
     var before=data.badgeBaseline[p.id]||[];
-    var now=playerBadges(p.id,data.matches,data.tournaments,data.leagues,data.trainingStats);
+    var now=playerBadges(p.id,data.matches,data.tournaments,data.leagues,data.trainingStats,data.levelProgress);
     now.forEach(function(b){
       if(b.earned&&before.indexOf(b.id)<0)
         fresh.push({playerId:p.id,playerName:p.name,badge:b});
@@ -3084,6 +3121,339 @@ function unrecordFinishedCricket(data,g){
   g.status="active"; g.finishedAt=null; g.abandoned=false; g.winnerIdx=null;
   return had;
 }
+
+/* ---------------- v3.1: trening poziomowy ----------------
+   Zadania są STAŁE i identyczne dla każdego gracza na danym lvl
+   (bez losowania), żeby postępy drużyny dało się porównywać. */
+function lt(id,type,label,opts){
+  var t={id:id,type:type,label:label,count:1};
+  if(opts) Object.keys(opts).forEach(function(k){ t[k]=opts[k]; });
+  return t;
+}
+var LEVEL_TASKS=[
+ {level:1,title:"Pierwsze trafienia",tasks:[
+   lt("l1t1","hit","Traf single 20",{base:20,mult:1}),
+   lt("l1t2","hit","Traf dowolną double",{base:null,mult:2}),
+   lt("l1t3","visit","Wizyta 30+ pkt",{target:30})]},
+ {level:2,title:"Kontrola dwudziestki",tasks:[
+   lt("l2t1","hit","Traf single 20 ×3",{base:20,mult:1,count:3}),
+   lt("l2t2","checkout","Zamknij checkout 40",{target:40}),
+   lt("l2t3","visit","Wizyta 45+ pkt",{target:45})]},
+ {level:3,title:"Dziewiętnastka i double",tasks:[
+   lt("l3t1","hit","Traf dowolną triple",{base:null,mult:3}),
+   lt("l3t2","hit","Traf single 19 ×2",{base:19,mult:1,count:2}),
+   lt("l3t3","checkout","Zamknij checkout 32",{target:32})]},
+ {level:4,title:"Bull i wizyta 60",tasks:[
+   lt("l4t1","hit","Traf 25 albo bull",{base:25,mult:0}),
+   lt("l4t2","visit","Wizyta 60+ pkt",{target:60}),
+   lt("l4t3","checkout","Zamknij checkout 50",{target:50})]},
+ {level:5,title:"Pierwsza potrójna dwudziestka",tasks:[
+   lt("l5t1","hit","Traf triple 20",{base:20,mult:3}),
+   lt("l5t2","checkout","Zamknij checkout 60",{target:60}),
+   lt("l5t3","hit","Traf double ×2",{base:null,mult:2,count:2})]},
+ {level:6,title:"Regularność",tasks:[
+   lt("l6t1","hit","Traf single 20 ×5",{base:20,mult:1,count:5}),
+   lt("l6t2","visit","Wizyta 80+ pkt",{target:80}),
+   lt("l6t3","checkout","Zamknij checkout 64",{target:64})]},
+ {level:7,title:"Triple 19 i średnia",tasks:[
+   lt("l7t1","hit","Traf triple 19",{base:19,mult:3}),
+   lt("l7t2","checkout","Zamknij checkout 80",{target:80}),
+   lt("l7t3","average","Średnia 35+ w 9 lotkach",{target:35,darts:9})]},
+ {level:8,title:"Bull i setka",tasks:[
+   lt("l8t1","hit","Traf bull 50",{base:50,mult:1}),
+   lt("l8t2","visit","Wizyta 100+ pkt",{target:100}),
+   lt("l8t3","checkout","Zamknij checkout 90",{target:90})]},
+ {level:9,title:"Double pod presją",tasks:[
+   lt("l9t1","hit","Traf double ×3",{base:null,mult:2,count:3}),
+   lt("l9t2","hit","Traf triple 20 ×2",{base:20,mult:3,count:2}),
+   lt("l9t3","checkout","Zamknij checkout 100",{target:100})]},
+ {level:10,title:"Połowa drogi",tasks:[
+   lt("l10t1","visit","Wizyta 120+ pkt",{target:120}),
+   lt("l10t2","checkout","Zamknij checkout 110",{target:110}),
+   lt("l10t3","average","Średnia 45+ w 9 lotkach",{target:45,darts:9})]},
+ {level:11,title:"Duże finishy",tasks:[
+   lt("l11t1","hit","Traf triple 20 ×2",{base:20,mult:3,count:2}),
+   lt("l11t2","checkout","Zamknij checkout 121",{target:121}),
+   lt("l11t3","visit","Wizyta 140+ pkt",{target:140})]},
+ {level:12,title:"Bull i średnia 50",tasks:[
+   lt("l12t1","hit","Traf 25 albo bull ×3",{base:25,mult:0,count:3}),
+   lt("l12t2","checkout","Zamknij checkout 130",{target:130}),
+   lt("l12t3","average","Średnia 50+ w 12 lotkach",{target:50,darts:12})]},
+ {level:13,title:"Setki raz za razem",tasks:[
+   lt("l13t1","visit","Dwie wizyty 100+ pkt",{target:100,count:2}),
+   lt("l13t2","checkout","Zamknij checkout 140",{target:140}),
+   lt("l13t3","hit","Traf triple 18",{base:18,mult:3})]},
+ {level:14,title:"Finish 150",tasks:[
+   lt("l14t1","checkout","Zamknij checkout 150",{target:150}),
+   lt("l14t2","visit","Wizyta 160+ pkt",{target:160}),
+   lt("l14t3","hit","Traf double ×4",{base:null,mult:2,count:4})]},
+ {level:15,title:"Pierwsza 180 w treningu",tasks:[
+   lt("l15t1","visit","Rzuć 180",{target:180}),
+   lt("l15t2","checkout","Zamknij checkout 160",{target:160}),
+   lt("l15t3","average","Średnia 55+ w 12 lotkach",{target:55,darts:12})]},
+ {level:16,title:"Big fish w zasięgu",tasks:[
+   lt("l16t1","checkout","Zamknij checkout 167",{target:167}),
+   lt("l16t2","visit","Dwie wizyty 140+ pkt",{target:140,count:2}),
+   lt("l16t3","hit","Traf triple 20 ×4",{base:20,mult:3,count:4})]},
+ {level:17,title:"Checkout 170",tasks:[
+   lt("l17t1","checkout","Zamknij checkout 170",{target:170}),
+   lt("l17t2","average","Średnia 60+ w 12 lotkach",{target:60,darts:12}),
+   lt("l17t3","hit","Traf triple 20 ×5",{base:20,mult:3,count:5})]},
+ {level:18,title:"Powtarzalność mistrzów",tasks:[
+   lt("l18t1","visit","Rzuć 180 ×2",{target:180,count:2}),
+   lt("l18t2","checkout","Zamknij checkout 161",{target:161}),
+   lt("l18t3","hit","Traf bull 50 ×2",{base:50,mult:1,count:2})]},
+ {level:19,title:"Przed finałem",tasks:[
+   lt("l19t1","checkout","Zamknij checkout 170",{target:170}),
+   lt("l19t2","average","Średnia 65+ w 15 lotkach",{target:65,darts:15}),
+   lt("l19t3","visit","Dwie wizyty 160+ pkt",{target:160,count:2})]},
+ {level:20,title:"Mistrz treningu",tasks:[
+   lt("l20t1","visit","Rzuć 180",{target:180}),
+   lt("l20t2","checkout","Zamknij checkout 170",{target:170}),
+   lt("l20t3","average","Średnia 70+ w 15 lotkach",{target:70,darts:15})]}
+];
+var LEVEL_MAX=LEVEL_TASKS.length;
+function levelDef(level){
+  for(var i=0;i<LEVEL_TASKS.length;i++) if(LEVEL_TASKS[i].level===level) return LEVEL_TASKS[i];
+  return null;
+}
+function createLevelProgress(){
+  return {level:1,completed:{},taskProgress:{},attempts:0,darts:0,
+    completedLevels:[],updatedAt:0};
+}
+function normalizeLevelProgress(raw){
+  var p=createLevelProgress();
+  if(!raw||typeof raw!=="object"||Array.isArray(raw)) return p;
+  if(typeof raw.level==="number") p.level=Math.max(1,Math.min(LEVEL_MAX+1,Math.floor(raw.level)));
+  if(raw.completed&&typeof raw.completed==="object"&&!Array.isArray(raw.completed))
+    p.completed=JSON.parse(JSON.stringify(raw.completed));
+  if(raw.taskProgress&&typeof raw.taskProgress==="object"&&!Array.isArray(raw.taskProgress))
+    p.taskProgress=JSON.parse(JSON.stringify(raw.taskProgress));
+  if(typeof raw.attempts==="number") p.attempts=Math.max(0,raw.attempts);
+  if(typeof raw.darts==="number") p.darts=Math.max(0,raw.darts);
+  if(Array.isArray(raw.completedLevels)) p.completedLevels=raw.completedLevels.slice();
+  if(typeof raw.updatedAt==="number") p.updatedAt=raw.updatedAt;
+  return p;
+}
+function ensureLevelProgress(data,playerId){
+  if(!data) return createLevelProgress();
+  if(!data.levelProgress||typeof data.levelProgress!=="object"||Array.isArray(data.levelProgress))
+    data.levelProgress={};
+  var existing=data.levelProgress[playerId];
+  if(!existing||typeof existing!=="object"||Array.isArray(existing)){
+    data.levelProgress[playerId]=createLevelProgress();
+    return data.levelProgress[playerId];
+  }
+  /* normalizacja W MIEJSCU: zwracamy ten sam obiekt, żeby mutacje
+     (applyLevelDart) zapisywały się w stanie, a nie w odłączonej kopii */
+  var norm=normalizeLevelProgress(existing);
+  Object.keys(norm).forEach(function(k){ existing[k]=norm[k]; });
+  return existing;
+}
+function levelReached(levelProgress,playerId){
+  if(!levelProgress||!levelProgress[playerId]) return 1;
+  return normalizeLevelProgress(levelProgress[playerId]).level;
+}
+function levelTaskDone(progress,level,taskId){
+  var list=progress&&progress.completed?progress.completed[String(level)]:null;
+  return Array.isArray(list)&&list.indexOf(taskId)>=0;
+}
+function levelTaskCount(progress,level,task){
+  if(levelTaskDone(progress,level,task.id)) return task.count||1;
+  var v=progress&&progress.taskProgress?progress.taskProgress[level+":"+task.id]:0;
+  return typeof v==="number"?Math.max(0,Math.min(task.count||1,v)):0;
+}
+function currentLevelTask(progress){
+  var p=normalizeLevelProgress(progress);
+  if(p.level>LEVEL_MAX) return null;
+  var def=levelDef(p.level);
+  for(var i=0;i<def.tasks.length;i++)
+    if(!levelTaskDone(p,p.level,def.tasks[i].id)) return def.tasks[i];
+  return null;
+}
+function levelProgressSummary(progress){
+  var p=normalizeLevelProgress(progress);
+  if(p.level>LEVEL_MAX)
+    return {level:LEVEL_MAX,displayLevel:LEVEL_MAX,finished:true,done:3,total:3,pct:100,
+      attempts:p.attempts,darts:p.darts};
+  var def=levelDef(p.level), done=0, units=0, totalUnits=0;
+  def.tasks.forEach(function(t){
+    if(levelTaskDone(p,p.level,t.id)) done++;
+    units+=levelTaskCount(p,p.level,t); totalUnits+=(t.count||1);
+  });
+  return {level:p.level,displayLevel:p.level,finished:false,done:done,total:def.tasks.length,
+    pct:totalUnits?Math.round(units/totalUnits*100):0,attempts:p.attempts,darts:p.darts};
+}
+function levelRanking(players,levelProgress){
+  var rows=(players||[]).map(function(pl){
+    var prog=normalizeLevelProgress(levelProgress?levelProgress[pl.id]:null);
+    return {player:pl,progress:prog,summary:levelProgressSummary(prog)};
+  });
+  rows.sort(function(a,b){
+    if(b.progress.level!==a.progress.level) return b.progress.level-a.progress.level;
+    if(b.summary.pct!==a.summary.pct) return b.summary.pct-a.summary.pct;
+    if(a.progress.attempts!==b.progress.attempts) return a.progress.attempts-b.progress.attempts;
+    return a.player.name<b.player.name?-1:1;
+  });
+  return rows;
+}
+function mergeLevelProgress(local,remote){
+  var out={}, ids={};
+  [local||{},remote||{}].forEach(function(src){
+    Object.keys(src).forEach(function(id){ ids[id]=true; });
+  });
+  Object.keys(ids).forEach(function(id){
+    var a=normalizeLevelProgress(local?local[id]:null);
+    var b=normalizeLevelProgress(remote?remote[id]:null);
+    var hi=a.level>=b.level?a:b, lo=a.level>=b.level?b:a;
+    var merged=normalizeLevelProgress(hi);
+    Object.keys(lo.completed||{}).forEach(function(lv){
+      var set={};
+      (merged.completed[lv]||[]).concat(lo.completed[lv]||[]).forEach(function(t){ set[t]=true; });
+      merged.completed[lv]=Object.keys(set);
+    });
+    Object.keys(lo.taskProgress||{}).forEach(function(k){
+      merged.taskProgress[k]=Math.max(merged.taskProgress[k]||0,lo.taskProgress[k]||0);
+    });
+    merged.attempts=Math.max(a.attempts,b.attempts);
+    merged.darts=Math.max(a.darts,b.darts);
+    merged.updatedAt=Math.max(a.updatedAt,b.updatedAt);
+    var cl={};
+    (a.completedLevels||[]).concat(b.completedLevels||[]).forEach(function(l){ cl[l]=true; });
+    merged.completedLevels=Object.keys(cl).map(Number).sort(function(x,y){ return x-y; });
+    out[id]=merged;
+  });
+  return out;
+}
+function levelSessionActive(sess){
+  return !!(sess&&sess.id&&sess.playerId);
+}
+function resetLevelAttempt(session,task){
+  session.visitDarts=[];
+  session.segmentDarts=[];
+  session.remaining=task&&task.type==="checkout"?task.target:null;
+}
+function createLevelSession(playerId,progress,now,id){
+  var p=normalizeLevelProgress(progress);
+  var task=currentLevelTask(p);
+  var sess={id:id||uid(),createdAt:typeof now==="number"?now:Date.now(),
+    playerId:playerId,level:p.level,taskId:task?task.id:null,
+    visitDarts:[],segmentDarts:[],remaining:null,lastResult:null,history:[]};
+  resetLevelAttempt(sess,task);
+  return sess;
+}
+function reconcileLevelSession(data,session){
+  if(!data||!levelSessionActive(session)) return session;
+  var p=ensureLevelProgress(data,session.playerId);
+  var task=currentLevelTask(p);
+  if(p.level>LEVEL_MAX||!task){ session.level=p.level; session.taskId=null; return session; }
+  if(session.level!==p.level||session.taskId!==task.id){
+    session.level=p.level; session.taskId=task.id;
+    resetLevelAttempt(session,task);
+  }
+  return session;
+}
+function levelDartMatches(task,dart){
+  if(!task||!dart) return false;
+  if(task.base===25&&!task.mult) return dart.base===25||dart.base===50;
+  if(task.base!==null&&task.base!==undefined&&dart.base!==task.base) return false;
+  if(task.mult&&dart.mult!==task.mult) return false;
+  return dart.value>0;
+}
+/* Jedna lotka w treningu poziomowym. Mutuje progress i session.
+   Zwraca {message,taskCompleted,levelUp,newLevel,attemptDone}. */
+function applyLevelDart(progress,session,dart,now){
+  var p=progress;
+  var result={message:"",taskCompleted:false,levelUp:false,newLevel:p.level,attemptDone:false};
+  if(!p||!session||p.level>LEVEL_MAX) return result;
+  var def=levelDef(p.level);
+  var task=currentLevelTask(p);
+  if(!task) return result;
+  if(session.level!==p.level||session.taskId!==task.id){
+    session.level=p.level; session.taskId=task.id; resetLevelAttempt(session,task);
+  }
+  p.darts++;
+  var key=p.level+":"+task.id;
+  var count=levelTaskCount(p,p.level,task);
+  function completeTask(msg){
+    if(!Array.isArray(p.completed[String(p.level)])) p.completed[String(p.level)]=[];
+    if(p.completed[String(p.level)].indexOf(task.id)<0)
+      p.completed[String(p.level)].push(task.id);
+    p.taskProgress[key]=task.count||1;
+    result.taskCompleted=true;
+    result.message=msg||("✅ Zadanie wykonane: "+task.label);
+    var next=currentLevelTask(p);
+    if(!next){
+      var finishedLevel=p.level;
+      if(p.completedLevels.indexOf(finishedLevel)<0) p.completedLevels.push(finishedLevel);
+      p.level=Math.min(LEVEL_MAX+1,p.level+1);
+      result.levelUp=true; result.newLevel=p.level;
+      result.message="🎉 Poziom "+finishedLevel+" ukończony!"+
+        (p.level>LEVEL_MAX?" Trening poziomowy zaliczony w całości! 👑":
+          " Awans na lvl "+p.level+".");
+      next=currentLevelTask(p);
+    }
+    session.level=p.level;
+    session.taskId=next?next.id:null;
+    resetLevelAttempt(session,next);
+  }
+  if(task.type==="hit"){
+    p.attempts++; result.attemptDone=true;
+    if(levelDartMatches(task,dart)){
+      count++;
+      p.taskProgress[key]=count;
+      if(count>=(task.count||1)) completeTask();
+      else result.message="✅ Trafione! "+task.label+": "+count+"/"+(task.count||1);
+    }else result.message="Lotka: "+dart.label+". Cel: "+task.label+" ("+count+"/"+(task.count||1)+")";
+  }else if(task.type==="visit"){
+    session.visitDarts.push(dart);
+    var total=session.visitDarts.reduce(function(a,d){ return a+d.value; },0);
+    if(session.visitDarts.length>=3){
+      p.attempts++; result.attemptDone=true;
+      session.visitDarts=[];
+      if(total>=task.target){
+        count++; p.taskProgress[key]=count;
+        if(count>=(task.count||1)) completeTask("✅ Wizyta "+total+" — zadanie wykonane: "+task.label);
+        else result.message="✅ Wizyta "+total+"! "+task.label+": "+count+"/"+(task.count||1);
+      }else result.message="Wizyta "+total+" — potrzeba "+task.target+"+. Jeszcze raz!";
+    }else result.message="Wizyta: "+total+" pkt, lotek zostało: "+(3-session.visitDarts.length);
+  }else if(task.type==="checkout"){
+    if(session.remaining===null||session.remaining===undefined) session.remaining=task.target;
+    session.visitDarts.push(dart);
+    var outcome=evaluateVisit(session.remaining,dart.value,true,dart.isDouble&&dart.value>0);
+    if(outcome.win){
+      p.attempts++; result.attemptDone=true;
+      count++; p.taskProgress[key]=count;
+      if(count>=(task.count||1)) completeTask("✅ Checkout "+task.target+" zamknięty!");
+      else { result.message="✅ Checkout "+task.target+"! "+count+"/"+(task.count||1);
+        resetLevelAttempt(session,task); }
+    }else if(outcome.bust||session.visitDarts.length>=3){
+      p.attempts++; result.attemptDone=true;
+      result.message="❌ "+(outcome.bust?outcome.reason:"Nie udało się")+
+        " — checkout "+task.target+" od nowa.";
+      resetLevelAttempt(session,task);
+    }else{
+      session.remaining-=dart.value;
+      result.message="Zostało "+session.remaining+", lotek: "+(3-session.visitDarts.length);
+    }
+  }else if(task.type==="average"){
+    session.segmentDarts.push(dart);
+    var segTotal=session.segmentDarts.reduce(function(a,d){ return a+d.value; },0);
+    var segAvg=session.segmentDarts.length?segTotal/session.segmentDarts.length*3:0;
+    if(session.segmentDarts.length>=task.darts){
+      p.attempts++; result.attemptDone=true;
+      session.segmentDarts=[];
+      if(segAvg>=task.target)
+        completeTask("✅ Średnia "+(Math.round(segAvg*10)/10)+" — zadanie wykonane: "+task.label);
+      else result.message="Średnia "+(Math.round(segAvg*10)/10)+" — potrzeba "+task.target+"+. Jeszcze raz!";
+    }else result.message="Średnia na razie "+(Math.round(segAvg*10)/10)+
+      " ("+session.segmentDarts.length+"/"+task.darts+" lotek)";
+  }
+  p.updatedAt=typeof now==="number"?now:Date.now();
+  session.lastResult={ok:result.taskCompleted||result.levelUp,text:result.message};
+  return result;
+}
+
 function trainingSessionActive(sess){
   return !!(sess&&sess.target!==null&&sess.target!==undefined&&
     (sess.attempts>0||(sess.darts&&sess.darts.length>0)));
@@ -3241,6 +3611,11 @@ function applyCancelledGames(data,opts){
       data[pair[1]]=null;
     }
   });
+  var lsess=data.levelSession;
+  if(lsess&&lsess.id&&findGameTombstone(data,lsess,"levelTraining")){
+    removed.push({kind:"levelTraining",id:lsess.id,contextType:null});
+    data.levelSession=null;
+  }
   var sess=data.trainingSession;
   if(sess&&sess.id&&findGameTombstone(data,sess,"training")){
     removed.push({kind:"training",id:sess.id,contextType:null});
@@ -3284,6 +3659,18 @@ function activeGamesInfo(data){
       resolved:gResolved,
       note:gResolved?"Wynik jest już rozstrzygnięty — Cricket zapisze się normalnie w historii.":
         "Zapisze się w historii jako przerwany."});
+  }
+  if(levelSessionActive(data.levelSession)&&
+     !isGameCancelled(data,data.levelSession,"levelTraining")){
+    var ls=data.levelSession;
+    var lp=(data.players||[]).filter(function(x){ return x.id===ls.playerId; })[0];
+    var lprog=normalizeLevelProgress(data.levelProgress?data.levelProgress[ls.playerId]:null);
+    var ltask=currentLevelTask(lprog);
+    infos.push({kind:"levelTraining",id:ls.id,label:"Trening poziomowy",contextType:null,
+      playersText:lp?lp.name:"gracz",
+      scoreText:"lvl "+Math.min(lprog.level,LEVEL_MAX)+(ltask?", zadanie: "+ltask.label:", ukończony"),
+      resolved:false,
+      note:"Sesja treningu poziomowego zakończy się, ale zdobyte poziomy i postęp zadań zostają."});
   }
   if(trainingSessionActive(data.trainingSession)&&
      !isGameCancelled(data,data.trainingSession,"training")){
@@ -3366,6 +3753,16 @@ function endActiveGame(data,kind,now,deviceId){
       cancelledAt:typeof now==="number"?now:Date.now()},now);
     return {kind:"cricket",id:g.id,resolved:gr.resolved,contextType:null};
   }
+  if(kind==="levelTraining"){
+    var lsess=data.levelSession;
+    var lwas=levelSessionActive(lsess);
+    var lsessId=lsess?lsess.id:null;
+    data.levelSession=null;
+    if(lwas) addCancelledGame(data,{id:lsessId,kind:"levelTraining",contextKey:null,
+      contextType:null,resolved:false,deviceId:deviceId||null,
+      cancelledAt:typeof now==="number"?now:Date.now()},now);
+    return lwas?{kind:"levelTraining",id:lsessId,resolved:false,contextType:null}:null;
+  }
   if(kind==="training"){
     var sess=data.trainingSession;
     var wasActive=trainingSessionActive(sess);
@@ -3382,7 +3779,7 @@ function endActiveGame(data,kind,now,deviceId){
 function endActiveGames(data,now,deviceId){
   var ended=[];
   if(!data) return ended;
-  ["match","cricket","training"].forEach(function(kind){
+  ["match","cricket","training","levelTraining"].forEach(function(kind){
     var e=endActiveGame(data,kind,now,deviceId);
     if(e) ended.push(e);
   });
@@ -3429,7 +3826,16 @@ if(typeof module !== "undefined" && module.exports){
     earnedBadgeIds:earnedBadgeIds,playerDartHeatmap:playerDartHeatmap,
     heatColor:heatColor,heatmapDots:heatmapDots,seededRandom:seededRandom,
     recordFinishedMatch:recordFinishedMatch,unrecordFinishedMatch:unrecordFinishedMatch,
-    recordFinishedCricket:recordFinishedCricket,unrecordFinishedCricket:unrecordFinishedCricket};
+    recordFinishedCricket:recordFinishedCricket,unrecordFinishedCricket:unrecordFinishedCricket,
+    LEVEL_TASKS:LEVEL_TASKS,LEVEL_MAX:LEVEL_MAX,levelDef:levelDef,
+    createLevelProgress:createLevelProgress,normalizeLevelProgress:normalizeLevelProgress,
+    ensureLevelProgress:ensureLevelProgress,levelReached:levelReached,
+    levelTaskDone:levelTaskDone,levelTaskCount:levelTaskCount,
+    currentLevelTask:currentLevelTask,levelProgressSummary:levelProgressSummary,
+    levelRanking:levelRanking,mergeLevelProgress:mergeLevelProgress,
+    levelSessionActive:levelSessionActive,createLevelSession:createLevelSession,
+    reconcileLevelSession:reconcileLevelSession,applyLevelDart:applyLevelDart,
+    levelDartMatches:levelDartMatches,resetLevelAttempt:resetLevelAttempt};
 }
 </script>
 <script>
@@ -3684,12 +4090,16 @@ function handleCancelledRemoved(removed){
   if(remoteLive&&removed.some(function(r){ return r.id&&r.id===remoteLive.matchId; }))
     remoteLive=null;
   if(typeof aiTimer!=="undefined"&&aiTimer) clearTimeout(aiTimer);
+  if(removed.some(function(r){ return r.kind==="levelTraining"; })){
+    forceLevelsOverview=true;
+    if(typeof levelUI!=="undefined") levelUI.mult=1;
+  }
   if(removed.some(function(r){ return r.kind==="training"; })&&typeof training!=="undefined")
     training={playerId:training.playerId||null,id:null,createdAt:null,target:null,
       remaining:null,darts:[],attempts:0,success:0,streak:0,bestStreak:0,lastResult:null,history:[]};
   voiceState.pending=null;
-  forceGameSetup=false; forceCricketSetup=false;
-  var onGameScreen=(currentView==="game"||currentView==="cricket"||currentView==="training");
+  forceGameSetup=false; forceCricketSetup=false; forceLevelsOverview=false;
+  var onGameScreen=(currentView==="game"||currentView==="cricket"||currentView==="training"||currentView==="levels");
   var toCompete=removed.some(function(r){ return !!r.contextType; });
   if(onGameScreen){
     showView(toCompete?"compete":"home");
@@ -3721,10 +4131,11 @@ function absorbRemoteTombstones(list){
 }
 
 /* v2.2: nowy mecz przy trwającej rozgrywce — potwierdzenie i zakończenie starej. */
-var forceGameSetup=false, forceCricketSetup=false;
+var forceGameSetup=false, forceCricketSetup=false, forceLevelsOverview=false;
 function activeGameViewName(){
   if(state&&state.activeMatch) return "game";
   if(state&&state.activeCricket) return "cricket";
+  if(state&&levelSessionActive(state.levelSession)) return "levels";
   return "training";
 }
 function guardActiveGames(proceed){
@@ -3746,7 +4157,7 @@ function guardActiveGames(proceed){
       closeModal();
       if(act==="cancel") return;
       if(act==="back"){
-        forceGameSetup=false; forceCricketSetup=false;
+        forceGameSetup=false; forceCricketSetup=false; forceLevelsOverview=false;
         showView(activeGameViewName()); return;
       }
       var ended=endActiveGames(state,Date.now(),deviceId());
@@ -3755,7 +4166,7 @@ function guardActiveGames(proceed){
       training={playerId:training.playerId||null,id:null,createdAt:null,target:null,remaining:null,darts:[],
         attempts:0,success:0,streak:0,bestStreak:0,lastResult:null,history:[]};
       voiceState.pending=null;
-      forceGameSetup=false; forceCricketSetup=false;
+      forceGameSetup=false; forceCricketSetup=false; forceLevelsOverview=false;
       save();
       checkNewBadges();
       toast("Poprzednia rozgrywka zakończona i zapisana. Startuje nowa.");
@@ -3779,7 +4190,7 @@ function activeGameNoticeHtml(){
 function activeGamesSectionHtml(){
   var infos=activeGamesInfo(state);
   if(!infos.length) return "";
-  var icons={match:"🎯",cricket:"🦗",training:"🎓"};
+  var icons={match:"🎯",cricket:"🦗",training:"🎓",levelTraining:"🪜"};
   return '<div class="section" style="margin-top:22px"><div class="section-head">'+
     '<h2>⏸ Rozgrywki w toku</h2><span class="hint">'+infos.length+
     (infos.length===1?" zaczęta rozgrywka":" zaczęte rozgrywki")+'</span></div>'+
@@ -3796,6 +4207,7 @@ function activeGamesSectionHtml(){
 function continueActiveGame(kind){
   if(kind==="match"){ forceGameSetup=false; showView("game"); }
   else if(kind==="cricket"){ forceCricketSetup=false; showView("cricket"); }
+  else if(kind==="levelTraining"){ forceLevelsOverview=false; showView("levels"); }
   else showView("training");
 }
 function cancelActiveGame(kind){
@@ -3818,12 +4230,14 @@ function cancelActiveGame(kind){
       if(kind==="training")
         training={playerId:training.playerId||null,id:null,createdAt:null,target:null,remaining:null,darts:[],
           attempts:0,success:0,streak:0,bestStreak:0,lastResult:null,history:[]};
+      if(kind==="levelTraining") forceLevelsOverview=true;
       voiceState.pending=null;
       save();
       checkNewBadges();
       toast("Rozgrywka anulowana — zniknie u wszystkich.");
       if(currentView==="home") renderHome();
       else if(currentView==="compete") renderCompete();
+      else if(currentView==="levels") renderLevels();
       updateMatchMode();
     });
   });
@@ -3936,13 +4350,13 @@ function showNextBadgeCelebration(){
       Math.round(Math.random()*360)+'deg)"></i>';
   }
   box.innerHTML='<div class="confetti" aria-hidden="true">'+confetti+"</div>"+
-    '<div class="cele-card"><div class="cele-kicker">🎉 Nowa odznaka!</div>'+
+    '<div class="cele-card"><div class="cele-kicker">'+esc(item.kicker||"🎉 Nowa odznaka!")+"</div>"+
     '<div class="cele-icon">'+item.badge.icon+"</div>"+
     "<h2>Gratulacje, "+esc(item.playerName)+"!</h2>"+
     '<div class="cele-player">'+esc(item.badge.name)+"</div>"+
     '<div class="cele-desc">'+esc(item.badge.desc)+"</div>"+
     '<button class="btn green" data-badge-ok="1">'+
-    (badgeQueue.length?"Super! Następna odznaka ▶":"Super! 🎯")+"</button></div>";
+    (badgeQueue.length?"Super! Dalej ▶":"Super! 🎯")+"</button></div>";
   box.className="badge-celebration show";
   playBadgeFanfare();
   var btn=box.querySelector("[data-badge-ok]");
@@ -3991,6 +4405,7 @@ function updateMatchMode(){
      są odcięte poza ekranem (błąd zgłoszony w v2.4). */
   var on=(currentView==="game"&&state&&!!state.activeMatch&&!forceGameSetup)||
     (currentView==="cricket"&&state&&!!state.activeCricket&&!forceCricketSetup)||
+    (currentView==="levels"&&state&&levelSessionActive(state.levelSession)&&!forceLevelsOverview)||
     currentView==="training";
   document.body.classList.toggle("match-mode",!!on);
 }
@@ -4020,7 +4435,7 @@ function showView(name){
   $all(".view").forEach(function(v){ v.classList.toggle("active",v.id==="view-"+name); });
   var navName=(name==="match"||name==="history"||name==="stats"||name==="settings"||
     name==="ranking"||name==="schedule"||name==="summary"||name==="cricket"||
-    name==="ai"||name==="training")?"more":name;
+    name==="ai"||name==="training"||name==="levels")?"more":name;
   $all("[data-go]").forEach(function(b){
     if(b.closest("nav")) b.classList.toggle("active",b.getAttribute("data-go")===navName);
   });
@@ -4037,6 +4452,7 @@ function showView(name){
   if(name==="cricket") renderCricket();
   if(name==="ai") renderAI();
   if(name==="training") renderTraining();
+  if(name==="levels") renderLevels();
   if(name==="summary") renderSummary();
   updateMatchMode();
   if(!document.body.classList.contains("match-mode")) window.scrollTo({top:0,behavior:"smooth"});
@@ -4178,7 +4594,8 @@ function playerCardHtml(p,withActions){
     '<div><div class="pname">'+esc(p.name)+'</div><div class="pmeta">'+
     (cs.matchesPlayed?("Mecze: "+cs.matchesWon+"/"+cs.matchesPlayed+" wygranych"):"Jeszcze bez meczów")+
     "</div></div></div>"+
-    '<div class="form-line">'+formBadgeHtml(playerForm(state.matches,p.id))+"</div>"+
+    '<div class="form-line">'+formBadgeHtml(playerForm(state.matches,p.id))+
+    ' <span class="lvl-pill">🪜 lvl '+Math.min(levelReached(state.levelProgress,p.id),LEVEL_MAX)+"</span></div>"+
     '<div class="mini">'+
     "<div><div class=\"v num\">"+(cs.darts?fmt1(cs.avg):"—")+'</div><div class="l">Średnia</div></div>'+
     "<div><div class=\"v num\">"+cs.n180+'</div><div class="l">× 180</div></div>'+
@@ -5071,7 +5488,7 @@ function heatmapCardHtml(p){
     "<span>Pudła: <b class=\"num\">"+heat.miss+"</b></span></div></div>";
 }
 function profileExtrasHtml(p){
-  var badges=playerBadges(p.id,state.matches,state.tournaments,state.leagues,state.trainingStats);
+  var badges=playerBadges(p.id,state.matches,state.tournaments,state.leagues,state.trainingStats,state.levelProgress);
   var earned=badges.filter(function(b){ return b.earned; }).length;
   var h2h=headToHead(state.matches,p.id);
   var eloRow=eloRanking(state.players,state.matches).filter(function(r){ return r.player.id===p.id; })[0];
@@ -5083,7 +5500,16 @@ function profileExtrasHtml(p){
   }
   var earnedList=badges.filter(function(b){ return b.earned; });
   var lockedList=badges.filter(function(b){ return !b.earned; });
-  return '<div class="card" style="margin-top:16px"><h3 style="font-size:1.15rem;font-weight:920">🏅 Odznaki ('+earned+"/"+badges.length+")</h3>"+
+  var lvlProg=normalizeLevelProgress(state.levelProgress?state.levelProgress[p.id]:null);
+  var lvlSum=levelProgressSummary(lvlProg);
+  return '<div class="card" style="margin-top:16px"><h3 style="font-size:1.15rem;font-weight:920">🪜 Trening poziomowy</h3>'+
+    '<p style="color:var(--muted);margin-top:6px">Aktualny poziom: <span class="lvl-pill">lvl '+lvlSum.displayLevel+"</span> "+
+    (lvlSum.finished?"— wszystkie poziomy ukończone 👑":
+      "· zadania poziomu: "+lvlSum.done+"/"+lvlSum.total+" ("+lvlSum.pct+"%)")+
+    " · prób: "+lvlSum.attempts+" · lotek: "+lvlSum.darts+"</p>"+
+    '<div class="level-progress"><i style="width:'+lvlSum.pct+'%"></i></div>'+
+    '<button class="btn small primary" data-go="levels">Otwórz trening poziomowy</button></div>'+
+    '<div class="card" style="margin-top:16px"><h3 style="font-size:1.15rem;font-weight:920">🏅 Odznaki ('+earned+"/"+badges.length+")</h3>"+
     '<p style="color:var(--muted);margin-top:6px">Od najłatwiejszych — progi dla początkujących zaczynają się od średniej 25. Zdobyte liczą się też wstecz, z całej historii.</p>'+
     '<h4 style="font-weight:920;margin-top:14px">Zdobyte ('+earnedList.length+")</h4>"+
     (earnedList.length?'<div class="badge-grid" style="margin-top:10px">'+earnedList.map(badgeCard).join("")+"</div>"
@@ -5149,6 +5575,7 @@ function refreshCurrentView(){
   else if(currentView==="ranking") renderRanking();
   else if(currentView==="schedule") renderSchedule();
   else if(currentView==="summary") renderSummary();
+  else if(currentView==="levels") renderLevels();
 }
 function confirmSyncChoice(){
   return new Promise(function(resolve){
@@ -5205,19 +5632,23 @@ function setupSync(){
       var active=state?state.activeMatch:null;
       var activeCricket=state?state.activeCricket:null;
       var localTraining=state?state.trainingSession:null;
+      var localLevelSession=state?state.levelSession:null;
       var merged=migrateData({schemaVersion:data.schemaVersion,players:data.players,
         matches:data.matches,tournaments:data.tournaments,leagues:data.leagues,
-        events:data.events,trainingStats:data.trainingStats,live:null,
+        events:data.events,trainingStats:data.trainingStats,
+        levelProgress:mergeLevelProgress(state?state.levelProgress:null,data.levelProgress||{}),live:null,
         cancelledGames:(state&&state.cancelledGames)||[],
         badgeBaseline:(data.badgeBaseline!==undefined&&data.badgeBaseline!==null)
           ?data.badgeBaseline:((state&&state.badgeBaseline)||null),
         activeMatch:active,activeCricket:activeCricket,trainingSession:localTraining,
+        levelSession:localLevelSession,
         updatedAt:ts,seeded:false});
       if(merged){
         if(data.badgeBaseline===undefined||data.badgeBaseline===null)
           ensureBadgeBaseline(merged,true);
         else ensureBadgeBaseline(merged,true);
         mergeCancelledGames(merged,data.cancelledGames||[],Date.now());
+        if(merged.levelSession) reconcileLevelSession(merged,merged.levelSession);
         var removed=applyCancelledGames(merged,{now:Date.now(),ownDeviceId:deviceId()});
         state=merged; save({remote:true});
         if(removed.length) handleCancelledRemoved(removed);
@@ -5399,6 +5830,11 @@ function renderSettings(){
     '<div class="set-row"><div class="grow"><div class="t">🎉 Dźwięk osiągnięć</div>'+
     '<div class="d">Fanfara i grafika z gratulacjami, gdy gracz zdobędzie nową odznakę.</div></div>'+
     '<label class="switch"><input type="checkbox" id="badgeSoundToggle" '+(badgeSoundEnabled()?"checked":"")+'><span class="track"></span></label></div>'+
+    '<h4 style="font-weight:920;margin-top:16px">Nowości w v3.1.0</h4>'+
+    '<ol class="steps">'+
+    "<li><b>Trening poziomowy 🪜</b> — 20 poziomów, każdy z 3 zadaniami, od prostych (single 20, dowolna double, wizyta 30+) do trudnych (180, checkout 170, średnia 70+). Zadania na danym lvl są <b>identyczne dla każdego gracza</b>, bez losowania, więc postępy drużyny można porównywać w rankingu treningowym.</li>"+
+    "<li>Postęp każdego gracza (lvl, wykonane zadania, próby) zapisuje się automatycznie po każdej lotce i synchronizuje drużynie. Awans na nowy lvl świętuje gratulacjami i fanfarą, a za lvl 5/10/15/20 są odznaki.</li>"+
+    "</ol>"+
     '<h4 style="font-weight:920;margin-top:16px">Nowości w v3.0.0</h4>'+
     '<ol class="steps">'+
     "<li><b>Cofanie po jednej lotce ↩</b> — przycisk Cofnij cofa dokładnie jedną lotkę, także przez granicę wizyty, gracza i lega (finish też da się cofnąć). Wizyta wpisana szybką sumą cofa się w całości, bo jej lotki nie są znane.</li>"+
@@ -6162,6 +6598,243 @@ function trainingThrow(dart){
   renderTraining();
 }
 
+
+/* ---------------- TRENING POZIOMOWY (v3.1) ----------------
+   Zadania per lvl są stałe i identyczne dla każdego gracza. */
+var levelUI={playerId:null,mult:1};
+function levelPlayerId(){
+  if(levelUI.playerId&&playerById(levelUI.playerId)) return levelUI.playerId;
+  if(state.levelSession&&playerById(state.levelSession.playerId))
+    return state.levelSession.playerId;
+  return state.players.length?state.players[0].id:null;
+}
+function saveLevelSession(){
+  if(state.levelSession) reconcileLevelSession(state,state.levelSession);
+  save();
+}
+function levelTaskInstruction(task){
+  if(!task) return "";
+  if(task.type==="hit") return "Rzucaj lotka po lotce, aż trafisz cel "+
+    (task.count>1?task.count+" razy.":"raz.");
+  if(task.type==="visit") return "Jedna wizyta = 3 lotki. Potrzeba "+task.target+
+    "+ pkt"+(task.count>1?" w "+task.count+" wizytach.":".");
+  if(task.type==="checkout") return "Zamknij "+task.target+
+    " w maks. 3 lotkach, ostatnia double albo bull.";
+  if(task.type==="average") return "Rzuć "+task.darts+
+    " lotek — średnia 3-lotkowa ma wynieść co najmniej "+task.target+".";
+  return "";
+}
+function levelRankingHtml(selectedId){
+  var rows=levelRanking(state.players,state.levelProgress);
+  if(!rows.length) return "";
+  return '<div class="card" style="margin-top:16px"><h3 style="font-size:1.15rem;font-weight:920">🏆 Ranking treningowy</h3>'+
+    '<p style="color:var(--muted);margin-top:6px">Wszyscy mają te same zadania na danym lvl, więc postępy są porównywalne.</p>'+
+    rows.map(function(r,i){
+      var sum=r.summary;
+      return '<div class="level-rank-row"><b class="num" style="min-width:28px">'+(i+1)+'.</b>'+
+        avatarFor(r.player)+'<div style="flex:1;min-width:0"><b>'+esc(r.player.name)+"</b>"+
+        (r.player.id===selectedId?' <span style="color:var(--muted)">(wybrany)</span>':"")+
+        '<div class="level-progress" style="margin:5px 0 2px"><i style="width:'+sum.pct+'%"></i></div>'+
+        '<span style="color:var(--muted);font-size:.85rem">'+
+        (sum.finished?"ukończone wszystkie poziomy 👑":
+          "zadania "+sum.done+"/"+sum.total+" · "+sum.pct+"%")+
+        " · prób: "+sum.attempts+" · lotek: "+sum.darts+"</span></div>"+
+        '<span class="lvl-pill">🪜 lvl '+sum.displayLevel+"</span></div>";
+    }).join("")+"</div>";
+}
+function levelListHtml(progress){
+  var p=normalizeLevelProgress(progress);
+  return '<div class="card" style="margin-top:16px"><h3 style="font-size:1.15rem;font-weight:920">Poziomy 1–'+LEVEL_MAX+'</h3>'+
+    '<p style="color:var(--muted);margin-top:6px">Ta sama lista zadań dla każdego gracza.</p>'+
+    '<div class="level-list">'+LEVEL_TASKS.map(function(def){
+      var status=p.level>def.level?"done":(p.level===def.level?"current":"locked");
+      var icon=status==="done"?"✅":(status==="current"?"▶":"🔒");
+      return '<div class="level-row '+status+'"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+
+        "<b>"+icon+" Lvl "+def.level+" — "+esc(def.title)+"</b>"+
+        (status==="current"?'<span class="lvl-pill">obecny</span>':"")+
+        (status==="done"?'<span class="lvl-pill">ukończony</span>':"")+"</div>"+
+        '<ol class="tasks">'+def.tasks.map(function(t){
+          var done=levelTaskDone(p,def.level,t.id);
+          var cnt=levelTaskCount(p,def.level,t);
+          return "<li>"+(done?"✅ ":"")+esc(t.label)+
+            ((t.count||1)>1?" ("+cnt+"/"+t.count+")":"")+"</li>";
+        }).join("")+"</ol></div>";
+    }).join("")+"</div></div>";
+}
+function renderLevels(){
+  var body=$("#levelsBody"); if(!body) return;
+  if(!state.players.length){
+    body.innerHTML='<div class="card empty"><div class="big">👥</div><h3>Brak graczy</h3>'+
+      "<p>Dodaj gracza w zakładce Gracze, aby zacząć trening poziomowy.</p></div>";
+    updateMatchMode(); return;
+  }
+  var sess=state.levelSession;
+  if(levelSessionActive(sess)&&!forceLevelsOverview&&playerById(sess.playerId)){
+    renderLevelSession(); return;
+  }
+  var pid=levelPlayerId(); levelUI.playerId=pid;
+  var player=playerById(pid);
+  var prog=ensureLevelProgress(state,pid);
+  var sum=levelProgressSummary(prog);
+  var task=currentLevelTask(prog);
+  var hasSession=levelSessionActive(sess);
+  body.innerHTML=
+    activeGamesSectionHtml()+
+    '<div class="card"><label class="field"><span>Gracz</span><select id="levelPlayerSelect">'+
+    state.players.map(function(pl){
+      return '<option value="'+pl.id+'"'+(pl.id===pid?" selected":"")+">"+esc(pl.name)+"</option>";
+    }).join("")+"</select></label>"+
+    '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px">'+
+    avatarFor(player)+'<div style="flex:1;min-width:200px"><div style="font-size:1.35rem;font-weight:950">'+
+    esc(player.name)+' <span class="lvl-pill">🪜 lvl '+sum.displayLevel+"</span></div>"+
+    '<div style="color:var(--muted)">'+
+    (sum.finished?"Wszystkie poziomy ukończone 👑":
+      "Poziom "+sum.level+": zadania "+sum.done+"/"+sum.total+" ("+sum.pct+"%)")+
+    " · prób: "+sum.attempts+" · lotek: "+sum.darts+"</div>"+
+    '<div class="level-progress"><i style="width:'+sum.pct+'%"></i></div>'+
+    (task?'<div><b>Następne zadanie:</b> '+esc(task.label)+
+      ' <span style="color:var(--muted)">('+levelTaskCount(prog,prog.level,task)+"/"+(task.count||1)+")</span></div>":"")+
+    "</div></div>"+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">'+
+    (sum.finished?'<span class="badge gold">Trening ukończony 👑</span>':
+      '<button class="btn green" id="startLevelBtn" style="min-height:54px;flex:1">'+
+      (hasSession&&sess.playerId===pid?"▶ Kontynuuj trening poziomowy":"▶ Rozpocznij trening poziomowy")+"</button>")+
+    (hasSession?'<button class="btn danger" data-active-cancel="levelTraining">✕ Anuluj sesję</button>':"")+
+    "</div></div>"+
+    levelRankingHtml(pid)+levelListHtml(prog);
+  updateMatchMode();
+}
+function renderLevelSession(){
+  var sess=state.levelSession;
+  reconcileLevelSession(state,sess);
+  var player=playerById(sess.playerId);
+  var prog=ensureLevelProgress(state,sess.playerId);
+  var sum=levelProgressSummary(prog);
+  var task=currentLevelTask(prog);
+  if(!player||!task){
+    forceLevelsOverview=true; renderLevels(); return;
+  }
+  var def=levelDef(prog.level);
+  var cnt=levelTaskCount(prog,prog.level,task);
+  var slots=[];
+  if(task.type==="checkout"){
+    slots=[0,1,2].map(function(i){
+      var d=sess.visitDarts[i];
+      return d?'<div class="dart-slot filled">'+esc(d.label)+"</div>"
+              :'<div class="dart-slot">·<small>lotka '+(i+1)+"</small></div>";
+    }).join("");
+  }else if(task.type==="visit"){
+    slots=[0,1,2].map(function(i){
+      var d=sess.visitDarts[i];
+      return d?'<div class="dart-slot filled">'+esc(d.label)+"</div>"
+              :'<div class="dart-slot">·<small>lotka '+(i+1)+"</small></div>";
+    }).join("");
+  }else if(task.type==="average"){
+    slots=sess.segmentDarts.slice(-6).map(function(d){
+      return '<div class="dart-slot filled">'+esc(d.label)+"</div>";
+    }).join("")||'<div class="dart-slot">·<small>lotka 1</small></div>';
+  }else{
+    slots='<div class="dart-slot filled">'+cnt+" / "+(task.count||1)+"<small>trafień</small></div>";
+  }
+  var sug=task.type==="checkout"&&sess.remaining>0?
+    checkoutSuggestion(sess.remaining,3-sess.visitDarts.length,true):null;
+  $("#levelsBody").innerHTML='<div class="match-screen">'+
+    '<div class="match-top"><span class="title">🪜 Trening poziomowy · '+esc(player.name)+
+    ' · lvl '+sum.displayLevel+"</span>"+
+    '<button class="btn" data-lvact="overview">Poziomy</button>'+
+    '<button class="btn" data-lvact="exit">Wyjdź</button></div>'+
+    '<div class="card training-card">'+
+    '<div class="level-sub">Poziom '+prog.level+" — "+esc(def.title)+
+    " · zadania "+sum.done+"/"+sum.total+" · prób: "+sum.attempts+"</div>"+
+    '<div class="level-progress"><i style="width:'+sum.pct+'%"></i></div>'+
+    '<div class="level-task">'+esc(task.label)+
+    ((task.count||1)>1?' <span style="color:var(--gold2)">('+cnt+"/"+task.count+")</span>":"")+"</div>"+
+    '<div class="level-sub">'+esc(levelTaskInstruction(task))+"</div>"+
+    (task.type==="checkout"?'<div class="big-target num">'+sess.remaining+"</div>":"")+
+    (sug?'<div class="checkout-hint" style="justify-content:center"><span class="lab">Podpowiedź</span><span class="combo">'+
+      sug.map(function(x){ return "<span>"+esc(x)+"</span>"; }).join("")+"</span></div>":"")+
+    '<div class="dart-slots" style="justify-content:center">'+slots+"</div>"+
+    (sess.lastResult?'<div style="text-align:center;font-weight:900;color:'+
+      (sess.lastResult.ok?"var(--green2)":"var(--muted)")+'">'+esc(sess.lastResult.text)+"</div>":"")+
+    voicePanelHtml("levels")+
+    '<div class="mult-row">'+
+    '<button class="m1'+(levelUI.mult===1?" active":"")+'" data-lvact="mult" data-v="1">Single<small>×1</small></button>'+
+    '<button class="m2'+(levelUI.mult===2?" active":"")+'" data-lvact="mult" data-v="2">Double<small>×2</small></button>'+
+    '<button class="m3'+(levelUI.mult===3?" active":"")+'" data-lvact="mult" data-v="3">Triple<small>×3</small></button></div>'+
+    '<div class="num-grid">'+Array.apply(null,{length:20}).map(function(_,i){
+      return '<button data-lvact="num" data-v="'+(i+1)+'">'+(i+1)+"</button>";
+    }).join("")+"</div>"+
+    '<div class="special-row"><button class="b25" data-lvact="special" data-v="25">25</button>'+
+    '<button class="bbull" data-lvact="special" data-v="50">BULL 50</button>'+
+    '<button class="bmiss" data-lvact="special" data-v="0">Pudło 0</button></div>'+
+    '<div class="pad-actions"><button class="btn" data-lvact="undo">↩ Cofnij lotkę</button>'+
+    '<button class="btn" data-lvact="retry">Od nowa próbę</button>'+
+    '<button class="btn danger" data-lvact="cancel">Anuluj sesję</button></div>'+
+    "</div></div>";
+  updateMatchMode();
+}
+function startLevelTraining(){
+  var pid=levelPlayerId();
+  if(!pid){ toast("Najpierw dodaj gracza."); return; }
+  var prog=ensureLevelProgress(state,pid);
+  if(prog.level>LEVEL_MAX){ toast("Ten gracz ukończył już wszystkie poziomy 👑"); return; }
+  function begin(){
+    if(levelSessionActive(state.levelSession)&&state.levelSession.playerId===pid){
+      forceLevelsOverview=false; renderLevels(); return;
+    }
+    state.levelSession=createLevelSession(pid,prog,Date.now(),uid());
+    levelUI.playerId=pid; levelUI.mult=1; forceLevelsOverview=false;
+    save(); renderLevels();
+    toast("🪜 Trening poziomowy: lvl "+prog.level+". Powodzenia!");
+  }
+  var others=activeGamesInfo(state).filter(function(i){
+    return !(i.kind==="levelTraining"&&state.levelSession&&state.levelSession.playerId===pid);
+  });
+  if(others.length) guardActiveGames(begin);
+  else begin();
+}
+function levelSnapshot(){
+  var sess=state.levelSession;
+  return {session:JSON.parse(JSON.stringify(sess)),
+    progress:JSON.parse(JSON.stringify(ensureLevelProgress(state,sess.playerId)))};
+}
+function levelThrow(dart){
+  var sess=state.levelSession;
+  if(!levelSessionActive(sess)) return;
+  var prog=ensureLevelProgress(state,sess.playerId);
+  if(!Array.isArray(sess.history)) sess.history=[];
+  sess.history.push(levelSnapshot());
+  if(sess.history.length>60) sess.history.shift();
+  var player=playerById(sess.playerId);
+  var res=applyLevelDart(prog,sess,dart,Date.now());
+  levelUI.mult=1;
+  save();
+  if(res.levelUp){
+    queueBadgeCelebrations([{playerId:sess.playerId,
+      playerName:player?player.name:"Gracz",kicker:"🪜 Awans w treningu!",
+      badge:{icon:res.newLevel>LEVEL_MAX?"👑":"⬆️",
+        name:res.newLevel>LEVEL_MAX?"Mistrz treningu":"Poziom "+res.newLevel,
+        desc:res.message}}]);
+  }
+  checkNewBadges();
+  if(prog.level>LEVEL_MAX){
+    state.levelSession=null; forceLevelsOverview=true; save();
+  }
+  renderLevels();
+}
+function levelUndo(){
+  var sess=state.levelSession;
+  if(!levelSessionActive(sess)||!sess.history||!sess.history.length) return false;
+  var snap=sess.history.pop();
+  state.levelProgress[sess.playerId]=snap.progress;
+  var hist=sess.history;
+  state.levelSession=snap.session;
+  state.levelSession.history=hist;
+  collectNewBadges(state);
+  save(); renderLevels();
+  return true;
+}
+
 /* ---------------- WPROWADZANIE GŁOSEM ---------------- */
 var voiceState={listening:false,pending:null,context:null,heard:""};
 function voiceSupported(){
@@ -6199,6 +6872,7 @@ function refreshVoiceContext(context){
   if(context==="match") renderLive();
   else if(context==="cricket") renderCricket();
   else if(context==="training") renderTraining();
+  else if(context==="levels") renderLevels();
 }
 function voiceListen(context){
   if(!voiceSupported()){
@@ -6318,6 +6992,15 @@ function voiceConfirm(context){
       toast("W treningu powiedz lotki, np. „triple dwadzieścia, double dziesięć”.");
       renderTraining();
     }
+  }else if(context==="levels"){
+    if(p.type==="darts"){
+      p.darts.forEach(function(d){
+        if(levelSessionActive(state.levelSession)) levelThrow(d);
+      });
+    }else{
+      toast("W treningu poziomowym powiedz lotki, np. „dwadzieścia, pięć, jeden”.");
+      renderLevels();
+    }
   }
   maybeAiTurn();
 }
@@ -6339,7 +7022,7 @@ function init(){
     var cancelBtn=e.target.closest("[data-active-cancel]");
     if(cancelBtn){ cancelActiveGame(cancelBtn.getAttribute("data-active-cancel")); return; }
     var backBtn=e.target.closest("[data-newgame-back]");
-    if(backBtn){ forceGameSetup=false; forceCricketSetup=false; showView(activeGameViewName()); return; }
+    if(backBtn){ forceGameSetup=false; forceCricketSetup=false; forceLevelsOverview=false; showView(activeGameViewName()); return; }
     var go=e.target.closest("[data-go]");
     if(go){
       var dest=go.getAttribute("data-go");
@@ -6529,6 +7212,24 @@ function init(){
       return;
     }
     if(e.target.closest("#startAiBtn")){ startAiMatch(); return; }
+    if(e.target.closest("#startLevelBtn")){ startLevelTraining(); return; }
+    var lvact=e.target.closest("[data-lvact]");
+    if(lvact){
+      var lva=lvact.getAttribute("data-lvact"), lvv=lvact.getAttribute("data-v");
+      if(lva==="mult"){ levelUI.mult=parseInt(lvv,10); renderLevels(); }
+      if(lva==="num") levelThrow(makeDart(parseInt(lvv,10),levelUI.mult));
+      if(lva==="special") levelThrow(makeDart(parseInt(lvv,10),1));
+      if(lva==="undo") toast(levelUndo()?"Cofnięto lotkę.":"Nie ma czego cofać.");
+      if(lva==="retry"&&state.levelSession){
+        var lprog=ensureLevelProgress(state,state.levelSession.playerId);
+        resetLevelAttempt(state.levelSession,currentLevelTask(lprog));
+        state.levelSession.lastResult=null; save(); renderLevels();
+      }
+      if(lva==="overview"){ forceLevelsOverview=true; renderLevels(); }
+      if(lva==="exit"){ forceLevelsOverview=true; showView("home"); }
+      if(lva==="cancel") cancelActiveGame("levelTraining");
+      return;
+    }
     var tract=e.target.closest("[data-tract]");
     if(tract){
       var tra=tract.getAttribute("data-tract"), trv=tract.getAttribute("data-v");
@@ -6569,7 +7270,7 @@ function init(){
             clearOwnLive(ownLiveMatchId);
             state={schemaVersion:SCHEMA_VERSION,seeded:true,players:[],matches:[],activeMatch:null,
               tournaments:[],leagues:[],events:[],trainingStats:{},activeCricket:null,live:null,
-              cancelledGames:[],badgeBaseline:{},trainingSession:null};
+              cancelledGames:[],badgeBaseline:{},trainingSession:null,levelProgress:{},levelSession:null};
             setup.selected=[]; profilePlayerId=null; save();
             showView("settings"); renderHome(); toast("Dane zresetowane.");
           },true);
@@ -6587,6 +7288,9 @@ function init(){
   document.addEventListener("change",function(e){
     if(e.target.id==="rsvpPlayerSelect"){ rsvpPlayerId=e.target.value; renderSchedule(); }
     if(e.target.id==="aiPlayerSelect"){ aiSetup.playerId=e.target.value; }
+    if(e.target.id==="levelPlayerSelect"){
+      levelUI.playerId=e.target.value; forceLevelsOverview=true; renderLevels();
+    }
     if(e.target.id==="trainingPlayerSelect"){
       training.playerId=e.target.value;
       training.attempts=0; training.success=0; training.streak=0; training.bestStreak=0; training.history=[];
