@@ -1,0 +1,2911 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Gospodarze Darta — Drużyna Gospodarcza</title>
+<style>
+:root{
+  --bg:#070b14; --bg2:#0b1120; --panel:#111a2e; --panel2:#16223c; --panel3:#1b2a49;
+  --line:#26365a; --line2:#33497a; --text:#f2f6ff; --muted:#9db0d4; --muted2:#6f83ab;
+  --gold:#f5b82e; --gold2:#ffd35c; --green:#22c07a; --green2:#34e39a; --red:#e8404f;
+  --teal:#22b8cf; --violet:#8b6cf0; --radius:18px;
+  --shadow:0 18px 44px rgba(0,0,0,.5),0 4px 14px rgba(0,0,0,.35);
+  --shadow-sm:0 8px 22px rgba(0,0,0,.38);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{
+  margin:0;color:var(--text);background:
+    radial-gradient(1100px 520px at 85% -10%,rgba(34,184,207,.16),transparent 60%),
+    radial-gradient(900px 500px at -10% 0%,rgba(245,184,46,.12),transparent 55%),
+    radial-gradient(800px 600px at 50% 115%,rgba(139,108,240,.12),transparent 60%),
+    linear-gradient(180deg,var(--bg2),var(--bg) 340px);
+  background-attachment:fixed;
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:16px;line-height:1.45;min-height:100vh;
+  padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 8px);
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid rgba(245,184,46,.75);outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.15;letter-spacing:.01em}
+p{margin:0}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px 110px}
+
+/* ---------- header ---------- */
+header.top{
+  position:sticky;top:0;z-index:50;
+  background:linear-gradient(180deg,rgba(9,14,26,.96),rgba(9,14,26,.88));
+  backdrop-filter:blur(14px);border-bottom:1px solid rgba(51,73,122,.55);
+}
+.top-in{max-width:1180px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 auto}
+.brand>span:last-child{min-width:0}
+.status-row{display:flex;gap:6px;align-items:center;margin-left:auto;flex:none}
+.brand .logo{width:46px;height:46px;flex:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.55))}
+.brand .name{font-weight:900;font-size:1.18rem;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-block;max-width:100%}
+.brand .name em{font-style:normal;color:var(--gold)}
+.brand .sub{font-size:.72rem;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+nav.main{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+nav.main button{
+  min-height:42px;padding:8px 14px;border-radius:999px;border:1px solid transparent;
+  background:transparent;color:var(--muted);font-weight:700;font-size:.93rem;
+  display:inline-flex;align-items:center;gap:7px;transition:all .18s;
+}
+nav.main button svg{width:18px;height:18px}
+nav.main button:hover{color:var(--text);background:rgba(38,54,90,.5)}
+nav.main button.active{color:#161006;background:linear-gradient(180deg,var(--gold2),var(--gold));box-shadow:0 6px 18px rgba(245,184,46,.35)}
+
+/* bottom nav (phone) */
+nav.bottom{
+  display:none;position:fixed;left:0;right:0;bottom:0;z-index:60;
+  background:linear-gradient(180deg,rgba(13,20,38,.94),rgba(8,12,22,.98));
+  backdrop-filter:blur(14px);border-top:1px solid var(--line);
+  padding:6px 4px calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+}
+nav.bottom .row{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;max-width:640px;margin:0 auto}
+nav.bottom button{
+  min-height:52px;border:0;border-radius:14px;background:transparent;color:var(--muted);
+  font-size:.66rem;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 1px;
+}
+nav.bottom button svg{width:21px;height:21px}
+nav.bottom button.active{color:var(--gold);background:rgba(245,184,46,.12)}
+
+/* ---------- generic ---------- */
+.view{display:none;animation:viewIn .32s ease both}
+.view.active{display:block}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.section{margin-top:26px}
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.section-head h2{font-size:1.45rem;font-weight:900}
+.section-head .hint{color:var(--muted);font-size:.92rem}
+.card{
+  background:linear-gradient(165deg,var(--panel2),var(--panel) 55%);
+  border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);
+  padding:20px;
+}
+.btn{
+  min-height:48px;padding:11px 20px;border-radius:14px;border:1px solid var(--line2);
+  background:linear-gradient(180deg,var(--panel3),var(--panel2));color:var(--text);
+  font-weight:800;font-size:.98rem;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  transition:transform .12s,filter .15s,box-shadow .15s;text-decoration:none;
+}
+.btn:hover{filter:brightness(1.14)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1202;border-color:#c98f14;box-shadow:0 10px 26px rgba(245,184,46,.32)}
+.btn.green{background:linear-gradient(180deg,var(--green2),var(--green));color:#03150c;border-color:#15945e;box-shadow:0 10px 26px rgba(34,192,122,.28)}
+.btn.danger{background:linear-gradient(180deg,#f05664,#d92c3c);color:#fff;border-color:#a81f2d}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--muted)}
+.btn.small{min-height:40px;padding:7px 14px;font-size:.9rem;border-radius:11px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.icon-btn{
+  width:42px;height:42px;flex:none;border-radius:12px;border:1px solid var(--line);
+  background:rgba(27,42,73,.6);color:var(--muted);display:inline-flex;align-items:center;justify-content:center;transition:all .15s;
+}
+.icon-btn:hover{color:var(--text);border-color:var(--line2)}
+.icon-btn svg{width:19px;height:19px}
+.avatar{
+  border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;
+  font-weight:900;color:#0b0f1a;letter-spacing:.02em;
+  box-shadow:inset 0 -6px 12px rgba(0,0,0,.28),inset 0 4px 8px rgba(255,255,255,.35),0 6px 14px rgba(0,0,0,.4);
+}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:.78rem;font-weight:800;letter-spacing:.04em}
+.badge.gold{background:rgba(245,184,46,.16);color:var(--gold2);border:1px solid rgba(245,184,46,.45)}
+.badge.green{background:rgba(34,192,122,.14);color:var(--green2);border:1px solid rgba(34,192,122,.45)}
+.badge.red{background:rgba(232,64,79,.14);color:#ff8b96;border:1px solid rgba(232,64,79,.45)}
+.badge.grey{background:rgba(157,176,212,.12);color:var(--muted);border:1px solid var(--line)}
+.empty{padding:34px 20px;text-align:center;color:var(--muted)}
+.empty .big{font-size:2.2rem;margin-bottom:8px}
+.empty h3{color:var(--text);margin-bottom:6px}
+label.field{display:block;margin-bottom:14px}
+label.field>span{display:block;font-size:.82rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+input[type=text],input[type=number],select{
+  width:100%;min-height:50px;padding:11px 14px;border-radius:13px;border:1px solid var(--line2);
+  background:#0a1224;color:var(--text);font-size:1.02rem;
+}
+input::placeholder{color:var(--muted2)}
+.seg{display:flex;gap:6px;background:#0a1224;border:1px solid var(--line);border-radius:14px;padding:5px;flex-wrap:wrap}
+.seg button{
+  flex:1;min-height:46px;min-width:64px;padding:8px 10px;border-radius:10px;border:0;background:transparent;
+  color:var(--muted);font-weight:800;font-size:.95rem;transition:all .15s;
+}
+.seg button.active{background:linear-gradient(180deg,var(--panel3),#22345c);color:#fff;box-shadow:inset 0 0 0 1px var(--line2),0 4px 12px rgba(0,0,0,.35)}
+.seg button.active.gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1202}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 2px;border-bottom:1px solid rgba(38,54,90,.6)}
+.switch-row:last-child{border-bottom:0}
+.switch-row .t{font-weight:800}
+.switch-row .d{color:var(--muted);font-size:.88rem}
+.switch{position:relative;width:58px;height:34px;flex:none}
+.switch input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;z-index:2;width:100%;height:100%}
+.switch .track{position:absolute;inset:0;border-radius:999px;background:#22345c;border:1px solid var(--line2);transition:all .2s}
+.switch .track::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#c9d6f2;transition:all .2s;box-shadow:0 3px 8px rgba(0,0,0,.45)}
+.switch input:checked + .track{background:linear-gradient(180deg,var(--green2),var(--green));border-color:#15945e}
+.switch input:checked + .track::after{left:27px;background:#fff}
+.switch input:focus-visible + .track{outline:3px solid rgba(245,184,46,.75);outline-offset:2px}
+.stepper{display:inline-flex;align-items:center;gap:4px;background:#0a1224;border:1px solid var(--line);border-radius:14px;padding:4px}
+.stepper button{width:46px;height:46px;border-radius:10px;border:0;background:var(--panel3);color:#fff;font-size:1.3rem;font-weight:900}
+.stepper .val{min-width:52px;text-align:center;font-size:1.25rem;font-weight:900}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:820px){.grid2,.grid3{grid-template-columns:1fr}}
+
+/* ---------- hero / home ---------- */
+.hero{
+  margin-top:22px;position:relative;overflow:hidden;border-radius:26px;
+  border:1px solid var(--line2);box-shadow:var(--shadow);
+  background:
+    radial-gradient(620px 380px at 82% 30%,rgba(232,64,79,.22),transparent 62%),
+    radial-gradient(700px 460px at 8% -20%,rgba(34,184,207,.22),transparent 60%),
+    linear-gradient(150deg,#16264a,#0b1327 58%,#0a0f1e);
+  padding:34px 30px;display:grid;grid-template-columns:1.25fr .75fr;gap:24px;align-items:center;
+}
+.hero::after{content:"";position:absolute;inset:auto -60px -130px auto;width:380px;height:380px;border-radius:50%;border:44px solid rgba(245,184,46,.07);pointer-events:none}
+.hero .kicker{font-size:.76rem;font-weight:900;letter-spacing:.3em;text-transform:uppercase;color:var(--gold)}
+.hero h1{font-size:clamp(2.1rem,5.4vw,3.5rem);font-weight:950;margin:8px 0 4px;text-shadow:0 8px 30px rgba(0,0,0,.5)}
+.hero h1 em{font-style:normal;background:linear-gradient(92deg,var(--gold2),var(--gold) 55%,#e07b1f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .team{font-size:clamp(1rem,2.4vw,1.3rem);font-weight:800;letter-spacing:.34em;text-transform:uppercase;color:#cfe0ff}
+.hero .lead{color:var(--muted);margin:16px 0 22px;max-width:52ch;font-size:1.02rem}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap;position:relative;z-index:2}
+.hero .cta .btn{min-height:56px;padding:14px 26px;font-size:1.05rem;border-radius:16px}
+.hero-board{display:flex;justify-content:center;position:relative;z-index:1}
+.hero-board svg{width:min(330px,72vw);height:auto;filter:drop-shadow(0 26px 44px rgba(0,0,0,.65));animation:boardIn .7s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes boardIn{from{opacity:0;transform:scale(.82) rotate(-9deg)}to{opacity:1;transform:none}}
+.stat-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+.stat-box{min-width:0;background:linear-gradient(165deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow-sm)}
+.stat-box .v{font-size:1.9rem;font-weight:950;line-height:1}
+.stat-box .l{color:var(--muted);font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-top:6px}
+@media(max-width:820px){
+  .hero{grid-template-columns:1fr;padding:26px 20px;text-align:left}
+  .hero-board{order:-1}.hero-board svg{width:min(220px,58vw)}
+  .stat-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.resume-banner{
+  margin-top:18px;border-radius:18px;padding:18px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;
+  background:linear-gradient(120deg,rgba(34,192,122,.2),rgba(34,184,207,.12)),var(--panel);
+  border:1px solid rgba(52,227,154,.5);box-shadow:var(--shadow-sm);
+}
+.resume-banner .grow{flex:1;min-width:220px}
+
+/* ---------- players ---------- */
+.player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:16px}
+.player-card{position:relative;overflow:hidden;padding:20px}
+.player-card::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--pc,#f5b82e)}
+.player-card .head{display:flex;align-items:center;gap:14px}
+.player-card .avatar{width:58px;height:58px;font-size:1.25rem}
+.player-card .pname{font-size:1.22rem;font-weight:900;word-break:break-word}
+.player-card .pmeta{color:var(--muted);font-size:.87rem}
+.player-card .mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.player-card .mini div{background:rgba(10,18,36,.65);border:1px solid rgba(38,54,90,.7);border-radius:12px;padding:9px 6px;text-align:center}
+.player-card .mini .v{font-weight:950;font-size:1.08rem}
+.player-card .mini .l{color:var(--muted2);font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.player-card .actions{display:flex;gap:8px;flex-wrap:wrap}
+.player-card .actions .btn{flex:1}
+.color-row{display:flex;gap:10px;flex-wrap:wrap}
+.color-dot{width:44px;height:44px;border-radius:50%;border:3px solid transparent;padding:0;box-shadow:inset 0 -6px 12px rgba(0,0,0,.3),0 5px 12px rgba(0,0,0,.4);transition:transform .12s}
+.color-dot:hover{transform:scale(1.1)}
+.color-dot.sel{border-color:#fff;transform:scale(1.12)}
+
+/* ---------- setup ---------- */
+.pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.pick{
+  position:relative;display:flex;align-items:center;gap:11px;padding:13px 14px;border-radius:16px;text-align:left;
+  border:2px solid var(--line);background:rgba(10,18,36,.55);color:var(--text);min-height:70px;transition:all .15s;width:100%;
+}
+.pick .avatar{width:44px;height:44px;font-size:1rem}
+.pick .pn{font-weight:850;word-break:break-word}
+.pick .ord{
+  position:absolute;top:-9px;right:-7px;width:27px;height:27px;border-radius:50%;display:none;
+  align-items:center;justify-content:center;font-weight:950;font-size:.85rem;color:#161006;
+  background:linear-gradient(180deg,var(--gold2),var(--gold));box-shadow:0 5px 12px rgba(0,0,0,.45);
+}
+.pick.sel{border-color:var(--gold);background:rgba(245,184,46,.1);box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.pick.sel .ord{display:inline-flex}
+.setup-summary{font-size:1.02rem;color:#dbe7ff}
+.setup-summary b{color:var(--gold2)}
+
+/* ---------- live match ---------- */
+.match-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:20px}
+.match-top .title{font-size:1.3rem;font-weight:950}
+.match-top .spacer{flex:1}
+.scoreboard{display:grid;gap:14px;margin-top:16px}
+.scoreboard.n2{grid-template-columns:1fr 1fr}
+.scoreboard.n3{grid-template-columns:repeat(3,1fr)}
+.scoreboard.n4{grid-template-columns:repeat(4,1fr)}
+.scoreboard.n5,.scoreboard.n6{grid-template-columns:repeat(3,1fr)}
+.pcard{
+  position:relative;overflow:hidden;border-radius:20px;padding:18px;border:2px solid var(--line);
+  background:linear-gradient(170deg,var(--panel2),#0d1628 70%);box-shadow:var(--shadow-sm);
+  transition:border-color .2s,box-shadow .2s,transform .2s;opacity:.82;
+}
+.pcard::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:var(--pc,#f5b82e)}
+.pcard.active{opacity:1;border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,184,46,.22),0 20px 40px rgba(0,0,0,.5);transform:translateY(-3px)}
+.pcard .who{display:flex;align-items:center;gap:11px;min-width:0}
+.pcard .avatar{width:46px;height:46px;font-size:1.02rem}
+.pcard .pname{font-weight:920;font-size:1.08rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard .turn-tag{font-size:.7rem;font-weight:950;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.pcard .remain{font-size:clamp(2.9rem,8vw,4.4rem);font-weight:970;line-height:1.02;letter-spacing:-.01em;text-shadow:0 10px 28px rgba(0,0,0,.55)}
+.pcard.active .remain{color:#fff}
+.pcard .remain small{font-size:.95rem;color:var(--muted);font-weight:800;letter-spacing:.08em}
+.pips{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0 2px}
+.pips .lab{font-size:.72rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--muted2);margin-right:2px}
+.pip{width:15px;height:15px;border-radius:50%;border:2px solid var(--line2);background:transparent}
+.pip.on{background:var(--gold);border-color:var(--gold2);box-shadow:0 0 10px rgba(245,184,46,.65)}
+.pip.set.on{background:var(--green2);border-color:var(--green2);box-shadow:0 0 10px rgba(52,227,154,.6)}
+.pcard .lstats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:13px}
+.pcard .lstats div{background:rgba(10,18,36,.65);border:1px solid rgba(38,54,90,.65);border-radius:10px;padding:7px 3px;text-align:center}
+.pcard .lstats .v{font-weight:920;font-size:.98rem}
+.pcard .lstats .l{color:var(--muted2);font-size:.62rem;font-weight:850;letter-spacing:.05em;text-transform:uppercase}
+@media(max-width:760px){
+  .scoreboard.n3,.scoreboard.n4,.scoreboard.n5,.scoreboard.n6{grid-template-columns:1fr 1fr}
+  .pcard{padding:14px}.pcard .lstats{grid-template-columns:repeat(2,1fr)}
+}
+.turn-panel{margin-top:16px;padding:20px}
+.turn-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.turn-head .avatar{width:52px;height:52px;font-size:1.12rem}
+.turn-head .who-now{font-size:1.28rem;font-weight:950}
+.turn-head .sub{color:var(--muted);font-size:.92rem}
+.dart-slots{display:flex;gap:10px;margin-left:auto}
+.dart-slot{
+  width:74px;min-height:62px;border-radius:14px;border:2px dashed var(--line2);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,18,36,.6);
+  font-weight:950;font-size:1.12rem;color:var(--muted2);
+}
+.dart-slot.filled{border-style:solid;border-color:var(--gold);color:#fff;background:rgba(245,184,46,.13);animation:pop .22s ease both}
+.dart-slot small{font-size:.68rem;font-weight:800;color:var(--muted);letter-spacing:.05em}
+@keyframes pop{from{transform:scale(.8)}to{transform:scale(1)}}
+.checkout-hint{
+  margin-top:16px;border-radius:15px;padding:14px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  background:linear-gradient(120deg,rgba(245,184,46,.18),rgba(232,64,79,.1));border:1px solid rgba(245,184,46,.55);
+}
+.checkout-hint .lab{font-size:.74rem;font-weight:950;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.checkout-hint .combo{display:flex;gap:8px;flex-wrap:wrap}
+.checkout-hint .combo span{
+  padding:7px 14px;border-radius:10px;background:#0a1224;border:1px solid rgba(245,184,46,.5);
+  font-weight:950;font-size:1.08rem;color:var(--gold2);
+}
+.checkout-hint .note{color:var(--muted);font-size:.9rem}
+.mode-tabs{display:flex;gap:8px;margin:18px 0 14px;flex-wrap:wrap}
+.mode-tabs button{
+  flex:1;min-height:50px;min-width:150px;border-radius:13px;border:1px solid var(--line2);
+  background:rgba(10,18,36,.6);color:var(--muted);font-weight:900;font-size:.98rem;transition:all .15s;
+}
+.mode-tabs button.active{background:linear-gradient(180deg,var(--panel3),#22345c);color:#fff;box-shadow:inset 0 0 0 1px var(--line2)}
+.mult-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.mult-row button{
+  min-height:58px;border-radius:15px;border:2px solid var(--line);background:rgba(10,18,36,.6);
+  color:var(--muted);font-weight:950;font-size:1.02rem;transition:all .13s;
+}
+.mult-row button small{display:block;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.75}
+.mult-row button.active{color:#161006;border-color:transparent;box-shadow:0 10px 22px rgba(0,0,0,.4)}
+.mult-row button.m1.active{background:linear-gradient(180deg,#dbe7ff,#a9c2ec)}
+.mult-row button.m2.active{background:linear-gradient(180deg,var(--green2),var(--green))}
+.mult-row button.m3.active{background:linear-gradient(180deg,#ff7a86,var(--red));color:#fff}
+.num-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.num-grid button{
+  min-height:62px;border-radius:15px;border:1px solid var(--line2);
+  background:linear-gradient(180deg,var(--panel3),var(--panel2));color:#fff;
+  font-size:1.32rem;font-weight:950;transition:transform .1s,filter .12s;box-shadow:0 6px 14px rgba(0,0,0,.3);
+}
+.num-grid button:hover{filter:brightness(1.22)}
+.num-grid button:active{transform:scale(.94)}
+.special-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
+.special-row button{min-height:62px;border-radius:15px;font-weight:950;font-size:1.1rem;border:1px solid;transition:transform .1s,filter .12s}
+.special-row button:active{transform:scale(.95)}
+.special-row .b25{background:linear-gradient(180deg,#1d5c40,#14452f);color:#b9f4d8;border-color:#2c8a5f}
+.special-row .bbull{background:radial-gradient(circle at 50% 38%,#ff8b96,#d92c3c 68%);color:#fff;border-color:#ff8b96;box-shadow:0 10px 24px rgba(232,64,79,.35)}
+.special-row .bmiss{background:rgba(10,18,36,.7);color:var(--muted);border-color:var(--line)}
+.pad-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.pad-actions .btn{flex:1;min-width:140px;min-height:54px}
+.quick-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.quick-row .grow{flex:1;min-width:170px}
+.quick-total{font-size:1.7rem!important;font-weight:950;text-align:center;min-height:62px!important}
+.chip-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line2);background:rgba(10,18,36,.65);color:#dbe7ff;font-weight:900}
+.chip:hover{border-color:var(--gold);color:var(--gold2)}
+.check-line{display:flex;align-items:center;gap:11px;min-height:48px;padding:8px 4px;cursor:pointer;font-weight:750}
+.check-line input{width:24px;height:24px;accent-color:var(--green);flex:none}
+.msg{margin-top:12px;padding:12px 16px;border-radius:13px;font-weight:750;display:none}
+.msg.err{display:block;background:rgba(232,64,79,.14);border:1px solid rgba(232,64,79,.55);color:#ffb3ba}
+.msg.ok{display:block;background:rgba(34,192,122,.13);border:1px solid rgba(52,227,154,.5);color:#a9f2d2}
+.last-visits{margin-top:16px}
+.visit-line{display:flex;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid rgba(38,54,90,.55);flex-wrap:wrap}
+.visit-line:last-child{border-bottom:0}
+.visit-line .vn{font-weight:850;min-width:90px}
+.visit-line .vd{color:var(--muted);font-size:.92rem}
+.visit-line .vt{margin-left:auto;font-weight:950;font-size:1.08rem}
+.visit-line .vt.bust{color:#ff8b96}
+.visit-line .vt.big{color:var(--gold2)}
+
+/* banners / overlays */
+.result-banner{
+  margin-top:16px;border-radius:22px;padding:30px 24px;text-align:center;position:relative;overflow:hidden;
+  background:radial-gradient(560px 260px at 50% -30%,rgba(245,184,46,.34),transparent 65%),linear-gradient(165deg,#1c2c52,#0d1628);
+  border:2px solid rgba(245,184,46,.65);box-shadow:var(--shadow);animation:viewIn .35s ease both;
+}
+.result-banner .trophy{font-size:3rem;line-height:1}
+.result-banner h2{font-size:clamp(1.7rem,4.6vw,2.5rem);font-weight:970;margin:10px 0 6px}
+.result-banner .sub{color:var(--muted);margin-bottom:20px}
+.result-banner .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.result-banner .btn{min-height:56px;padding:13px 26px;font-size:1.04rem}
+.big180{
+  position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;pointer-events:none;
+  background:radial-gradient(circle at 50% 45%,rgba(245,184,46,.28),transparent 55%);
+}
+.big180.show{display:flex}
+.big180 .n{font-size:clamp(6rem,26vw,13rem);font-weight:990;color:var(--gold2);text-shadow:0 0 60px rgba(245,184,46,.75),0 18px 50px rgba(0,0,0,.7);animation:zoom180 .85s cubic-bezier(.2,1.5,.35,1) both}
+@keyframes zoom180{0%{transform:scale(.3) rotate(-8deg);opacity:0}35%{transform:scale(1.12) rotate(2deg);opacity:1}70%{transform:scale(1)}100%{transform:scale(1.04);opacity:0}}
+
+/* ---------- history / tables ---------- */
+.match-row{
+  display:flex;align-items:center;gap:15px;padding:16px 18px;border-radius:17px;margin-bottom:12px;flex-wrap:wrap;
+  background:linear-gradient(165deg,var(--panel2),var(--panel));border:1px solid var(--line);box-shadow:var(--shadow-sm);
+}
+.match-row .grow{flex:1;min-width:210px}
+.match-row .names{font-weight:920;font-size:1.06rem}
+.match-row .meta{color:var(--muted);font-size:.88rem;margin-top:2px}
+.match-row .score{font-size:1.7rem;font-weight:970;color:var(--gold2);white-space:nowrap}
+table.stats{width:100%;border-collapse:collapse;font-size:.95rem}
+table.stats th,table.stats td{padding:10px 9px;text-align:right;border-bottom:1px solid rgba(38,54,90,.6);white-space:nowrap}
+table.stats th{color:var(--muted);font-size:.74rem;letter-spacing:.07em;text-transform:uppercase}
+table.stats th:first-child,table.stats td:first-child{text-align:left}
+table.stats td{font-weight:750}
+.table-scroll{overflow-x:auto}
+@media(max-width:760px){
+  table.stats thead{display:none}
+  table.stats,table.stats tbody,table.stats tr,table.stats td{display:block;width:100%}
+  table.stats tr{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:12px;background:rgba(10,18,36,.5)}
+  table.stats td{display:flex;justify-content:space-between;border-bottom:1px solid rgba(38,54,90,.45);padding:7px 0;white-space:normal}
+  table.stats td:last-child{border-bottom:0}
+  table.stats td::before{content:attr(data-l);color:var(--muted);font-size:.78rem;font-weight:850;letter-spacing:.05em;text-transform:uppercase}
+  table.stats td:first-child{font-size:1.08rem}
+  table.stats td:first-child::before{content:""}
+}
+.leg-block{margin-top:18px}
+.leg-block h3{font-size:1.08rem;font-weight:920;margin-bottom:6px}
+
+/* ---------- profile / charts ---------- */
+.profile-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.profile-head .avatar{width:84px;height:84px;font-size:1.9rem}
+.profile-head h2{font-size:2rem;font-weight:970}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+@media(max-width:900px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+.chart-card{padding:20px}
+.chart-card h3{font-size:1.08rem;font-weight:920}
+.chart-card .csub{color:var(--muted);font-size:.88rem;margin:3px 0 12px}
+.chart-card svg{width:100%;height:auto;display:block}
+.chart-empty{padding:30px 14px;text-align:center;color:var(--muted);border:1.5px dashed var(--line2);border-radius:14px}
+
+
+/* ---------- forma / progres ---------- */
+.form-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
+  font-size:.76rem;font-weight:850;letter-spacing:.02em;white-space:nowrap}
+.form-badge.up{background:rgba(34,192,122,.15);color:var(--green2);border:1px solid rgba(34,192,122,.5)}
+.form-badge.down{background:rgba(232,64,79,.14);color:#ff8b96;border:1px solid rgba(232,64,79,.5)}
+.form-badge.flat,.form-badge.none{background:rgba(157,176,212,.12);color:var(--muted);border:1px solid var(--line)}
+.player-card .form-line{margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wl{display:inline-flex;gap:4px;align-items:center}
+.wl span{width:22px;height:22px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;
+  font-size:.72rem;font-weight:950}
+.wl .w{background:rgba(34,192,122,.2);color:var(--green2);border:1px solid rgba(34,192,122,.55)}
+.wl .l{background:rgba(232,64,79,.16);color:#ff8b96;border:1px solid rgba(232,64,79,.5)}
+.form-card{margin-top:16px;position:relative;overflow:hidden}
+.form-card::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--fc,#9db0d4)}
+.form-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.form-head .big-arrow{font-size:2.6rem;font-weight:990;line-height:1}
+.form-head .flabel{font-size:1.5rem;font-weight:970}
+.form-head .fdelta{font-size:1.05rem;font-weight:850}
+.form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+@media(max-width:760px){.form-grid{grid-template-columns:1fr}}
+.form-metric{background:rgba(10,18,36,.65);border:1px solid rgba(38,54,90,.7);border-radius:14px;padding:14px 16px}
+.form-metric .ml{color:var(--muted2);font-size:.7rem;font-weight:850;letter-spacing:.07em;text-transform:uppercase}
+.form-metric .mv{font-size:1.45rem;font-weight:960;margin:4px 0 2px}
+.form-metric .md{font-weight:850;font-size:.92rem}
+.form-metric .mvs{color:var(--muted);font-size:.85rem}
+.up-t{color:var(--green2)} .down-t{color:#ff8b96} .flat-t{color:var(--muted)}
+.rank-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;margin-bottom:10px}
+.rank-row .pos{font-size:1.5rem;font-weight:990;color:var(--gold2);min-width:38px;text-align:center}
+.rank-row .grow{flex:1;min-width:180px}
+.rank-row .rname{font-size:1.12rem;font-weight:920}
+.rank-row .rmeta{color:var(--muted);font-size:.87rem;margin-top:2px}
+.rank-row .spark{flex:none}
+.rank-row.dim{opacity:.75}
+
+/* ---------- settings / modal / toast ---------- */
+.set-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:15px 0;border-bottom:1px solid rgba(38,54,90,.6)}
+.set-row:last-child{border-bottom:0}
+.set-row .grow{flex:1;min-width:220px}
+.set-row .t{font-weight:880}
+.set-row .d{color:var(--muted);font-size:.9rem}
+ol.steps{margin:10px 0 0;padding-left:22px;color:#d5e2fa}
+ol.steps li{margin-bottom:7px}
+.modal-bg{
+  position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:18px;
+  background:rgba(4,7,14,.78);backdrop-filter:blur(6px);
+}
+.modal-bg.show{display:flex}
+.modal{width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:22px;padding:26px;animation:viewIn .25s ease both}
+.modal h2{font-size:1.45rem;font-weight:950;margin-bottom:8px}
+.modal .desc{color:var(--muted);margin-bottom:18px}
+.modal .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.modal .row .btn{flex:1;min-width:130px}
+#toast{
+  position:fixed;left:50%;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,20px);
+  z-index:120;background:linear-gradient(180deg,#22345c,#16223c);border:1px solid var(--line2);color:#fff;
+  padding:13px 22px;border-radius:999px;font-weight:850;box-shadow:var(--shadow);opacity:0;pointer-events:none;
+  transition:all .28s;max-width:min(92vw,560px);text-align:center;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:860px){
+  nav.main{display:none}
+  nav.bottom{display:block}
+  .wrap{padding-bottom:130px}
+  .brand .sub{display:none}
+  .num-grid{grid-template-columns:repeat(4,1fr)}
+  .dart-slots{margin-left:0}
+  .dart-slot{width:66px}
+}
+@media(min-width:861px){#toast{bottom:34px}}
+
+/* ---------- synchronizacja ---------- */
+.sync-badge{flex:none;display:inline-flex;align-items:center;gap:6px;
+  padding:5px 12px;border-radius:999px;font-size:.76rem;font-weight:850;white-space:nowrap;
+  background:rgba(157,176,212,.1);color:var(--muted);border:1px solid var(--line)}
+nav.main{margin-left:14px}
+.sync-badge.synced{background:rgba(34,192,122,.14);color:var(--green2);border-color:rgba(34,192,122,.5)}
+.sync-badge.pending,.sync-badge.syncing{background:rgba(245,184,46,.14);color:var(--gold2);border-color:rgba(245,184,46,.5)}
+.sync-badge.offline,.sync-badge.error{background:rgba(232,64,79,.13);color:#ff8b96;border-color:rgba(232,64,79,.5)}
+@media(max-width:860px){.sync-badge{font-size:.7rem;padding:4px 9px}}
+.save-badge{flex:none;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;
+  border-radius:999px;font-size:.72rem;font-weight:800;white-space:nowrap;color:var(--muted);
+  background:rgba(157,176,212,.08);border:1px solid var(--line)}
+.save-badge.ok{color:var(--green2);border-color:rgba(34,192,122,.45)}
+.save-badge.busy{color:var(--gold2);border-color:rgba(245,184,46,.45)}
+.save-badge.off{color:#ff8b96;border-color:rgba(232,64,79,.45)}
+@media(max-width:860px){.save-badge{font-size:.66rem;padding:4px 8px}}
+@media(max-width:860px){
+  .top-in{padding:8px 12px;gap:8px}
+  .brand .logo{width:38px;height:38px}
+  .brand{gap:9px}
+  .brand .name{font-size:1.05rem}
+  .status-row{order:3;width:100%;margin-left:0}
+  .status-row .save-badge,.status-row .sync-badge{flex:1 1 0;justify-content:center;text-align:center;
+    white-space:normal;font-size:.72rem;padding:5px 8px;line-height:1.25}
+}
+/* duży komunikat, gdy podgląd w aplikacji blokuje synchronizację */
+.webview-banner{display:none;margin:14px 16px 0;padding:16px 18px;border-radius:16px;
+  background:linear-gradient(165deg,rgba(232,64,79,.22),rgba(232,64,79,.1));
+  border:1.5px solid rgba(232,64,79,.65);box-shadow:var(--shadow-sm)}
+.webview-banner.show{display:block}
+.webview-banner h2{font-size:1.12rem;font-weight:950;margin-bottom:8px}
+.webview-banner p{color:#ffd9dd;font-size:.98rem;margin-bottom:6px}
+.webview-banner ol{margin:8px 0 0;padding-left:22px;color:#ffe9eb;font-size:.98rem}
+.webview-banner ol li{margin-bottom:6px}
+.open-browser-btn{display:block;width:100%;min-height:58px;margin:14px 0 6px;padding:14px 18px;
+  border:0;border-radius:15px;background:linear-gradient(165deg,#ffb02e,#f07f3c);color:#221100;
+  font:inherit;font-size:1.08rem;font-weight:970;cursor:pointer;box-shadow:var(--shadow-sm)}
+.open-browser-btn:active{transform:translateY(1px)}
+.browser-help{display:none;margin-top:12px;padding:12px 14px;border-radius:13px;
+  background:rgba(10,18,36,.55);border:1px solid var(--line);color:#ffe9eb;font-size:.96rem}
+.browser-help.show{display:block}
+.browser-help ol{margin:6px 0 0;padding-left:22px}
+.browser-help li{margin-bottom:6px}
+.sync-open-browser{margin-top:12px}
+.sync-open-browser .open-browser-btn{margin:0}
+textarea{width:100%;min-height:76px;padding:11px 14px;border-radius:13px;border:1px solid var(--line2);
+  background:#0a1224;color:var(--text);font-size:.92rem;resize:vertical;word-break:break-all}
+.sync-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.sync-grid{grid-template-columns:1fr}}
+.sync-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.sync-actions .btn{flex:1;min-width:150px}
+.sync-status{margin-top:14px;padding:12px 16px;border-radius:13px;font-weight:750;
+  background:rgba(10,18,36,.65);border:1px solid var(--line);color:#d5e2fa}
+details.sync-help{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:14px 18px;background:rgba(10,18,36,.45)}
+details.sync-help summary{cursor:pointer;font-weight:900;font-size:1.02rem}
+pre.sql{background:#060b18;border:1px solid var(--line);border-radius:12px;padding:14px;
+  overflow-x:auto;font-size:.8rem;line-height:1.5;color:#b9f4d8;white-space:pre}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <span class="logo" id="logoSmall" aria-hidden="true"></span>
+      <span>
+        <span class="name">Gospodarze <em>Darta</em></span><br>
+        <span class="sub">Drużyna Gospodarcza</span>
+      </span>
+    </div>
+    <span class="status-row">
+      <span class="save-badge ok" id="saveBadge" title="Automatyczny zapis na tym urządzeniu">Zapisano ✓</span>
+      <span class="sync-badge" id="syncBadge" title="Status synchronizacji drużyny">☁️ sync wyłączona</span>
+    </span>
+    <nav class="main" id="navMain" aria-label="Nawigacja główna"></nav>
+  </div>
+</header>
+<div class="webview-banner" id="webviewBanner" role="alert">
+  <h2>⚠️ Synchronizacja nie działa w tym podglądzie</h2>
+  <p>Plik jest otwarty w podglądzie WhatsAppa, który blokuje połączenie z bazą drużyny. Dane zapisują się tylko na tym telefonie.</p>
+  <button type="button" class="open-browser-btn" data-open-browser>🌐 Otwórz w przeglądarce</button>
+  <div class="browser-help" data-browser-help role="note"></div>
+  <p style="margin-top:8px">Po otwarciu w przeglądarce synchronizacja włączy się sama — nic nie trzeba wpisywać.</p>
+</div>
+
+<main class="wrap">
+  <!-- START -->
+  <section class="view" id="view-home">
+    <div class="hero">
+      <div>
+        <div class="kicker">Profesjonalny licznik meczów</div>
+        <h1>Gospodarze <em>Darta</em></h1>
+        <div class="team">Drużyna Gospodarcza</div>
+        <p class="lead">501, 301 i 701 z double out, podpowiedziami finishu, statystykami na żywo i wykresami każdego gracza. Wszystko działa offline, a dane zostają na Twoim urządzeniu.</p>
+        <div class="cta">
+          <button class="btn primary" data-go="game">🎯 Nowy mecz</button>
+          <button class="btn" data-go="players">Gracze</button>
+          <button class="btn ghost" data-go="stats">Statystyki</button>
+          <button class="btn ghost" data-go="form">📈 Ranking formy</button>
+        </div>
+      </div>
+      <div class="hero-board" id="heroBoard" aria-hidden="true"></div>
+    </div>
+    <div id="homeResume"></div>
+    <div class="stat-strip" id="homeStats"></div>
+    <div class="section">
+      <div class="section-head"><h2>Ostatnie mecze</h2><button class="btn small ghost" data-go="history">Cała historia</button></div>
+      <div id="homeRecent"></div>
+    </div>
+    <div class="section">
+      <div class="section-head"><h2>Drużyna</h2><button class="btn small ghost" data-go="players">Zarządzaj graczami</button></div>
+      <div id="homePlayers"></div>
+    </div>
+  </section>
+
+  <!-- GRA -->
+  <section class="view" id="view-game">
+    <div id="gameSetup">
+      <div class="section-head" style="margin-top:24px">
+        <div><h2>Nowy mecz</h2><div class="hint">Wybierz graczy w kolejności rzutów — pierwszy zaczyna pierwszego lega, potem start rotuje.</div></div>
+      </div>
+      <div class="card">
+        <label class="field"><span>Gracze (minimum 2)</span></label>
+        <div class="pick-grid" id="pickGrid"></div>
+        <div id="pickMsg" class="msg"></div>
+      </div>
+      <div class="grid2" style="margin-top:16px">
+        <div class="card">
+          <label class="field"><span>Tryb gry</span></label>
+          <div class="seg" id="segScore">
+            <button data-v="301">301</button><button data-v="501" class="active gold">501</button><button data-v="701">701</button>
+          </div>
+          <div style="margin-top:8px">
+            <div class="switch-row">
+              <div><div class="t">Double out</div><div class="d">Leg kończy tylko double albo bull.</div></div>
+              <label class="switch"><input type="checkbox" id="optDoubleOut" checked><span class="track"></span></label>
+            </div>
+            <div class="switch-row">
+              <div><div class="t">Double in</div><div class="d">Punkty liczą się dopiero po trafieniu doubla.</div></div>
+              <label class="switch"><input type="checkbox" id="optDoubleIn"><span class="track"></span></label>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <label class="field"><span>Format</span></label>
+          <div class="seg" id="segFormat">
+            <button data-v="first" class="active">First to (do X)</button><button data-v="best">Best of (z X)</button>
+          </div>
+          <div class="switch-row">
+            <div><div class="t" id="legsLabel">Legi do wygrania</div><div class="d" id="legsHint">Mecz wygrywa pierwszy do tylu legów.</div></div>
+            <div class="stepper"><button id="legsMinus" aria-label="Mniej legów">−</button><span class="val num" id="legsVal">3</span><button id="legsPlus" aria-label="Więcej legów">+</button></div>
+          </div>
+          <div class="switch-row">
+            <div><div class="t">Sety</div><div class="d">Legi składają się na sety, sety na mecz.</div></div>
+            <label class="switch"><input type="checkbox" id="optSets"><span class="track"></span></label>
+          </div>
+          <div class="switch-row" id="setsRow" style="display:none">
+            <div><div class="t" id="setsLabel">Sety do wygrania</div><div class="d">Liczba legów powyżej dotyczy jednego seta.</div></div>
+            <div class="stepper"><button id="setsMinus" aria-label="Mniej setów">−</button><span class="val num" id="setsVal">2</span><button id="setsPlus" aria-label="Więcej setów">+</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        <div class="setup-summary" id="setupSummary" style="flex:1;min-width:230px"></div>
+        <button class="btn green" id="startMatchBtn" style="min-height:58px;padding:14px 30px;font-size:1.08rem">▶ Rozpocznij mecz</button>
+      </div>
+    </div>
+    <div id="gameLive" style="display:none"></div>
+  </section>
+
+  <!-- GRACZE -->
+  <section class="view" id="view-players">
+    <div class="section-head" style="margin-top:24px">
+      <div><h2>Gracze</h2><div class="hint">Dodaj całą drużynę — gracze zapisują się na urządzeniu.</div></div>
+      <button class="btn primary" id="addPlayerBtn">+ Dodaj gracza</button>
+    </div>
+    <div class="player-grid" id="playerGrid"></div>
+  </section>
+
+  <!-- HISTORIA -->
+  <section class="view" id="view-history">
+    <div class="section-head" style="margin-top:24px">
+      <div><h2>Historia meczów</h2><div class="hint">Zakończone mecze z wynikami i szczegółami legów.</div></div>
+    </div>
+    <div id="historyList"></div>
+  </section>
+
+  <!-- SZCZEGÓŁY MECZU -->
+  <section class="view" id="view-match">
+    <div id="matchDetail" style="margin-top:24px"></div>
+  </section>
+
+  <!-- STATYSTYKI -->
+  <section class="view" id="view-stats">
+    <div class="section-head" style="margin-top:24px">
+      <div><h2>Profil i wykresy gracza</h2><div class="hint">Statystyki liczone ze wszystkich zakończonych meczów.</div></div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <label class="field" style="margin:0"><span>Wybierz gracza</span>
+        <select id="profileSelect"></select>
+      </label>
+    </div>
+    <div id="profileBody"></div>
+  </section>
+
+  <!-- FORMA -->
+  <section class="view" id="view-form">
+    <div class="section-head" style="margin-top:24px">
+      <div><h2>Ranking formy</h2><div class="hint">Progres i spadek formy: średnia 3-lotkowa z ostatnich meczów vs wcześniejsze mecze. Od największego progresu do największego spadku.</div></div>
+    </div>
+    <div id="formRanking"></div>
+  </section>
+
+  <!-- USTAWIENIA -->
+  <section class="view" id="view-settings">
+    <div class="section-head" style="margin-top:24px">
+      <div><h2>Ustawienia i dane</h2><div class="hint">Kopia zapasowa, aktualizacje i porządkowanie danych.</div></div>
+    </div>
+    <div id="settingsBody"></div>
+  </section>
+</main>
+
+<nav class="bottom" aria-label="Nawigacja"><div class="row" id="navBottom"></div></nav>
+<div class="big180" id="big180"><div class="n">180!</div></div>
+<div class="modal-bg" id="modalBg"><div class="modal card" id="modalBox" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
+<input type="file" id="importFile" accept="application/json,.json" style="display:none">
+
+<script>
+"use strict";
+/* ================================================================
+   Gospodarze Darta — Drużyna Gospodarcza
+   Jeden plik, 100% offline. Dane w localStorage pod stałym kluczem,
+   niezależnym od wersji aplikacji (aktualizacja pliku = dane zostają).
+   ================================================================ */
+var APP_VERSION = "1.2.3";
+var SCHEMA_VERSION = 1;
+var STORAGE_KEY = "gospodarze-darta.data";
+/* ================================================================
+   SYNCHRONIZACJA DRUŻYNY — konfiguracja wbudowana w plik.
+   Adin zakłada darmowe konto Supabase i wysyła Muse: Project URL
+   oraz anon public key. Muse wpisuje je tutaj i oddaje gotowy plik
+   dla całej drużyny — gracze niczego nie wpisują, sync działa sama.
+   Puste pola = synchronizacja nieaktywna, aplikacja działa offline.
+   UWAGA: plik z wpisanym kluczem wysyłać tylko graczom drużyny,
+   nie publikować w internecie.
+   ================================================================ */
+var SYNC_CONFIG = {
+  supabaseUrl: "https://jmmnasrdshfemzngtzux.supabase.co",        // Project URL z Supabase
+  supabaseAnonKey: "sb_publishable_o34ekDZ28QpqoVYEsf1b8Q_V_ahamzw",    // publishable key z Supabase: Settings -> API
+  teamCode: "gospodarze"  // wspólna baza drużyny (wiersz w tabeli team_data)
+};
+var PLAYER_COLORS = ["#f5b82e","#22b8cf","#34e39a","#ff7a86","#8b6cf0","#f07f3c","#4f8ff7","#e8e3d5","#ef5da8","#9ccc3c"];
+
+/* ---------------- czysta logika (testowalna w Node) ---------------- */
+function makeDart(base, mult){
+  // base: 1-20, 25 (outer bull), 50 (bull), 0 (pudło); mult: 1/2/3
+  if(base === 0) return {base:0,mult:1,value:0,label:"0",isDouble:false};
+  if(base === 25) return {base:25,mult:1,value:25,label:"25",isDouble:false};
+  if(base === 50) return {base:50,mult:1,value:50,label:"Bull",isDouble:true};
+  var prefix = mult === 3 ? "T" : (mult === 2 ? "D" : "S");
+  return {base:base,mult:mult,value:base*mult,label:prefix+base,isDouble:mult===2};
+}
+function allDarts(){
+  var out = [makeDart(0,1), makeDart(25,1), makeDart(50,1)];
+  for(var n=1;n<=20;n++){ out.push(makeDart(n,1)); out.push(makeDart(n,2)); out.push(makeDart(n,3)); }
+  return out;
+}
+/* Ocena wizyty: bust / wygrana przy danej sumie. finishDouble = ostatnia
+   lotka była doublem lub bullem (istotne przy double out). */
+function evaluateVisit(remainingBefore, total, doubleOut, finishDouble){
+  var left = remainingBefore - total;
+  if(left < 0) return {bust:true, win:false, reason:"Przekroczenie wyniku"};
+  if(left === 0){
+    if(doubleOut && !finishDouble) return {bust:true, win:false, reason:"Zero bez doubla"};
+    return {bust:false, win:true, reason:"Finish"};
+  }
+  if(left === 1 && doubleOut) return {bust:true, win:false, reason:"Zostaje 1 przy double out"};
+  return {bust:false, win:false, reason:""};
+}
+/* Możliwe sumy wizyty dla danej liczby lotek (walidacja szybkiego wpisu). */
+var _possibleCache = {};
+function possibleVisitTotals(darts){
+  if(_possibleCache[darts]) return _possibleCache[darts];
+  var values = [], seen = {};
+  allDarts().forEach(function(d){ if(!seen[d.value]){ seen[d.value]=1; values.push(d.value); } });
+  var sums = {0:true};
+  for(var i=0;i<darts;i++){
+    var next = {};
+    Object.keys(sums).forEach(function(s){
+      values.forEach(function(v){ next[Number(s)+v] = true; });
+    });
+    sums = next;
+  }
+  _possibleCache[darts] = sums;
+  return sums;
+}
+function isPossibleVisitTotal(total, darts){
+  if(total < 0 || total > 180) return false;
+  return !!possibleVisitTotals(darts)[total];
+}
+/* Podpowiedź checkoutu: najlepsza kombinacja finishu dla wyniku i liczby
+   pozostałych lotek. Preferuje wysokie triple na ustawienie i „dobre”
+   double na końcu (D20, D16, D18...). Zwraca tablicę etykiet albo null. */
+var DOUBLE_PREF = {20:60,16:57,18:53,12:49,10:46,8:43,6:40,4:36,14:34,2:30,15:28,5:26,9:24,11:22,13:20,7:18,3:16,17:14,19:12,1:10};
+function dartSetupScore(d){
+  if(d.base===0) return -50;
+  if(d.base===50) return 56;
+  if(d.base===25) return 34;
+  if(d.mult===3) return 62 + d.base*2;         // T20 najwyżej
+  if(d.mult===2) return 18 + d.base;           // double na ustawienie rzadko
+  return 22 + d.base*1.4;                      // single
+}
+/* Standardowa tabela checkoutów (double out), 2–170.
+   Brak wpisu = wynik niemożliwy do skończenia w 3 lotkach (bogey). */
+var CHECKOUT_TABLE = {
+  2:"D1",3:"S1 D1",4:"D2",5:"S1 D2",6:"D3",7:"S3 D2",8:"D4",9:"S1 D4",
+  10:"D5",11:"S3 D4",12:"D6",13:"S5 D4",14:"D7",15:"S7 D4",16:"D8",
+  17:"S1 D8",18:"D9",19:"S3 D8",20:"D10",21:"S5 D8",22:"D11",23:"S7 D8",
+  24:"D12",25:"S9 D8",26:"D13",27:"S11 D8",28:"D14",29:"S13 D8",30:"D15",
+  31:"S15 D8",32:"D16",33:"S1 D16",34:"D17",35:"S3 D16",36:"D18",
+  37:"S5 D16",38:"D19",39:"S7 D16",40:"D20",41:"S9 D16",42:"S10 D16",
+  43:"S11 D16",44:"S12 D16",45:"S13 D16",46:"S14 D16",47:"S15 D16",
+  48:"S16 D16",49:"S17 D16",50:"Bull",51:"S19 D16",52:"S20 D16",
+  53:"S13 D20",54:"S14 D20",55:"S15 D20",56:"S16 D20",57:"S17 D20",
+  58:"S18 D20",59:"S19 D20",60:"S20 D20",61:"T15 D8",62:"T10 D16",
+  63:"T13 D12",64:"T16 D8",65:"T15 D10",66:"T10 D18",67:"T17 D8",
+  68:"T16 D10",69:"T15 D12",70:"T10 D20",71:"T13 D16",72:"T16 D12",
+  73:"T19 D8",74:"T14 D16",75:"T17 D12",76:"T20 D8",77:"T19 D10",
+  78:"T18 D12",79:"T13 D20",80:"T20 D10",81:"T19 D12",82:"Bull D16",
+  83:"T17 D16",84:"T20 D12",85:"T15 D20",86:"T18 D16",87:"T17 D18",
+  88:"T20 D14",89:"T19 D16",90:"T18 D18",91:"T17 D20",92:"T20 D16",
+  93:"T19 D18",94:"T18 D20",95:"T15 Bull",96:"T20 D18",97:"T19 D20",
+  98:"T20 D19",99:"T19 S10 D16",100:"T20 D20",101:"T17 Bull",
+  102:"T20 S10 D16",103:"T19 S10 D18",104:"T18 Bull",105:"T20 S13 D16",
+  106:"T20 S14 D16",107:"T19 Bull",108:"T20 S16 D16",109:"T20 S17 D16",
+  110:"T20 Bull",111:"T20 S19 D16",112:"T20 S20 D16",113:"T19 S16 D20",
+  114:"T20 S14 D20",115:"T20 S15 D20",116:"T20 S16 D20",117:"T20 S17 D20",
+  118:"T20 S18 D20",119:"T19 T10 D16",120:"T20 S20 D20",121:"T20 T11 D14",
+  122:"T18 T18 D7",123:"T19 T16 D9",124:"T20 T16 D8",125:"Bull T17 D12",
+  126:"T19 T19 D6",127:"T20 T17 D8",128:"T18 T14 D16",129:"T19 T16 D12",
+  130:"T20 T18 D8",131:"T20 T13 D16",132:"Bull Bull D16",133:"T20 T19 D8",
+  134:"T20 T14 D16",135:"Bull T15 D20",136:"T20 T20 D8",137:"T20 T19 D10",
+  138:"T20 T18 D12",139:"T20 T13 D20",140:"T20 T20 D10",141:"T20 T19 D12",
+  142:"T20 Bull D16",143:"T20 T17 D16",144:"T20 T20 D12",145:"T20 T15 D20",
+  146:"T20 T18 D16",147:"T20 T17 D18",148:"T20 T16 D20",149:"T20 T19 D16",
+  150:"T20 T18 D18",151:"T20 T17 D20",152:"T20 T20 D16",153:"T20 T19 D18",
+  154:"T20 T18 D20",155:"T20 T19 D19",156:"T20 T20 D18",157:"T20 T19 D20",
+  158:"T20 T20 D19",160:"T20 T20 D20",161:"T20 T17 Bull",164:"T20 T18 Bull",
+  167:"T20 T19 Bull",170:"T20 T20 Bull"
+};
+function checkoutSuggestion(remaining, dartsLeft, doubleOut){
+  if(remaining <= 0 || dartsLeft <= 0) return null;
+  if(doubleOut && remaining === 1) return null;
+  if(doubleOut && remaining > 170) return null;
+  if(!doubleOut && remaining > 180) return null;
+  if(doubleOut && CHECKOUT_TABLE[remaining]){
+    var combo = CHECKOUT_TABLE[remaining].split(" ");
+    if(combo.length <= dartsLeft) return combo;
+    // za mało lotek na standardową drogę — szukaj krótszej poniżej
+  }
+  var darts = allDarts().filter(function(d){ return d.base !== 0; })
+    .sort(function(a,b){ return dartSetupScore(b) - dartSetupScore(a); });
+  var best = null, bestScore = -Infinity;
+  function consider(combo){
+    var last = combo[combo.length-1];
+    var score = 0;
+    for(var i=0;i<combo.length-1;i++) score += dartSetupScore(combo[i]);
+    if(doubleOut){
+      score += (last.base===50 ? 44 : (DOUBLE_PREF[last.base]||10));
+    } else {
+      score += dartSetupScore(last) + (last.isDouble ? 6 : 0);
+    }
+    score -= combo.length * 4; // mniej lotek = lepiej
+    if(score > bestScore){ bestScore = score; best = combo.slice(); }
+  }
+  function search(left, slots, combo){
+    if(slots === 1){
+      for(var i=0;i<darts.length;i++){
+        var d = darts[i];
+        if(d.value === left && (!doubleOut || d.isDouble)) consider(combo.concat([d]));
+      }
+      return;
+    }
+    for(var j=0;j<darts.length;j++){
+      var dd = darts[j];
+      var rest = left - dd.value;
+      if(rest <= 0) continue;
+      if(doubleOut && rest === 1) continue;
+      if(rest > 60*(slots-1) && !(slots-1===1 && rest===50)) {
+        if(rest > 170) continue;
+      }
+      combo.push(dd);
+      search(rest, slots-1, combo);
+      combo.pop();
+    }
+  }
+  // najkrótsza możliwa kombinacja wygrywa (40 = D20, nie trzy lotki)
+  for(var use=1; use<=dartsLeft && !best; use++) search(remaining, use, []);
+  if(!best) return null;
+  return best.map(function(d){ return d.label; });
+}
+function isCheckoutPossible(remaining, dartsLeft, doubleOut){
+  return checkoutSuggestion(remaining, dartsLeft, doubleOut) !== null;
+}
+/* Format: first to X / best of X -> liczba do wygrania */
+function winsNeeded(format, value){
+  if(format === "best") return Math.floor(value/2) + 1;
+  return value;
+}
+function formatLabel(format, value){
+  return format === "best" ? ("best of " + value) : ("first to " + value);
+}
+/* ---------------- model meczu ---------------- */
+function createMatch(config, players, firstStarterIdx){
+  var m = {
+    id: uid(), createdAt: Date.now(), finishedAt: null, status: "active",
+    config: config,
+    players: players.map(function(p){ return {playerId:p.id, name:p.name, color:p.color}; }),
+    firstStarterIdx: firstStarterIdx || 0,
+    legs: [], phase: "playing", currentPlayerIdx: 0, currentDarts: [],
+    winnerIdx: null
+  };
+  startLeg(m, 1);
+  return m;
+}
+function startLeg(m, setNumber){
+  var legIndex = m.legs.length;
+  var starter = (m.firstStarterIdx + legIndex) % m.players.length;
+  var leg = {
+    number: legIndex + 1, setNumber: setNumber, starterIdx: starter,
+    winnerIdx: null, wonSet: false, wonMatch: false, visits: [],
+    inPlayers: m.players.map(function(){ return !m.config.doubleIn; })
+  };
+  m.legs.push(leg);
+  m.currentPlayerIdx = starter;
+  m.currentDarts = [];
+  m.phase = "playing";
+  return leg;
+}
+function currentLeg(m){ return m.legs[m.legs.length-1]; }
+function legRemaining(m, leg, playerIdx){
+  var scored = 0;
+  leg.visits.forEach(function(v){ if(v.playerIdx===playerIdx && !v.bust) scored += v.total; });
+  return m.config.startScore - scored;
+}
+function matchScore(m){
+  // wyliczane z historii legów — dzięki temu undo jest trywialne
+  var sets = m.players.map(function(){ return 0; });
+  m.legs.forEach(function(leg){ if(leg.wonSet && leg.winnerIdx!==null) sets[leg.winnerIdx]++; });
+  var curSet = currentLeg(m) ? currentLeg(m).setNumber : 1;
+  var legs = m.players.map(function(){ return 0; });
+  m.legs.forEach(function(leg){
+    if(leg.setNumber===curSet && leg.winnerIdx!==null) legs[leg.winnerIdx]++;
+  });
+  return {legs:legs, sets:sets, currentSet:curSet};
+}
+/* Zapisuje wizytę bieżącego gracza i przesuwa stan meczu.
+   visit: {darts, dartsCount, total, bust, win, ...} */
+function applyVisit(m, visit){
+  var leg = currentLeg(m);
+  leg.visits.push(visit);
+  m.currentDarts = [];
+  if(visit.win){
+    leg.winnerIdx = visit.playerIdx;
+    var legsNeed = winsNeeded(m.config.format, m.config.legsValue);
+    var legsInSet = 0;
+    m.legs.forEach(function(l){
+      if(l.setNumber===leg.setNumber && l.winnerIdx===visit.playerIdx) legsInSet++;
+    });
+    if(m.config.setsEnabled){
+      if(legsInSet >= legsNeed){
+        leg.wonSet = true;
+        var setsWon = 0;
+        m.legs.forEach(function(l){ if(l.wonSet && l.winnerIdx===visit.playerIdx) setsWon++; });
+        if(setsWon >= winsNeeded(m.config.format, m.config.setsValue)){
+          leg.wonMatch = true; m.winnerIdx = visit.playerIdx; m.phase = "matchEnd";
+        } else m.phase = "legEnd";
+      } else m.phase = "legEnd";
+    } else {
+      if(legsInSet >= legsNeed){
+        leg.wonMatch = true; m.winnerIdx = visit.playerIdx; m.phase = "matchEnd";
+      } else m.phase = "legEnd";
+    }
+  } else {
+    m.currentPlayerIdx = (visit.playerIdx + 1) % m.players.length;
+    m.phase = "playing";
+  }
+  return m;
+}
+function startNextLeg(m){
+  var prev = currentLeg(m);
+  var setNumber = prev.wonSet ? prev.setNumber + 1 : prev.setNumber;
+  return startLeg(m, setNumber);
+}
+/* Cofnięcie: najpierw lotka z bieżącej wizyty, potem cała ostatnia wizyta. */
+function undoLast(m){
+  var leg = currentLeg(m);
+  if(m.currentDarts.length){
+    var d = m.currentDarts.pop();
+    if(d.inBefore !== undefined) leg.inPlayers[m.currentPlayerIdx] = d.inBefore;
+    return "dart";
+  }
+  if(!leg.visits.length && m.legs.length > 1){
+    m.legs.pop();
+    leg = currentLeg(m);
+  }
+  if(!leg.visits.length) return null;
+  var v = leg.visits.pop();
+  if(v.inBefore !== undefined) leg.inPlayers[v.playerIdx] = v.inBefore;
+  if(leg.winnerIdx !== null && v.win){
+    leg.winnerIdx = null; leg.wonSet = false; leg.wonMatch = false; m.winnerIdx = null;
+  }
+  m.currentPlayerIdx = v.playerIdx;
+  m.phase = "playing";
+  return "visit";
+}
+/* ---------------- statystyki ---------------- */
+function emptyAgg(){
+  return {points:0,darts:0,visits:0,f9points:0,f9darts:0,n180:0,n140:0,n100:0,
+    bestFinish:0,finishes:0,attempts:0,legsWon:0,legsLost:0,bestLeg:null,
+    visitTotals:[]};
+}
+function aggAddVisit(agg, v, visitIndexInLeg){
+  agg.visits++;
+  agg.darts += v.dartsCount;
+  agg.points += v.bust ? 0 : v.total;
+  if(visitIndexInLeg < 3){
+    agg.f9points += v.bust ? 0 : v.total;
+    agg.f9darts += v.dartsCount;
+  }
+  if(!v.bust){
+    if(v.total === 180) agg.n180++;
+    if(v.total >= 140) agg.n140++;
+    if(v.total >= 100) agg.n100++;
+    agg.visitTotals.push(v.total);
+  } else {
+    agg.visitTotals.push(0);
+  }
+  if(v.checkoutAttempt) agg.attempts++;
+  if(v.win){
+    agg.finishes++;
+    if(v.finish && v.finish > agg.bestFinish) agg.bestFinish = v.finish;
+  }
+}
+function aggFinish(agg){
+  agg.avg = agg.darts ? (agg.points / agg.darts * 3) : 0;
+  agg.first9 = agg.f9darts ? (agg.f9points / agg.f9darts * 3) : 0;
+  agg.checkoutPct = agg.attempts ? (agg.finishes / agg.attempts * 100) : null;
+  return agg;
+}
+/* Statystyki gracza (po indeksie) w jednym meczu. */
+function matchPlayerStats(m, playerIdx){
+  var agg = emptyAgg();
+  m.legs.forEach(function(leg){
+    var vi = 0, legDarts = 0;
+    leg.visits.forEach(function(v){
+      if(v.playerIdx !== playerIdx) return;
+      aggAddVisit(agg, v, vi); vi++; legDarts += v.dartsCount;
+    });
+    if(leg.winnerIdx === playerIdx){
+      agg.legsWon++;
+      if(agg.bestLeg === null || legDarts < agg.bestLeg) agg.bestLeg = legDarts;
+    } else if(leg.winnerIdx !== null) agg.legsLost++;
+  });
+  return aggFinish(agg);
+}
+/* Pełne statystyki gracza ze wszystkich zakończonych meczów. */
+function playerCareerStats(matches, playerId){
+  var agg = emptyAgg();
+  var played = 0, won = 0, perMatch = [];
+  var sorted = matches.slice().sort(function(a,b){ return (a.finishedAt||a.createdAt)-(b.finishedAt||b.createdAt); });
+  sorted.forEach(function(m){
+    var idx = -1;
+    m.players.forEach(function(p,i){ if(p.playerId===playerId) idx=i; });
+    if(idx < 0) return;
+    played++;
+    if(m.winnerIdx === idx) won++;
+    var ms = matchPlayerStats(m, idx);
+    // scal do agregatu kariery
+    ["points","darts","visits","f9points","f9darts","n180","n140","n100","finishes","attempts","legsWon","legsLost"]
+      .forEach(function(k){ agg[k] += ms[k]; });
+    agg.visitTotals = agg.visitTotals.concat(ms.visitTotals);
+    if(ms.bestFinish > agg.bestFinish) agg.bestFinish = ms.bestFinish;
+    if(ms.bestLeg !== null && (agg.bestLeg===null || ms.bestLeg < agg.bestLeg)) agg.bestLeg = ms.bestLeg;
+    perMatch.push({
+      matchId:m.id, date:m.finishedAt||m.createdAt, avg:ms.avg, darts:ms.darts,
+      checkoutPct:ms.checkoutPct, attempts:ms.attempts, finishes:ms.finishes,
+      won:m.winnerIdx===idx, legsWon:ms.legsWon, legsLost:ms.legsLost
+    });
+  });
+  aggFinish(agg);
+  agg.matchesPlayed = played; agg.matchesWon = won; agg.perMatch = perMatch;
+  var legsTotal = agg.legsWon + agg.legsLost;
+  agg.legsWinPct = legsTotal ? (agg.legsWon/legsTotal*100) : null;
+  agg.visitDist = [0,0,0,0,0];
+  agg.visitTotals.forEach(function(t){
+    if(t===180) agg.visitDist[4]++;
+    else if(t>=140) agg.visitDist[3]++;
+    else if(t>=100) agg.visitDist[2]++;
+    else if(t>=60) agg.visitDist[1]++;
+    else agg.visitDist[0]++;
+  });
+  return agg;
+}
+
+/* ---------------- forma / progres gracza ----------------
+   Porównanie średniej 3-lotkowej z ostatnich meczów ze średnią
+   z wcześniejszych meczów. Okno ostatnich: 2-3 mecze -> ostatni mecz
+   (ocena wstępna), 4-7 meczów -> ostatnie 3, 8+ meczów -> ostatnie 5.
+   Zmiana w granicach ±1 pkt = forma stabilna. */
+function formAgg(list){
+  var darts=0,weighted=0,att=0,fin=0,lw=0,ll=0;
+  list.forEach(function(x){
+    darts+=x.darts; weighted+=x.avg*x.darts;
+    att+=x.attempts||0; fin+=x.finishes||0;
+    lw+=x.legsWon||0; ll+=x.legsLost||0;
+  });
+  return {
+    matches:list.length,
+    avg:darts?weighted/darts:0,
+    checkoutPct:att?(fin/att*100):null,
+    legsPct:(lw+ll)?(lw/(lw+ll)*100):null
+  };
+}
+function formLabelFor(delta){
+  if(delta>=6) return "Świetna forma";
+  if(delta>1) return "Forma rośnie";
+  if(delta>=-1) return "Stabilnie";
+  if(delta>-6) return "Spadek formy";
+  return "Kryzys formy";
+}
+function playerForm(matches, playerId){
+  var cs=playerCareerStats(matches,playerId);
+  var pm=cs.perMatch.filter(function(x){ return x.darts>0; });
+  var results=pm.slice(-5).map(function(x){ return x.won?"W":"L"; });
+  var streak=null;
+  if(pm.length){
+    var last=pm[pm.length-1].won, cnt=0;
+    for(var i=pm.length-1;i>=0;i--){ if(pm[i].won===last) cnt++; else break; }
+    streak={type:last?"W":"L",count:cnt};
+  }
+  var base={matches:pm.length,results:results,streak:streak,
+    avgs:pm.map(function(x){ return x.avg; })};
+  if(pm.length<2){
+    base.enough=false; base.direction=null; base.label=null;
+    base.delta=null; base.deltaPct=null; base.recentCount=0;
+    return base;
+  }
+  var rc=pm.length<=3?1:(pm.length>=8?5:3);
+  var recent=formAgg(pm.slice(-rc));
+  var earlier=formAgg(pm.slice(0,pm.length-rc));
+  var delta=recent.avg-earlier.avg;
+  function metric(r,e){
+    return {recent:r,earlier:e,delta:(r===null||e===null)?null:r-e};
+  }
+  base.enough=true;
+  base.preliminary=pm.length<=3;
+  base.recentCount=rc; base.earlierCount=pm.length-rc;
+  base.recent=recent; base.earlier=earlier;
+  base.delta=delta;
+  base.deltaPct=earlier.avg>0?(delta/earlier.avg*100):null;
+  base.direction=delta>1?"up":(delta<-1?"down":"flat");
+  base.label=formLabelFor(delta);
+  base.metrics={
+    avg:metric(recent.avg,earlier.avg),
+    checkout:metric(recent.checkoutPct,earlier.checkoutPct),
+    legs:metric(recent.legsPct,earlier.legsPct)
+  };
+  return base;
+}
+/* Ranking formy: od największego progresu do największego spadku;
+   gracze bez wystarczającej liczby meczów na końcu. */
+function formRanking(players, matches){
+  var rows=players.map(function(p){
+    return {player:p,form:playerForm(matches,p.id)};
+  });
+  rows.sort(function(a,b){
+    if(a.form.enough&&b.form.enough){
+      if(b.form.delta!==a.form.delta) return b.form.delta-a.form.delta;
+      return b.form.recent.avg-a.form.recent.avg;
+    }
+    if(a.form.enough) return -1;
+    if(b.form.enough) return 1;
+    if(b.form.matches!==a.form.matches) return b.form.matches-a.form.matches;
+    return a.player.name<b.player.name?-1:1;
+  });
+  return rows;
+}
+/* Regresja liniowa (linia trendu na wykresie średniej). */
+function linearTrend(values){
+  var n=values.length;
+  if(n<2) return {slope:0,intercept:n?values[0]:0};
+  var sx=0,sy=0,sxy=0,sxx=0;
+  values.forEach(function(y,x){ sx+=x; sy+=y; sxy+=x*y; sxx+=x*x; });
+  var den=n*sxx-sx*sx;
+  if(!den) return {slope:0,intercept:sy/n};
+  var slope=(n*sxy-sx*sy)/den;
+  return {slope:slope,intercept:(sy-slope*sx)/n};
+}
+/* ---------------- dane / migracja ---------------- */
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); }
+function seedData(){
+  return {
+    schemaVersion: SCHEMA_VERSION, seeded: true,
+    players: [
+      {id:uid(), name:"Adin", color:PLAYER_COLORS[0], createdAt:Date.now()},
+      {id:uid(), name:"Gość", color:PLAYER_COLORS[1], createdAt:Date.now()}
+    ],
+    matches: [], activeMatch: null, updatedAt: 0
+  };
+}
+function migrateData(raw){
+  if(!raw || typeof raw !== "object") return null;
+  var data = raw;
+  var v = typeof data.schemaVersion === "number" ? data.schemaVersion : 0;
+  // v0 -> v1: uzupełnij brakujące pola
+  if(v < 1){
+    if(!Array.isArray(data.players)) data.players = [];
+    if(!Array.isArray(data.matches)) data.matches = [];
+    if(data.activeMatch === undefined) data.activeMatch = null;
+    data.schemaVersion = 1; v = 1;
+  }
+  // przyszłe migracje dopisujemy tutaj (v1 -> v2 itd.),
+  // klucz localStorage pozostaje ten sam, więc dane przetrwają aktualizację.
+  if(!Array.isArray(data.players)) data.players = [];
+  if(!Array.isArray(data.matches)) data.matches = [];
+  if(data.activeMatch === undefined) data.activeMatch = null;
+  if(typeof data.updatedAt !== "number") data.updatedAt = 0;
+  data.schemaVersion = SCHEMA_VERSION;
+  return data;
+}
+/* ---------------- synchronizacja drużyny (Supabase REST) ----------------
+   Czysty fetch do PostgREST, bez bibliotek. Konfiguracja sync NIE jest
+   synchronizowana — do chmury trafiają tylko dane drużyny. */
+var SYNC_SQL = [
+"create table if not exists public.team_data (",
+"  team_code text primary key,",
+"  data jsonb not null,",
+"  updated_at timestamptz not null default now()",
+");",
+"alter table public.team_data enable row level security;",
+"drop policy if exists \"team_data_select\" on public.team_data;",
+"drop policy if exists \"team_data_insert\" on public.team_data;",
+"drop policy if exists \"team_data_update\" on public.team_data;",
+"create policy \"team_data_select\" on public.team_data",
+"  for select to anon using (true);",
+"create policy \"team_data_insert\" on public.team_data",
+"  for insert to anon with check (true);",
+"create policy \"team_data_update\" on public.team_data",
+"  for update to anon using (true) with check (true);"
+].join("\n");
+function validateTeamCode(code){
+  return typeof code === "string" && /^[A-Za-z0-9][A-Za-z0-9-]{2,39}$/.test(code.trim());
+}
+function normalizeSyncUrl(url){
+  if(typeof url !== "string") return null;
+  var u = url.trim().replace(/\/+$/,"");
+  if(!/^https:\/\/[^\s/]+(\.[^\s/]+)+([/?#].*)?$/.test(u) &&
+     !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(u)) return null;
+  return u.replace(/[?#].*$/,"");
+}
+/* Czy lokalne dane to coś więcej niż przykładowi gracze ze startu. */
+function hasRealData(data){
+  if(!data) return false;
+  if(Array.isArray(data.matches) && data.matches.length) return true;
+  var players = Array.isArray(data.players) ? data.players : [];
+  if(players.length > 2) return true;
+  return players.some(function(p){ return p.name !== "Adin" && p.name !== "Gość"; });
+}
+/* Payload wysyłany do chmury: tylko dane drużyny, bez konfiguracji sync
+   i bez meczu w toku (ten zostaje lokalny na urządzeniu). */
+function teamPayload(data){
+  return {
+    schemaVersion: data.schemaVersion || SCHEMA_VERSION,
+    players: data.players || [],
+    matches: data.matches || [],
+    updatedAt: typeof data.updatedAt === "number" ? data.updatedAt : 0
+  };
+}
+function createSyncEngine(deps){
+  var timer = null, busy = null;
+  var status = {state:"off", message:"Synchronizacja wyłączona", lastSyncAt:null};
+  function cfg(){ return deps.getConfig() || {}; }
+  function enabled(){
+    var c = cfg();
+    return !!(c.enabled && normalizeSyncUrl(c.url) && c.key && validateTeamCode(c.team));
+  }
+  function emit(state, message){
+    status = {state:state, message:message, lastSyncAt:cfg().lastSyncAt || null};
+    if(deps.onStatus) deps.onStatus(status);
+    return status;
+  }
+  function headers(extra){
+    var c = cfg(), h = {"apikey":c.key};
+    if(extra) Object.keys(extra).forEach(function(k){ h[k] = extra[k]; });
+    return h;
+  }
+  function endpoint(){
+    var c = cfg();
+    return normalizeSyncUrl(c.url) + "/rest/v1/team_data";
+  }
+  function httpError(res){
+    var done=function(txt){
+      var detail="";
+      try{ var j=JSON.parse(txt); detail=j.message||j.hint||j.code||""; }
+      catch(e){ detail=String(txt||"").slice(0,160); }
+      throw new Error("baza odrzuciła zapytanie (HTTP "+res.status+(detail?": "+detail:"")+")");
+    };
+    if(res.text) return res.text().then(done,function(){ done(""); });
+    done("");
+  }
+  function fetchCloud(){
+    var c = cfg();
+    var url = endpoint() + "?team_code=eq." + encodeURIComponent(c.team.trim()) +
+              "&select=data,updated_at";
+    var parse=function(res){
+      if(!res.ok) return httpError(res);
+      return res.json();
+    };
+    return deps.fetchFn(url, {method:"GET", headers:headers()}).then(parse,function(err){
+      if(!isNetworkError(err)) throw err;
+      /* Prostszy wariant bez niestandardowych nagłówków (bez preflight CORS),
+         np. dla podglądów w aplikacjach: klucz jako parametr zapytania. */
+      var simpleUrl = url + "&apikey=" + encodeURIComponent(c.key);
+      return deps.fetchFn(simpleUrl, {method:"GET"}).then(parse);
+    }).then(function(rows){
+      if(!Array.isArray(rows) || !rows.length || !rows[0] || !rows[0].data) return null;
+      var data = rows[0].data;
+      var ts = typeof data.updatedAt === "number" ? data.updatedAt
+             : (Date.parse(rows[0].updated_at) || 0);
+      return {data:data, updatedAt:ts};
+    });
+  }
+  function pushNow(){
+    var local = deps.getLocal();
+    var payload = teamPayload(local.data);
+    var body = {team_code:cfg().team.trim(), data:payload,
+                updated_at:new Date(payload.updatedAt || deps.now()).toISOString()};
+    emit("syncing","Wysyłanie do chmury…");
+    var doPost=function(url,hdrs){
+      return deps.fetchFn(url, {
+        method:"POST", headers:hdrs, body:JSON.stringify(body)
+      }).then(function(res){
+        if(!res.ok) return httpError(res);
+        return res;
+      });
+    };
+    var jsonHeaders={"Content-Type":"application/json",
+                     "Prefer":"resolution=merge-duplicates,return=minimal"};
+    return doPost(endpoint(), headers(jsonHeaders)).catch(function(err){
+      if(!isNetworkError(err)) throw err;
+      return doPost(endpoint() + "?apikey=" + encodeURIComponent(cfg().key), jsonHeaders);
+    }).then(function(res){
+      deps.saveMeta({dirty:false, connected:true, lastSyncAt:deps.now()});
+      emit("synced","Zsynchronizowano");
+      return {action:"pushed"};
+    });
+  }
+  function applyCloud(cloud, note){
+    deps.applyRemote(cloud.data, cloud.updatedAt);
+    deps.saveMeta({dirty:false, connected:true, lastSyncAt:deps.now()});
+    emit("synced", note || "Pobrano dane drużyny z chmury");
+    return {action:"pulled"};
+  }
+  function guardOffline(){
+    if(deps.isOnline()) return false;
+    deps.saveMeta({dirty:true});
+    emit("offline","Offline — zmiany wyślą się po powrocie internetu");
+    return true;
+  }
+  function isNetworkError(err){
+    var m=String(err&&err.message?err.message:err);
+    return /failed to fetch|networkerror|load failed|timeout|abort/i.test(m);
+  }
+  function run(fn){
+    if(busy) return busy;
+    var attempt=function(n){
+      return Promise.resolve().then(fn).catch(function(err){
+        if(isNetworkError(err)&&n<3){
+          emit("syncing","Brak połączenia z bazą — ponawiam ("+n+"/3)…");
+          var wait=deps.delay?deps.delay(n*1200)
+            :new Promise(function(r){ setTimeout(r,n*1200); });
+          return wait.then(function(){ return attempt(n+1); });
+        }
+        throw err;
+      });
+    };
+    busy = attempt(1).then(function(r){ busy = null; return r; },
+      function(err){
+        busy = null;
+        deps.saveMeta({dirty:true});
+        var m=String(err && err.message ? err.message : err);
+        emit("error", isNetworkError(err)
+          ? "Błąd synchronizacji: nie udało się połączyć z bazą ("+m+"). "+
+            "Sprawdź internet; jeśli otwierasz plik z podglądu WhatsAppa, otwórz go w przeglądarce (Chrome/Safari). "+
+            "Dane są zapisane na urządzeniu i wyślą się automatycznie."
+          : "Błąd synchronizacji: " + m);
+        return {action:"error", error:m};
+      });
+    return busy;
+  }
+  function syncNow(){
+    if(!enabled()){ emit("off","Synchronizacja wyłączona"); return Promise.resolve({action:"off"}); }
+    if(guardOffline()) return Promise.resolve({action:"offline"});
+    return run(function(){
+      emit("syncing","Synchronizacja…");
+      return fetchCloud().then(function(cloud){
+        var local = deps.getLocal();
+        var localTs = typeof local.data.updatedAt === "number" ? local.data.updatedAt : 0;
+        if(!cloud) return pushNow();                       // chmura pusta → wyślij lokalne
+        if(!cfg().connected){
+          // pierwsze połączenie z tą drużyną
+          if(!hasRealData(local.data)) return applyCloud(cloud);
+          if(hasRealData(cloud.data) && cloud.updatedAt !== localTs){
+            return deps.confirmChoice().then(function(useCloud){
+              return useCloud ? applyCloud(cloud,"Wybrano wersję z chmury")
+                              : pushNow();
+            });
+          }
+        }
+        if(cloud.updatedAt > localTs)
+          return applyCloud(cloud, cfg().dirty
+            ? "Konflikt: chmura była nowsza — pobrano jej wersję"
+            : "Pobrano nowsze dane drużyny");
+        if(localTs > cloud.updatedAt) return pushNow();
+        deps.saveMeta({dirty:false, connected:true, lastSyncAt:deps.now()});
+        emit("synced","Zsynchronizowano");
+        return {action:"up-to-date"};
+      });
+    });
+  }
+  function pullForce(){
+    if(!enabled()){ emit("off","Synchronizacja wyłączona"); return Promise.resolve({action:"off"}); }
+    if(guardOffline()) return Promise.resolve({action:"offline"});
+    return run(function(){
+      emit("syncing","Pobieranie z chmury…");
+      return fetchCloud().then(function(cloud){
+        if(!cloud){ emit("error","W chmurze nie ma jeszcze danych tej drużyny"); return {action:"empty"}; }
+        var local = deps.getLocal();
+        var localTs = typeof local.data.updatedAt === "number" ? local.data.updatedAt : 0;
+        if(localTs > cloud.updatedAt && hasRealData(local.data)){
+          return deps.confirmChoice().then(function(useCloud){
+            if(!useCloud){ emit("pending","Zostawiono lokalną, nowszą wersję"); return {action:"kept-local"}; }
+            return applyCloud(cloud,"Pobrano wersję z chmury (nadpisano lokalną)");
+          });
+        }
+        return applyCloud(cloud);
+      });
+    });
+  }
+  function pushForce(){
+    if(!enabled()){ emit("off","Synchronizacja wyłączona"); return Promise.resolve({action:"off"}); }
+    if(guardOffline()) return Promise.resolve({action:"offline"});
+    return run(function(){
+      emit("syncing","Wysyłanie do chmury…");
+      return fetchCloud().then(function(cloud){
+        var local = deps.getLocal();
+        var localTs = typeof local.data.updatedAt === "number" ? local.data.updatedAt : 0;
+        if(cloud && cloud.updatedAt > localTs){
+          return deps.confirmChoice().then(function(useCloud){
+            if(useCloud) return applyCloud(cloud,"Wybrano nowszą wersję z chmury");
+            return pushNow();
+          });
+        }
+        return pushNow();
+      });
+    });
+  }
+  function markDirty(){
+    if(!enabled()) return;
+    deps.saveMeta({dirty:true});
+    if(!deps.isOnline()){
+      emit("offline","Offline — zmiany wyślą się po powrocie internetu");
+      return;
+    }
+    emit("pending","Zmiany oczekują na wysłanie…");
+    if(timer) clearTimeout(timer);
+    timer = setTimeout(function(){ timer = null; syncNow(); }, deps.debounceMs || 2000);
+  }
+  function refreshStatus(){
+    if(!enabled()) return emit("off","Synchronizacja wyłączona");
+    if(!deps.isOnline()) return emit("offline","Offline — dane zapisują się na urządzeniu");
+    if(cfg().dirty) return emit("pending","Zmiany oczekują na wysłanie");
+    return emit("synced", cfg().lastSyncAt ? "Zsynchronizowano" : "Gotowa do synchronizacji");
+  }
+  return {syncNow:syncNow, pullForce:pullForce, pushForce:pushForce,
+          markDirty:markDirty, refreshStatus:refreshStatus, enabled:enabled,
+          getStatus:function(){ return status; }};
+}
+if(typeof module !== "undefined" && module.exports){
+  module.exports = {makeDart:makeDart,evaluateVisit:evaluateVisit,
+    isPossibleVisitTotal:isPossibleVisitTotal,checkoutSuggestion:checkoutSuggestion,
+    isCheckoutPossible:isCheckoutPossible,winsNeeded:winsNeeded,createMatch:createMatch,
+    applyVisit:applyVisit,startNextLeg:startNextLeg,undoLast:undoLast,
+    legRemaining:legRemaining,matchScore:matchScore,currentLeg:currentLeg,
+    matchPlayerStats:matchPlayerStats,playerCareerStats:playerCareerStats,
+    playerForm:playerForm,formRanking:formRanking,formLabelFor:formLabelFor,
+    linearTrend:linearTrend,
+    validateTeamCode:validateTeamCode,normalizeSyncUrl:normalizeSyncUrl,
+    hasRealData:hasRealData,teamPayload:teamPayload,createSyncEngine:createSyncEngine,
+    SYNC_SQL:SYNC_SQL,
+    migrateData:migrateData,seedData:seedData};
+}
+</script>
+<script>
+/* ---------------- interfejs ---------------- */
+function $(s,root){ return (root||document).querySelector(s); }
+function $all(s,root){ return Array.prototype.slice.call((root||document).querySelectorAll(s)); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function fmt1(x){ return (Math.round(x*10)/10).toFixed(1).replace(".",","); }
+function fmtPct(x){ return x===null||x===undefined ? "—" : fmt1(x)+"%"; }
+function fmtDate(ts){
+  var d=new Date(ts);
+  return d.toLocaleDateString("pl-PL",{day:"numeric",month:"long",year:"numeric"})+
+    ", "+d.toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"});
+}
+function initials(name){
+  var parts=String(name).trim().split(/\s+/).filter(Boolean);
+  if(!parts.length) return "?";
+  return (parts[0][0]+(parts.length>1?parts[1][0]:"")).toUpperCase();
+}
+function avatarHtml(name,color,cls){
+  return '<span class="avatar '+(cls||"")+'" style="background:'+esc(color||"#f5b82e")+'">'+esc(initials(name))+"</span>";
+}
+
+/* Tarcza dartowa rysowana w SVG (logo aplikacji). */
+function polar(cx,cy,r,deg){ var a=deg*Math.PI/180; return [cx+r*Math.cos(a),cy+r*Math.sin(a)]; }
+function sectorPath(cx,cy,r1,r2,a1,a2){
+  var p1=polar(cx,cy,r2,a1),p2=polar(cx,cy,r2,a2),p3=polar(cx,cy,r1,a2),p4=polar(cx,cy,r1,a1);
+  function f(p){ return p[0].toFixed(1)+" "+p[1].toFixed(1); }
+  return "M"+f(p1)+" A"+r2+" "+r2+" 0 0 1 "+f(p2)+" L"+f(p3)+" A"+r1+" "+r1+" 0 0 0 "+f(p4)+" Z";
+}
+function dartboardSvg(withNumbers){
+  var order=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+  var cx=200,cy=200,s="";
+  s+='<svg viewBox="0 0 400 400" role="img" aria-label="Tarcza dartowa">';
+  s+='<circle cx="200" cy="200" r="197" fill="#101010" stroke="#3a3a3a" stroke-width="3"/>';
+  s+='<circle cx="200" cy="200" r="172" fill="#1b1b1b"/>';
+  for(var i=0;i<20;i++){
+    var a1=-99+i*18, a2=a1+18;
+    var dark=i%2===0;
+    var single=dark?"#17150f":"#e9dcbc";
+    var ring=dark?"#c8102e":"#007a3d";
+    var wire='stroke="#8f8f8f" stroke-width="1"';
+    s+='<path d="'+sectorPath(cx,cy,158,170,a1,a2)+'" fill="'+ring+'" '+wire+'/>';
+    s+='<path d="'+sectorPath(cx,cy,104,158,a1,a2)+'" fill="'+single+'" '+wire+'/>';
+    s+='<path d="'+sectorPath(cx,cy,92,104,a1,a2)+'" fill="'+ring+'" '+wire+'/>';
+    s+='<path d="'+sectorPath(cx,cy,33,92,a1,a2)+'" fill="'+single+'" '+wire+'/>';
+    if(withNumbers){
+      var np=polar(cx,cy,185,-90+i*18);
+      s+='<text x="'+np[0].toFixed(1)+'" y="'+(np[1]+6).toFixed(1)+'" text-anchor="middle" '+
+         'font-size="19" font-weight="800" fill="#f4f4f4" font-family="inherit">'+order[i]+"</text>";
+    }
+  }
+  s+='<circle cx="200" cy="200" r="33" fill="#007a3d" stroke="#8f8f8f"/>';
+  s+='<circle cx="200" cy="200" r="16" fill="#c8102e" stroke="#8f8f8f"/>';
+  s+="</svg>";
+  return s;
+}
+
+/* ---------------- stan aplikacji ---------------- */
+var state=null;
+var syncEngine=null;
+var memoryStore={};
+var storageOK=true;
+function storeGet(k){
+  try{ return localStorage.getItem(k); }
+  catch(e){ storageOK=false; return k in memoryStore?memoryStore[k]:null; }
+}
+function storeSet(k,v){
+  memoryStore[k]=v;
+  try{ localStorage.setItem(k,v); storageOK=true; return true; }
+  catch(e){ storageOK=false; return false; }
+}
+function setSaveBadge(stateName,text){
+  var el=document.getElementById("saveBadge"); if(!el) return;
+  el.className="save-badge "+stateName; el.textContent=text;
+}
+function loadState(){
+  try{
+    var raw=storeGet(STORAGE_KEY);
+    if(raw){
+      var parsed=migrateData(JSON.parse(raw));
+      if(parsed) return parsed;
+    }
+  }catch(e){ /* uszkodzony zapis / brak dostępu — start od zera */ }
+  var seed=seedData();
+  storeSet(STORAGE_KEY,JSON.stringify(seed));
+  return seed;
+}
+function save(opts){
+  var remote=opts&&opts.remote;
+  var localOnly=opts&&opts.localOnly;
+  if(!remote&&!localOnly&&state) state.updatedAt=Date.now();
+  setSaveBadge("busy","Zapisywanie…");
+  var ok=storeSet(STORAGE_KEY,JSON.stringify(state));
+  if(!ok) setSaveBadge("off","Zapis tylko w pamięci — otwórz plik w przeglądarce");
+  else if(!navigator.onLine&&syncConfigured())
+    setSaveBadge("off","Zapisano offline — wyśle się po połączeniu");
+  else setSaveBadge("ok","Zapisano ✓");
+  if(!remote&&!localOnly&&typeof syncEngine!=="undefined"&&syncEngine)
+    syncEngine.markDirty();
+}
+function playerById(id){
+  for(var i=0;i<state.players.length;i++) if(state.players[i].id===id) return state.players[i];
+  return null;
+}
+
+/* ---------------- nawigacja / toast / modal ---------------- */
+var NAV=[
+  {id:"home",label:"Start",icon:'<path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/>'},
+  {id:"game",label:"Gra",icon:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>'},
+  {id:"players",label:"Gracze",icon:'<circle cx="9" cy="8" r="3.6"/><path d="M2.8 20c.6-3.6 3-5.4 6.2-5.4s5.6 1.8 6.2 5.4"/><path d="M15.5 4.9a3.6 3.6 0 0 1 0 6.4M17.8 14.9c2 .7 3.2 2.4 3.6 5.1"/>'},
+  {id:"history",label:"Historia",icon:'<path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.4 17.6v-4h4"/><path d="M12 8v4.2l3 1.8"/>'},
+  {id:"form",label:"Forma",icon:'<path d="M4 17l5-6 4 3 7-8"/><path d="M15 6h5v5"/>'},
+  {id:"stats",label:"Statystyki",icon:'<path d="M5 20V11M11 20V4M17 20v-7M22 20H3" stroke-width="2.4"/>'},
+  {id:"settings",label:"Ustawienia",icon:'<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2.2"/><circle cx="9" cy="16" r="2.2"/>'}
+];
+function navButton(item){
+  return '<button data-go="'+item.id+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '+
+    'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+item.icon+"</svg>"+
+    esc(item.label)+"</button>";
+}
+var currentView="home";
+function showView(name){
+  currentView=name;
+  $all(".view").forEach(function(v){ v.classList.toggle("active",v.id==="view-"+name); });
+  var navName=(name==="match")?"history":name;
+  $all("[data-go]").forEach(function(b){
+    if(b.closest("nav")) b.classList.toggle("active",b.getAttribute("data-go")===navName);
+  });
+  if(name==="home") renderHome();
+  if(name==="game") renderGame();
+  if(name==="players") renderPlayers();
+  if(name==="history") renderHistory();
+  if(name==="form") renderFormRanking();
+  if(name==="stats") renderProfile();
+  if(name==="settings") renderSettings();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+var toastTimer=null;
+function toast(text){
+  var t=$("#toast"); t.textContent=text; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ t.classList.remove("show"); },3200);
+}
+function openModal(html){
+  $("#modalBox").innerHTML=html;
+  $("#modalBg").classList.add("show");
+}
+function closeModal(){ $("#modalBg").classList.remove("show"); $("#modalBox").innerHTML=""; }
+function confirmModal(title,desc,confirmLabel,onConfirm,danger){
+  openModal("<h2>"+esc(title)+'</h2><p class="desc">'+esc(desc)+"</p>"+
+    '<div class="row"><button class="btn ghost" data-modal="cancel">Anuluj</button>'+
+    '<button class="btn '+(danger?"danger":"primary")+'" data-modal="confirm">'+esc(confirmLabel)+"</button></div>");
+  $("#modalBox [data-modal=cancel]").addEventListener("click",closeModal);
+  $("#modalBox [data-modal=confirm]").addEventListener("click",function(){ closeModal(); onConfirm(); });
+}
+
+/* ---------------- opisy meczu ---------------- */
+function configLabel(c){
+  var parts=[String(c.startScore)];
+  parts.push(c.doubleOut?"double out":"bez double out");
+  if(c.doubleIn) parts.push("double in");
+  if(c.setsEnabled){
+    parts.push(formatLabel(c.format,c.legsValue)+" legi w secie");
+    parts.push(formatLabel(c.format,c.setsValue)+" sety");
+  }else{
+    parts.push(formatLabel(c.format,c.legsValue)+" legi");
+  }
+  return parts.join(" · ");
+}
+function finalScoreText(m){
+  var sc=matchScore(m);
+  var vals=m.config.setsEnabled?sc.sets:
+    m.players.map(function(_,i){
+      return m.legs.filter(function(l){ return l.winnerIdx===i; }).length;
+    });
+  if(m.players.length===2) return vals[0]+" : "+vals[1];
+  return m.players.map(function(p,i){ return p.name+" "+vals[i]; }).join(" · ");
+}
+function matchRowHtml(m,withActions){
+  var winner=m.winnerIdx!==null&&m.winnerIdx!==undefined?m.players[m.winnerIdx]:null;
+  var names=m.players.map(function(p){ return esc(p.name); }).join(' <span style="color:var(--muted2)">vs</span> ');
+  var html='<div class="match-row"><div class="grow"><div class="names">'+names+"</div>"+
+    '<div class="meta">'+esc(fmtDate(m.finishedAt||m.createdAt))+" · "+esc(configLabel(m.config))+
+    (winner?' · 🏆 <b style="color:var(--gold2)">'+esc(winner.name)+"</b>":"")+"</div></div>"+
+    '<div class="score num">'+esc(finalScoreText(m))+"</div>";
+  if(withActions){
+    html+='<button class="btn small" data-hact="detail" data-id="'+m.id+'">Szczegóły</button>'+
+          '<button class="icon-btn" data-hact="delete" data-id="'+m.id+'" aria-label="Usuń mecz" title="Usuń mecz">'+
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>';
+  }
+  return html+"</div>";
+}
+
+/* ---------------- START ---------------- */
+function renderHome(){
+  var total180=0,totalLegs=0;
+  state.matches.forEach(function(m){
+    totalLegs+=m.legs.filter(function(l){ return l.winnerIdx!==null; }).length;
+    m.legs.forEach(function(l){ l.visits.forEach(function(v){ if(!v.bust&&v.total===180) total180++; }); });
+  });
+  var boxes=[
+    [state.players.length,"Graczy w drużynie"],
+    [state.matches.length,"Rozegranych meczów"],
+    [totalLegs,"Zakończonych legów"],
+    [total180,"Rzutów 180"]
+  ];
+  $("#homeStats").innerHTML=boxes.map(function(b){
+    return '<div class="stat-box"><div class="v num">'+b[0]+'</div><div class="l">'+b[1]+"</div></div>";
+  }).join("");
+  var am=state.activeMatch;
+  $("#homeResume").innerHTML=am?
+    '<div class="resume-banner"><div class="grow"><b style="font-size:1.1rem">⏸ Mecz w toku:</b> '+
+    esc(am.players.map(function(p){ return p.name; }).join(" vs "))+
+    ' <span style="color:var(--muted)">('+esc(configLabel(am.config))+", wynik "+esc(finalScoreText(am))+")</span></div>"+
+    '<button class="btn green" data-go="game">Kontynuuj mecz</button></div>':"";
+  var recent=state.matches.slice().sort(function(a,b){
+    return (b.finishedAt||b.createdAt)-(a.finishedAt||a.createdAt);
+  }).slice(0,3);
+  $("#homeRecent").innerHTML=recent.length?recent.map(function(m){ return matchRowHtml(m,false); }).join(""):
+    '<div class="card empty"><div class="big">🎯</div><h3>Brak meczów</h3><p>Rozegraj pierwszy mecz, a pojawi się tutaj wraz ze statystykami.</p></div>';
+  $("#homePlayers").innerHTML=state.players.length?
+    '<div class="player-grid">'+state.players.map(function(p){ return playerCardHtml(p,false); }).join("")+"</div>":
+    '<div class="card empty"><div class="big">👥</div><h3>Brak graczy</h3><p>Dodaj graczy w zakładce Gracze.</p></div>';
+}
+
+/* ---------------- GRACZE ---------------- */
+function playerCardHtml(p,withActions){
+  var cs=playerCareerStats(state.matches,p.id);
+  var html='<div class="card player-card" style="--pc:'+esc(p.color)+'">'+
+    '<div class="head">'+avatarHtml(p.name,p.color)+
+    '<div><div class="pname">'+esc(p.name)+'</div><div class="pmeta">'+
+    (cs.matchesPlayed?("Mecze: "+cs.matchesWon+"/"+cs.matchesPlayed+" wygranych"):"Jeszcze bez meczów")+
+    "</div></div></div>"+
+    '<div class="form-line">'+formBadgeHtml(playerForm(state.matches,p.id))+"</div>"+
+    '<div class="mini">'+
+    "<div><div class=\"v num\">"+(cs.darts?fmt1(cs.avg):"—")+'</div><div class="l">Średnia</div></div>'+
+    "<div><div class=\"v num\">"+cs.n180+'</div><div class="l">× 180</div></div>'+
+    "<div><div class=\"v num\">"+fmtPct(cs.checkoutPct)+'</div><div class="l">Checkout</div></div>'+
+    "</div>";
+  if(withActions){
+    html+='<div class="actions">'+
+      '<button class="btn small primary" data-pact="profile" data-id="'+p.id+'">Profil</button>'+
+      '<button class="btn small" data-pact="edit" data-id="'+p.id+'">Edytuj</button>'+
+      '<button class="btn small ghost" data-pact="delete" data-id="'+p.id+'">Usuń</button></div>';
+  }else{
+    html+='<div class="actions"><button class="btn small" data-pact="profile" data-id="'+p.id+'">Profil i wykresy</button></div>';
+  }
+  return html+"</div>";
+}
+function renderPlayers(){
+  $("#playerGrid").innerHTML=state.players.length?
+    state.players.map(function(p){ return playerCardHtml(p,true); }).join(""):
+    '<div class="card empty" style="grid-column:1/-1"><div class="big">👥</div><h3>Brak graczy</h3>'+
+    "<p>Dodaj pierwszego gracza, aby zacząć grę.</p></div>";
+}
+var editingPlayerId=null, editingColor=PLAYER_COLORS[0];
+function openPlayerForm(player){
+  editingPlayerId=player?player.id:null;
+  editingColor=player?player.color:PLAYER_COLORS[state.players.length%PLAYER_COLORS.length];
+  openModal("<h2>"+(player?"Edytuj gracza":"Nowy gracz")+"</h2>"+
+    '<p class="desc">Awatar powstaje z inicjałów na wybranym kolorze.</p>'+
+    '<label class="field"><span>Imię / ksywka</span>'+
+    '<input type="text" id="playerNameInput" maxlength="30" placeholder="np. Adin" value="'+esc(player?player.name:"")+'"></label>'+
+    '<label class="field"><span>Kolor</span></label><div class="color-row" id="colorRow">'+
+    PLAYER_COLORS.map(function(c){
+      return '<button class="color-dot'+(c===editingColor?" sel":"")+'" data-color="'+c+
+        '" style="background:'+c+'" aria-label="Kolor '+c+'"></button>';
+    }).join("")+"</div>"+
+    '<div id="playerFormMsg" class="msg"></div>'+
+    '<div class="row"><button class="btn ghost" data-modal="cancel">Anuluj</button>'+
+    '<button class="btn primary" id="playerSaveBtn">'+(player?"Zapisz zmiany":"Dodaj gracza")+"</button></div>");
+  $("#modalBox [data-modal=cancel]").addEventListener("click",closeModal);
+  $("#colorRow").addEventListener("click",function(e){
+    var b=e.target.closest("[data-color]"); if(!b) return;
+    editingColor=b.getAttribute("data-color");
+    $all(".color-dot",$("#colorRow")).forEach(function(d){
+      d.classList.toggle("sel",d.getAttribute("data-color")===editingColor);
+    });
+  });
+  function doSave(){
+    var name=$("#playerNameInput").value.trim();
+    var msg=$("#playerFormMsg");
+    if(!name){ msg.className="msg err"; msg.textContent="Podaj imię gracza."; return; }
+    var dup=state.players.some(function(p){
+      return p.name.toLowerCase()===name.toLowerCase()&&p.id!==editingPlayerId;
+    });
+    if(dup){ msg.className="msg err"; msg.textContent="Gracz o tej nazwie już istnieje."; return; }
+    if(editingPlayerId){
+      var p=playerById(editingPlayerId);
+      if(p){ p.name=name; p.color=editingColor; }
+      toast("Zapisano gracza "+name+".");
+    }else{
+      state.players.push({id:uid(),name:name,color:editingColor,createdAt:Date.now()});
+      toast("Dodano gracza "+name+".");
+    }
+    save(); closeModal(); renderPlayers(); renderHome();
+  }
+  $("#playerSaveBtn").addEventListener("click",doSave);
+  $("#playerNameInput").addEventListener("keydown",function(e){ if(e.key==="Enter") doSave(); });
+  setTimeout(function(){ var i=$("#playerNameInput"); if(i) i.focus(); },60);
+}
+function deletePlayer(id){
+  var p=playerById(id); if(!p) return;
+  if(state.activeMatch&&state.activeMatch.players.some(function(x){ return x.playerId===id; })){
+    toast("Ten gracz gra w trwającym meczu — najpierw zakończ mecz."); return;
+  }
+  confirmModal("Usunąć gracza "+p.name+"?",
+    "Gracz zniknie z listy i profilu. Zakończone mecze w historii zostaną zachowane.",
+    "Usuń gracza",function(){
+      state.players=state.players.filter(function(x){ return x.id!==id; });
+      setup.selected=setup.selected.filter(function(x){ return x!==id; });
+      save(); renderPlayers(); renderHome(); toast("Usunięto gracza "+p.name+".");
+    },true);
+}
+/* ---------------- NOWY MECZ (setup) ---------------- */
+var setup={selected:[],startScore:501,format:"first",legs:3,sets:2};
+function setupConfig(){
+  return {
+    startScore:setup.startScore,
+    doubleOut:$("#optDoubleOut").checked,
+    doubleIn:$("#optDoubleIn").checked,
+    format:setup.format, legsValue:setup.legs,
+    setsEnabled:$("#optSets").checked, setsValue:setup.sets
+  };
+}
+function renderSetup(){
+  setup.selected=setup.selected.filter(function(id){ return !!playerById(id); });
+  if(!setup.selected.length&&state.players.length>=2){
+    setup.selected=[state.players[0].id,state.players[1].id];
+  }
+  $("#pickGrid").innerHTML=state.players.length?state.players.map(function(p){
+    var ord=setup.selected.indexOf(p.id);
+    return '<button class="pick'+(ord>=0?" sel":"")+'" data-pick="'+p.id+'">'+
+      avatarHtml(p.name,p.color)+'<span class="pn">'+esc(p.name)+"</span>"+
+      '<span class="ord">'+(ord+1)+"</span></button>";
+  }).join(""):
+    '<div class="empty" style="grid-column:1/-1"><h3>Brak graczy</h3><p>Dodaj graczy w zakładce Gracze.</p></div>';
+  $("#setsRow").style.display=$("#optSets").checked?"flex":"none";
+  var c=setupConfig();
+  var legsNeed=winsNeeded(c.format,c.legsValue);
+  $("#legsLabel").textContent=c.setsEnabled?"Legi w secie":"Legi do wygrania";
+  $("#legsHint").textContent=c.format==="best"?
+    ("Best of "+c.legsValue+" = pierwszy do "+legsNeed+" legów."):
+    ("Mecz"+(c.setsEnabled?" (set)":"")+" wygrywa pierwszy do "+legsNeed+" legów.");
+  var names=setup.selected.map(function(id){ return playerById(id).name; });
+  $("#setupSummary").innerHTML=names.length>=2?
+    "<b>"+esc(names.join(" vs "))+"</b><br>"+esc(configLabel(c))+
+    "<br><span style=\"color:var(--muted)\">Zaczyna: "+esc(names[0])+" (potem start lega rotuje).</span>":
+    "Wybierz co najmniej <b>2 graczy</b>, aby rozpocząć mecz.";
+  $("#startMatchBtn").disabled=names.length<2;
+}
+function startMatchFromSetup(){
+  if(setup.selected.length<2){
+    var msg=$("#pickMsg"); msg.className="msg err";
+    msg.textContent="Wybierz co najmniej 2 graczy."; return;
+  }
+  var players=setup.selected.map(playerById);
+  state.activeMatch=createMatch(setupConfig(),players,0);
+  liveUI={mult:1,mode:"dart",quickDarts:3,quickValue:"",quickDouble:false};
+  save({localOnly:true}); renderGame();
+  toast("Mecz rozpoczęty. Powodzenia, "+players[0].name+"!");
+}
+function renderGame(){
+  var am=state.activeMatch;
+  $("#gameSetup").style.display=am?"none":"block";
+  $("#gameLive").style.display=am?"block":"none";
+  if(am) renderLive(); else renderSetup();
+}
+
+/* ---------------- MECZ NA ŻYWO ---------------- */
+var liveUI={mult:1,mode:"dart",quickDarts:3,quickValue:"",quickDouble:false};
+function pipsHtml(label,won,need,cls){
+  if(need>9) return '<span class="lab">'+label+'</span><b class="num">'+won+" / "+need+"</b>";
+  var s='<span class="lab">'+label+"</span>";
+  for(var i=0;i<need;i++) s+='<span class="pip '+(cls||"")+(i<won?" on":"")+'"></span>';
+  return s;
+}
+function currentScored(m){
+  return m.currentDarts.reduce(function(a,d){ return a+d.scoredValue; },0);
+}
+function renderLive(){
+  var m=state.activeMatch; if(!m) return;
+  var leg=currentLeg(m), sc=matchScore(m), cfg=m.config;
+  var legsNeed=winsNeeded(cfg.format,cfg.legsValue);
+  var setsNeed=winsNeeded(cfg.format,cfg.setsValue);
+  var curIdx=m.currentPlayerIdx;
+  var html='<div class="match-top"><div class="title">🎯 '+esc(cfg.startScore)+" · "+
+    esc(configLabel(cfg))+"</div>"+
+    '<span class="badge gold">Leg '+leg.number+(cfg.setsEnabled?" · Set "+leg.setNumber:"")+"</span>"+
+    '<span class="badge grey">Zaczynał leg: '+esc(m.players[leg.starterIdx].name)+"</span>"+
+    '<span class="spacer"></span>'+
+    '<button class="btn small ghost" data-act="abandon">Przerwij mecz</button></div>';
+
+  html+='<div class="scoreboard n'+Math.min(m.players.length,6)+'">';
+  m.players.forEach(function(p,i){
+    var rem=legRemaining(m,leg,i);
+    if(i===curIdx&&m.phase==="playing") rem-=currentScored(m);
+    var st=matchPlayerStats(m,i);
+    var isCur=i===curIdx&&m.phase==="playing";
+    html+='<div class="pcard'+(isCur?" active":"")+'" style="--pc:'+esc(p.color)+'">'+
+      '<div class="who">'+avatarHtml(p.name,p.color)+
+      '<div style="min-width:0"><div class="pname">'+esc(p.name)+"</div>"+
+      '<div class="turn-tag">'+(isCur?"▶ Rzuca teraz":(i===leg.starterIdx?"Zaczynał leg":"&nbsp;"))+"</div></div></div>"+
+      '<div class="remain num">'+rem+' <small>ZOSTAŁO</small></div>'+
+      '<div class="pips">'+pipsHtml("Legi",sc.legs[i],legsNeed,"")+"</div>"+
+      (cfg.setsEnabled?'<div class="pips">'+pipsHtml("Sety",sc.sets[i],setsNeed,"set")+"</div>":"")+
+      '<div class="lstats">'+
+      "<div><div class=\"v num\">"+(st.darts?fmt1(st.avg):"—")+'</div><div class="l">Średnia</div></div>'+
+      "<div><div class=\"v num\">"+(st.f9darts?fmt1(st.first9):"—")+'</div><div class="l">First 9</div></div>'+
+      "<div><div class=\"v num\">"+st.n180+'</div><div class="l">× 180</div></div>'+
+      "<div><div class=\"v num\">"+st.n100+'</div><div class="l">100+</div></div>'+
+      "</div>"+
+      '<div style="margin-top:9px;color:var(--muted);font-size:.85rem">140+: <b class="num" style="color:var(--text)">'+st.n140+
+      "</b> · Najlepszy finish: <b class=\"num\" style=\"color:var(--text)\">"+(st.bestFinish||"—")+"</b></div>"+
+      "</div>";
+  });
+  html+="</div>";
+
+  if(m.phase==="legEnd"||m.phase==="matchEnd"){
+    var winner=m.players[leg.winnerIdx];
+    var isMatch=m.phase==="matchEnd";
+    var title=isMatch?("🏆 "+winner.name+" wygrywa mecz!"):
+      (leg.wonSet?("🎉 "+winner.name+" wygrywa seta "+leg.setNumber+"!"):
+                  ("🎉 "+winner.name+" wygrywa lega "+leg.number+"!"));
+    var winVisit=leg.visits[leg.visits.length-1];
+    html+='<div class="result-banner"><div class="trophy">'+(isMatch?"🏆":"🎯")+"</div>"+
+      "<h2>"+esc(title)+"</h2>"+
+      '<p class="sub">Finish: <b class="num">'+(winVisit?winVisit.finish:"—")+"</b> · Wynik: <b class=\"num\">"+
+      esc(finalScoreText(m))+"</b>"+(cfg.setsEnabled&&!isMatch?" · Sety: "+sc.sets.join(" : "):"")+"</p>"+
+      '<div class="row">'+
+      (isMatch?'<button class="btn green" data-act="finishMatch">Zapisz mecz w historii</button>':
+               '<button class="btn primary" data-act="nextLeg">Następny leg ▶</button>')+
+      '<button class="btn" data-act="undo">↩ Cofnij ostatni rzut</button></div></div>';
+  }else{
+    var cur=m.players[curIdx];
+    var remNow=legRemaining(m,leg,curIdx)-currentScored(m);
+    var dartsLeft=3-m.currentDarts.length;
+    var isIn=leg.inPlayers[curIdx];
+    html+='<div class="card turn-panel">'+
+      '<div class="turn-head">'+avatarHtml(cur.name,cur.color)+
+      '<div><div class="who-now">Rzuca: '+esc(cur.name)+"</div>"+
+      '<div class="sub">Zostało <b class="num" style="color:var(--gold2)">'+remNow+"</b> · lotek w wizycie: "+dartsLeft+
+      (cfg.doubleIn&&!isIn?' · <span style="color:#ff8b96;font-weight:850">najpierw double in!</span>':"")+"</div></div>"+
+      '<div class="dart-slots">'+[0,1,2].map(function(i){
+        var d=m.currentDarts[i];
+        if(!d) return '<div class="dart-slot">·<small>lotka '+(i+1)+"</small></div>";
+        var sub=d.scoredValue!==d.value?("liczy się "+d.scoredValue):("+"+d.scoredValue);
+        return '<div class="dart-slot filled">'+esc(d.label)+"<small>"+esc(sub)+"</small></div>";
+      }).join("")+"</div></div>";
+
+    // podpowiedź checkoutu
+    if(cfg.doubleIn&&!isIn){
+      html+='<div class="checkout-hint"><span class="lab">Double in</span>'+
+        '<span class="note">Traf dowolny double albo bull, aby zacząć punktować w tym legu.</span></div>';
+    }else if(remNow<=(cfg.doubleOut?170:180)&&remNow>0){
+      var sug=checkoutSuggestion(remNow,dartsLeft,cfg.doubleOut);
+      if(sug){
+        html+='<div class="checkout-hint"><span class="lab">Finish '+remNow+'</span><span class="combo">'+
+          sug.map(function(x){ return "<span>"+esc(x)+"</span>"; }).join("")+"</span>"+
+          '<span class="note">w '+sug.length+(sug.length===1?" lotce":" lotkach")+"</span></div>";
+      }else{
+        html+='<div class="checkout-hint"><span class="lab">Finish '+remNow+'</span>'+
+          '<span class="note">Brak finishu w '+dartsLeft+(dartsLeft===1?" lotce":" lotkach")+
+          " — ustaw się na dobry double w następnej wizycie.</span></div>";
+      }
+    }
+
+    html+='<div class="mode-tabs">'+
+      '<button data-act="mode" data-v="dart" class="'+(liveUI.mode==="dart"?"active":"")+'">🎯 Rzut po rzucie</button>'+
+      '<button data-act="mode" data-v="quick" class="'+(liveUI.mode==="quick"?"active":"")+'">⚡ Suma wizyty</button></div>';
+
+    if(liveUI.mode==="dart"){
+      html+='<div class="mult-row">'+
+        '<button class="m1'+(liveUI.mult===1?" active":"")+'" data-act="mult" data-v="1">Single<small>×1</small></button>'+
+        '<button class="m2'+(liveUI.mult===2?" active":"")+'" data-act="mult" data-v="2">Double<small>×2</small></button>'+
+        '<button class="m3'+(liveUI.mult===3?" active":"")+'" data-act="mult" data-v="3">Triple<small>×3</small></button></div>'+
+        '<div class="num-grid">'+
+        Array.apply(null,{length:20}).map(function(_,i){
+          return '<button data-act="num" data-v="'+(i+1)+'">'+(i+1)+"</button>";
+        }).join("")+"</div>"+
+        '<div class="special-row">'+
+        '<button class="b25" data-act="special" data-v="25">25</button>'+
+        '<button class="bbull" data-act="special" data-v="50">BULL 50</button>'+
+        '<button class="bmiss" data-act="special" data-v="0">Pudło 0</button></div>';
+    }else{
+      var notIn=cfg.doubleIn&&!isIn;
+      html+='<div class="quick-row"><div class="grow">'+
+        '<label class="field" style="margin:0"><span>Suma wizyty (0–180)</span>'+
+        '<input type="number" class="quick-total num" id="quickTotal" min="0" max="180" inputmode="numeric" '+
+        'placeholder="np. 85" value="'+esc(liveUI.quickValue)+'"'+(notIn?" disabled":"")+"></label></div>"+
+        '<div><label class="field" style="margin:0"><span>Lotek użyto</span></label>'+
+        '<div class="seg" style="min-width:170px">'+[1,2,3].map(function(n){
+          return '<button data-act="quickDarts" data-v="'+n+'" class="'+(liveUI.quickDarts===n?"active":"")+'">'+n+"</button>";
+        }).join("")+"</div></div></div>"+
+        '<label class="check-line"><input type="checkbox" id="quickDouble" '+(liveUI.quickDouble?"checked":"")+
+        "> Ostatnia lotka to double / bull (finish przy double out)</label>"+
+        '<div class="chip-row">'+[26,41,45,60,81,85,100,140,180].map(function(n){
+          return '<button class="chip num" data-act="quickChip" data-v="'+n+'">'+n+"</button>";
+        }).join("")+"</div>"+
+        (notIn?'<div class="msg err">Przy double in wpisz rzuty pojedynczo, aż gracz wejdzie doublem.</div>':"")+
+        '<div id="quickMsg" class="msg"></div>';
+    }
+    html+='<div class="pad-actions">'+
+      '<button class="btn" data-act="undo">↩ Cofnij</button>'+
+      (liveUI.mode==="quick"?
+        '<button class="btn green" data-act="quickSubmit">Zatwierdź wizytę</button>':
+        '<button class="btn ghost" data-act="missVisit">Cała wizyta: 0</button>')+
+      "</div></div>";
+  }
+
+  // ostatnie wizyty bieżącego lega
+  if(leg.visits.length){
+    html+='<div class="card last-visits"><h3 style="font-weight:920;margin-bottom:6px">Wizyty w legu '+leg.number+"</h3>"+
+      leg.visits.slice(-8).reverse().map(function(v){
+        var dartsTxt=v.quick?("suma z "+v.dartsCount+" lotek"):
+          v.darts.map(function(d){ return d.label; }).join(" · ");
+        var cls=v.bust?"bust":(v.total>=100?"big":"");
+        var val=v.bust?"BUST":(v.win?("🏁 "+v.total):String(v.total));
+        return '<div class="visit-line"><span class="vn">'+esc(m.players[v.playerIdx].name)+"</span>"+
+          '<span class="vd">'+esc(dartsTxt)+" · zostało "+v.remainingAfter+"</span>"+
+          '<span class="vt num '+cls+'">'+esc(val)+"</span></div>";
+      }).join("")+"</div>";
+  }
+  $("#gameLive").innerHTML=html;
+}
+function show180(){
+  var el=$("#big180");
+  el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
+  setTimeout(function(){ el.classList.remove("show"); },900);
+}
+function commitCurrentVisit(m,outcome){
+  var leg=currentLeg(m), idx=m.currentPlayerIdx;
+  var remBefore=legRemaining(m,leg,idx);
+  var total=currentScored(m);
+  var visit={
+    playerIdx:idx, darts:m.currentDarts.slice(), dartsCount:m.currentDarts.length,
+    total:outcome.bust?0:total, enteredTotal:total,
+    bust:!!outcome.bust, win:!!outcome.win,
+    finish:outcome.win?remBefore:null,
+    remainingBefore:remBefore,
+    remainingAfter:outcome.bust?remBefore:remBefore-total,
+    checkoutAttempt:m.currentDarts.some(function(d){ return d.checkoutChance; })||!!outcome.win,
+    inBefore:m.currentDarts.length?m.currentDarts[0].inBefore:leg.inPlayers[idx],
+    inAfter:leg.inPlayers[idx], quick:false, reason:outcome.reason||""
+  };
+  applyVisit(m,visit);
+  if(outcome.bust) toast("💥 BUST — "+outcome.reason+". Wizyta anulowana.");
+  else if(!outcome.win&&total===180) show180();
+  else if(outcome.win&&m.phase==="playing") toast("Finish!");
+  save({localOnly:true}); renderLive();
+}
+function throwDart(dart){
+  var m=state.activeMatch; if(!m||m.phase!=="playing") return;
+  var leg=currentLeg(m), idx=m.currentPlayerIdx, cfg=m.config;
+  var remBeforeDart=legRemaining(m,leg,idx)-currentScored(m);
+  var inBefore=leg.inPlayers[idx];
+  var scored=inBefore?dart.value:(dart.isDouble?dart.value:0);
+  var chance=inBefore&&isCheckoutPossible(remBeforeDart,3-m.currentDarts.length,cfg.doubleOut);
+  if(!inBefore&&dart.isDouble) leg.inPlayers[idx]=true;
+  var d={base:dart.base,mult:dart.mult,value:dart.value,label:dart.label,
+         isDouble:dart.isDouble,scoredValue:scored,inBefore:inBefore,checkoutChance:chance};
+  m.currentDarts.push(d);
+  liveUI.mult=1;
+  var outcome=evaluateVisit(remBeforeDart,scored,cfg.doubleOut,dart.isDouble&&scored>0);
+  if(outcome.bust||outcome.win||m.currentDarts.length>=3){
+    commitCurrentVisit(m,outcome);
+  }else{
+    save({localOnly:true}); renderLive();
+  }
+}
+function submitQuickVisit(){
+  var m=state.activeMatch; if(!m||m.phase!=="playing") return;
+  var leg=currentLeg(m), idx=m.currentPlayerIdx, cfg=m.config;
+  var msg=$("#quickMsg");
+  function err(t){ if(msg){ msg.className="msg err"; msg.textContent=t; } }
+  var total=parseInt(liveUI.quickValue,10);
+  if(isNaN(total)||String(liveUI.quickValue).trim()==="") return err("Wpisz sumę wizyty.");
+  if(total<0||total>180) return err("Suma wizyty musi być między 0 a 180.");
+  if(!isPossibleVisitTotal(total,liveUI.quickDarts)){
+    return err("Wynik "+total+" jest niemożliwy przy "+liveUI.quickDarts+
+      (liveUI.quickDarts===1?" lotce.":" lotkach.")+" Sprawdź wpis.");
+  }
+  var remBefore=legRemaining(m,leg,idx);
+  var outcome=evaluateVisit(remBefore,total,cfg.doubleOut,liveUI.quickDouble);
+  if(outcome.win&&cfg.doubleOut&&liveUI.quickDarts===1&&!(total===50||(total%2===0&&total<=40))){
+    return err("Finish jedną lotką przy double out musi być doublem albo bullem.");
+  }
+  var visit={
+    playerIdx:idx,darts:[],dartsCount:liveUI.quickDarts,
+    total:outcome.bust?0:total,enteredTotal:total,
+    bust:!!outcome.bust,win:!!outcome.win,
+    finish:outcome.win?remBefore:null,
+    remainingBefore:remBefore,
+    remainingAfter:outcome.bust?remBefore:remBefore-total,
+    checkoutAttempt:isCheckoutPossible(remBefore,liveUI.quickDarts,cfg.doubleOut)||!!outcome.win,
+    inBefore:leg.inPlayers[idx],inAfter:leg.inPlayers[idx],quick:true,
+    reason:outcome.reason||""
+  };
+  applyVisit(m,visit);
+  liveUI.quickValue=""; liveUI.quickDouble=false; liveUI.quickDarts=3;
+  if(outcome.bust) toast("💥 BUST — "+outcome.reason+". Wizyta anulowana.");
+  else if(!outcome.win&&total===180) show180();
+  save({localOnly:true}); renderLive();
+}
+function handleLiveAction(act,v){
+  var m=state.activeMatch;
+  if(act==="mode"){ liveUI.mode=v; renderLive(); return; }
+  if(act==="mult"){ liveUI.mult=parseInt(v,10); renderLive(); return; }
+  if(act==="num"){ throwDart(makeDart(parseInt(v,10),liveUI.mult)); return; }
+  if(act==="special"){ throwDart(makeDart(parseInt(v,10),1)); return; }
+  if(act==="missVisit"){
+    // dobij wizytę pudłami (uwzględnia już rzucone lotki)
+    while(m&&m.phase==="playing"&&m.currentDarts.length<3){
+      var before=m.currentDarts.length;
+      throwDart(makeDart(0,1));
+      if(m.currentDarts.length===before) break; // wizyta zapisana
+    }
+    return;
+  }
+  if(act==="quickDarts"){ liveUI.quickDarts=parseInt(v,10); renderLive(); return; }
+  if(act==="quickChip"){ liveUI.quickValue=v; renderLive();
+    var i=$("#quickTotal"); if(i) i.focus(); return; }
+  if(act==="quickSubmit"){ submitQuickVisit(); return; }
+  if(act==="undo"){
+    if(!m) return;
+    var r=undoLast(m);
+    toast(r==="dart"?"Cofnięto lotkę.":(r==="visit"?"Cofnięto ostatnią wizytę.":"Nie ma czego cofać."));
+    save({localOnly:true}); renderLive(); return;
+  }
+  if(act==="nextLeg"){ startNextLeg(m); save({localOnly:true}); renderLive();
+    toast("Leg "+currentLeg(m).number+" — zaczyna "+m.players[currentLeg(m).starterIdx].name+"."); return; }
+  if(act==="finishMatch"){
+    m.status="finished"; m.finishedAt=Date.now();
+    state.matches.push(m); state.activeMatch=null; save();
+    toast("🏆 Mecz zapisany w historii.");
+    openMatchDetail(m.id); return;
+  }
+  if(act==="abandon"){
+    confirmModal("Przerwać mecz?","Trwający mecz zostanie usunięty i nie trafi do historii.",
+      "Przerwij mecz",function(){
+        state.activeMatch=null; save(); renderGame(); toast("Mecz przerwany.");
+      },true);
+    return;
+  }
+}
+/* ---------------- HISTORIA ---------------- */
+function renderHistory(){
+  var list=state.matches.slice().sort(function(a,b){
+    return (b.finishedAt||b.createdAt)-(a.finishedAt||a.createdAt);
+  });
+  $("#historyList").innerHTML=list.length?list.map(function(m){ return matchRowHtml(m,true); }).join(""):
+    '<div class="card empty"><div class="big">🗂️</div><h3>Brak zakończonych meczów</h3>'+
+    "<p>Po zakończeniu meczu znajdziesz go tutaj ze szczegółami każdego lega.</p></div>";
+}
+function openMatchDetail(id){
+  var m=null;
+  state.matches.forEach(function(x){ if(x.id===id) m=x; });
+  if(!m){ showView("history"); return; }
+  var winner=m.winnerIdx!==null?m.players[m.winnerIdx]:null;
+  var rows=m.players.map(function(p,i){
+    var st=matchPlayerStats(m,i);
+    return "<tr><td data-l=\"Gracz\"><b>"+esc(p.name)+"</b>"+(winner&&i===m.winnerIdx?" 🏆":"")+"</td>"+
+      '<td data-l="Średnia" class="num">'+(st.darts?fmt1(st.avg):"—")+"</td>"+
+      '<td data-l="First 9" class="num">'+(st.f9darts?fmt1(st.first9):"—")+"</td>"+
+      '<td data-l="180" class="num">'+st.n180+"</td>"+
+      '<td data-l="140+" class="num">'+st.n140+"</td>"+
+      '<td data-l="100+" class="num">'+st.n100+"</td>"+
+      '<td data-l="Najlepszy finish" class="num">'+(st.bestFinish||"—")+"</td>"+
+      '<td data-l="Checkout" class="num">'+fmtPct(st.checkoutPct)+
+        ' <span style="color:var(--muted)">('+st.finishes+"/"+st.attempts+")</span></td>"+
+      '<td data-l="Legi" class="num">'+st.legsWon+"</td></tr>";
+  }).join("");
+  var legsHtml=m.legs.map(function(leg){
+    return '<div class="leg-block"><h3>Leg '+leg.number+
+      (m.config.setsEnabled?" · Set "+leg.setNumber:"")+
+      ' <span style="color:var(--muted);font-weight:700;font-size:.9rem">zaczynał '+
+      esc(m.players[leg.starterIdx].name)+
+      (leg.winnerIdx!==null?" · wygrał "+esc(m.players[leg.winnerIdx].name):"")+"</span></h3>"+
+      leg.visits.map(function(v){
+        var dartsTxt=v.quick?("suma z "+v.dartsCount+" lotek"):
+          v.darts.map(function(d){ return d.label; }).join(" · ");
+        var cls=v.bust?"bust":(v.total>=100?"big":"");
+        var val=v.bust?"BUST":(v.win?("🏁 "+v.total):String(v.total));
+        return '<div class="visit-line"><span class="vn">'+esc(m.players[v.playerIdx].name)+"</span>"+
+          '<span class="vd">'+esc(dartsTxt)+" · "+v.remainingBefore+" → "+v.remainingAfter+"</span>"+
+          '<span class="vt num '+cls+'">'+esc(val)+"</span></div>";
+      }).join("")+"</div>";
+  }).join("");
+  $("#matchDetail").innerHTML=
+    '<button class="btn small ghost" data-hact="back">← Wróć do historii</button>'+
+    '<div class="card" style="margin-top:16px">'+
+    '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">'+
+    '<div style="flex:1;min-width:220px"><h2 style="font-size:1.6rem;font-weight:970">'+
+    esc(m.players.map(function(p){ return p.name; }).join(" vs "))+"</h2>"+
+    '<div style="color:var(--muted);margin-top:4px">'+esc(fmtDate(m.finishedAt||m.createdAt))+
+    " · "+esc(configLabel(m.config))+
+    (winner?' · 🏆 <b style="color:var(--gold2)">'+esc(winner.name)+"</b>":"")+"</div></div>"+
+    '<div class="num" style="font-size:2.6rem;font-weight:980;color:var(--gold2)">'+esc(finalScoreText(m))+"</div></div>"+
+    '<div class="table-scroll" style="margin-top:16px"><table class="stats"><thead><tr>'+
+    "<th>Gracz</th><th>Średnia</th><th>First 9</th><th>180</th><th>140+</th><th>100+</th>"+
+    "<th>Najlepszy finish</th><th>Checkout</th><th>Legi</th></tr></thead><tbody>"+rows+
+    "</tbody></table></div>"+legsHtml+
+    '<div style="margin-top:22px"><button class="btn danger small" data-hact="delete" data-id="'+m.id+
+    '">Usuń ten mecz</button></div></div>';
+  showView("match");
+}
+function deleteMatch(id){
+  confirmModal("Usunąć mecz z historii?",
+    "Mecz i jego statystyki zostaną trwale usunięte. Tej operacji nie można cofnąć.",
+    "Usuń mecz",function(){
+      state.matches=state.matches.filter(function(x){ return x.id!==id; });
+      save(); toast("Mecz usunięty.");
+      if(currentView==="match") showView("history"); else renderHistory();
+    },true);
+}
+
+/* ---------------- WYKRESY (SVG, bez bibliotek) ---------------- */
+function lineChartSvg(points,opts){
+  opts=opts||{};
+  if(!points.length) return '<div class="chart-empty">'+esc(opts.empty||"Brak danych.")+"</div>";
+  var W=560,H=250,pl=46,pr=16,pt=18,pb=34;
+  var vals=points.map(function(p){ return p.y; });
+  var min=opts.ymin!==undefined?opts.ymin:Math.min.apply(null,vals);
+  var max=opts.ymax!==undefined?opts.ymax:Math.max.apply(null,vals);
+  if(max-min<4){ var mid=(max+min)/2; min=Math.max(0,mid-4); max=mid+4; }
+  var pad=(max-min)*0.12; if(opts.ymin===undefined) min=Math.max(0,min-pad);
+  if(opts.ymax===undefined) max=max+pad;
+  function X(i){ return points.length===1?(pl+(W-pl-pr)/2):pl+(W-pl-pr)*i/(points.length-1); }
+  function Y(v){ return pt+(H-pt-pb)*(1-(v-min)/(max-min)); }
+  var s='<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="'+esc(opts.title||"Wykres")+'">';
+  for(var g=0;g<=4;g++){
+    var gv=min+(max-min)*g/4, gy=Y(gv);
+    s+='<line x1="'+pl+'" y1="'+gy+'" x2="'+(W-pr)+'" y2="'+gy+'" stroke="#26365a" stroke-width="1"/>'+
+       '<text x="'+(pl-7)+'" y="'+(gy+4)+'" text-anchor="end" font-size="11.5" fill="#9db0d4">'+
+       esc(opts.fmt?opts.fmt(gv):fmt1(gv))+"</text>";
+  }
+  if(points.length>1){
+    var path=points.map(function(p,i){ return (i?"L":"M")+X(i).toFixed(1)+" "+Y(p.y).toFixed(1); }).join(" ");
+    var area=path+" L"+X(points.length-1).toFixed(1)+" "+(H-pb)+" L"+X(0).toFixed(1)+" "+(H-pb)+" Z";
+    s+='<path d="'+area+'" fill="'+(opts.color||"#f5b82e")+'" opacity="0.14"/>';
+    s+='<path d="'+path+'" fill="none" stroke="'+(opts.color||"#f5b82e")+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+  }
+  if(opts.trend&&points.length>1){
+    var tr=linearTrend(points.map(function(p){ return p.y; }));
+    function clampY(v){ return Math.max(min,Math.min(max,v)); }
+    s+='<line x1="'+X(0)+'" y1="'+Y(clampY(tr.intercept))+'" x2="'+X(points.length-1)+
+       '" y2="'+Y(clampY(tr.intercept+tr.slope*(points.length-1)))+
+       '" stroke="#e8e3d5" stroke-width="2" stroke-dasharray="7 6" opacity="0.75"/>';
+  }
+  points.forEach(function(p,i){
+    var hi=opts.highlightFrom!==undefined&&i>=opts.highlightFrom;
+    s+='<circle cx="'+X(i)+'" cy="'+Y(p.y)+'" r="'+(hi?6.5:5)+'" fill="'+
+       (hi?(opts.highlightColor||"#34e39a"):"#0b1120")+'" stroke="'+
+       (hi?(opts.highlightColor||"#34e39a"):(opts.color||"#f5b82e"))+'" stroke-width="3"/>';
+    s+='<text x="'+X(i)+'" y="'+(Y(p.y)-11)+'" text-anchor="middle" font-size="12" font-weight="800" fill="#f2f6ff">'+
+       esc(opts.fmt?opts.fmt(p.y):fmt1(p.y))+"</text>";
+    s+='<text x="'+X(i)+'" y="'+(H-12)+'" text-anchor="middle" font-size="11.5" fill="#9db0d4">'+esc(p.x)+"</text>";
+  });
+  return s+"</svg>"+(points.length===1?
+    '<p style="color:var(--muted);font-size:.87rem;text-align:center">Jeden mecz — trend pojawi się po kolejnych meczach.</p>':"");
+}
+function barChartSvg(cats,opts){
+  opts=opts||{};
+  var total=cats.reduce(function(a,c){ return a+c.value; },0);
+  if(!total) return '<div class="chart-empty">'+esc(opts.empty||"Brak danych.")+"</div>";
+  var W=560,H=250,pl=16,pr=16,pt=30,pb=38;
+  var max=Math.max.apply(null,cats.map(function(c){ return c.value; }));
+  if(opts.ymax) max=opts.ymax;
+  var slot=(W-pl-pr)/cats.length, bw=Math.min(74,slot*0.62);
+  var s='<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="'+esc(opts.title||"Wykres słupkowy")+'">';
+  s+='<line x1="'+pl+'" y1="'+(H-pb)+'" x2="'+(W-pr)+'" y2="'+(H-pb)+'" stroke="#33497a" stroke-width="1.5"/>';
+  cats.forEach(function(c,i){
+    var h=max?(H-pt-pb)*c.value/max:0;
+    var x=pl+slot*i+(slot-bw)/2, y=H-pb-h;
+    s+='<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw+'" height="'+Math.max(h,2)+
+       '" rx="7" fill="'+(c.color||opts.color||"#22b8cf")+'"/>';
+    s+='<text x="'+(x+bw/2)+'" y="'+(y-8)+'" text-anchor="middle" font-size="13.5" font-weight="850" fill="#f2f6ff">'+
+       esc(opts.fmt?opts.fmt(c.value):String(c.value))+"</text>";
+    s+='<text x="'+(x+bw/2)+'" y="'+(H-14)+'" text-anchor="middle" font-size="12" fill="#9db0d4">'+esc(c.label)+"</text>";
+  });
+  return s+"</svg>";
+}
+function donutSvg(won,lost){
+  var total=won+lost;
+  if(!total) return '<div class="chart-empty">Brak zakończonych legów — rozegraj pierwszy mecz.</div>';
+  var r=78,c=2*Math.PI*r,frac=won/total;
+  return '<svg viewBox="0 0 220 220" style="max-width:240px;margin:0 auto" role="img" aria-label="Bilans legów">'+
+    '<circle cx="110" cy="110" r="'+r+'" fill="none" stroke="#e8404f" stroke-width="30" opacity="0.85"/>'+
+    '<circle cx="110" cy="110" r="'+r+'" fill="none" stroke="#22c07a" stroke-width="30" '+
+    'stroke-dasharray="'+(c*frac).toFixed(1)+" "+c.toFixed(1)+'" transform="rotate(-90 110 110)"/>'+
+    '<text x="110" y="106" text-anchor="middle" font-size="34" font-weight="900" fill="#f2f6ff">'+fmt1(frac*100)+'%</text>'+
+    '<text x="110" y="132" text-anchor="middle" font-size="13" fill="#9db0d4">wygranych legów</text></svg>'+
+    '<div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap;font-weight:800">'+
+    '<span><span style="color:#34e39a">●</span> Wygrane: '+won+"</span>"+
+    '<span><span style="color:#ff8b96">●</span> Przegrane: '+lost+"</span></div>";
+}
+
+
+/* ---------------- FORMA (UI) ---------------- */
+function fmtSigned1(x){
+  var v=Math.round(x*10)/10;
+  return (v>0?"+":(v<0?"−":""))+fmt1(Math.abs(v));
+}
+function fmtSignedPct(x){
+  if(x===null||x===undefined) return "";
+  var v=Math.round(x);
+  return " ("+(v>0?"+":(v<0?"−":""))+Math.abs(v)+"%)";
+}
+function formArrow(f){ return f.direction==="up"?"▲":(f.direction==="down"?"▼":"→"); }
+function formBadgeHtml(f){
+  if(!f.enough)
+    return '<span class="form-badge none">→ Forma: za mało meczów</span>';
+  return '<span class="form-badge '+f.direction+'">'+formArrow(f)+" "+
+    fmtSigned1(f.delta)+" pkt"+fmtSignedPct(f.deltaPct)+" · "+esc(f.label)+"</span>";
+}
+function wlHtml(f){
+  if(!f.results.length) return "";
+  var chips=f.results.map(function(r){
+    return '<span class="'+(r==="W"?"w":"l")+'">'+r+"</span>";
+  }).join("");
+  var streakTxt=f.streak&&f.streak.count>=2?
+    ' <span style="color:var(--muted);font-size:.85rem">seria: '+f.streak.count+"× "+
+    (f.streak.type==="W"?"wygrana":"porażka")+"</span>":"";
+  return '<span class="wl" title="Ostatnie mecze (W = wygrana, L = porażka)">'+chips+"</span>"+streakTxt;
+}
+function sparklineSvg(values,color){
+  if(!values.length) return '<span style="color:var(--muted2);font-size:.85rem">brak meczów</span>';
+  var W=132,H=40,pad=5;
+  var min=Math.min.apply(null,values),max=Math.max.apply(null,values);
+  if(max-min<4){ var mid=(max+min)/2; min=mid-2; max=mid+2; }
+  function X(i){ return values.length===1?W/2:pad+(W-2*pad)*i/(values.length-1); }
+  function Y(v){ return pad+(H-2*pad)*(1-(v-min)/(max-min)); }
+  var s='<svg class="spark" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+" "+H+
+    '" role="img" aria-label="Średnia z ostatnich meczów">';
+  if(values.length>1){
+    s+='<polyline fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="'+
+      values.map(function(v,i){ return X(i).toFixed(1)+","+Y(v).toFixed(1); }).join(" ")+'"/>';
+  }
+  values.forEach(function(v,i){
+    var last=i===values.length-1;
+    s+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="'+(last?4:2.6)+
+      '" fill="'+(last?color:"#0b1120")+'" stroke="'+color+'" stroke-width="2"/>';
+  });
+  return s+"</svg>";
+}
+function renderFormRanking(){
+  var rows=formRanking(state.players,state.matches);
+  if(!rows.length){
+    $("#formRanking").innerHTML='<div class="card empty"><div class="big">👥</div><h3>Brak graczy</h3>'+
+      "<p>Dodaj graczy w zakładce Gracze, a ranking formy pojawi się tutaj.</p></div>";
+    return;
+  }
+  var pos=0;
+  $("#formRanking").innerHTML=rows.map(function(r){
+    var p=r.player,f=r.form;
+    if(f.enough) pos++;
+    var meta=f.enough?
+      ("Ostatnie "+f.recentCount+(f.recentCount===1?" mecz":" mecze")+": średnia <b>"+fmt1(f.recent.avg)+
+       "</b> · wcześniej ("+f.earlierCount+"): <b>"+fmt1(f.earlier.avg)+"</b>"+
+       (f.preliminary?" · ocena wstępna":"")):
+      "Za mało meczów, żeby ocenić formę — zagraj co najmniej 2 mecze (ma: "+f.matches+").";
+    return '<div class="card rank-row'+(f.enough?"":" dim")+'">'+
+      '<div class="pos num">'+(f.enough?pos:"—")+"</div>"+
+      avatarHtml(p.name,p.color)+
+      '<div class="grow"><div class="rname">'+esc(p.name)+"</div>"+
+      '<div class="rmeta">'+meta+"</div>"+
+      '<div style="margin-top:6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">'+
+      formBadgeHtml(f)+wlHtml(f)+"</div></div>"+
+      sparklineSvg(f.avgs.slice(-8),p.color)+
+      '<button class="btn small" data-pact="profile" data-id="'+p.id+'">Profil</button>'+
+      "</div>";
+  }).join("");
+}
+function formMetricHtml(label,m,fmt,suffix){
+  var d=m.delta;
+  var cls=d===null?"flat-t":(d>0.05?"up-t":(d<-0.05?"down-t":"flat-t"));
+  var arrow=d===null?"":(d>0.05?"▲ ":(d<-0.05?"▼ ":"→ "));
+  return '<div class="form-metric"><div class="ml">'+esc(label)+'</div>'+
+    '<div class="mv num">'+(m.recent===null?"—":fmt(m.recent))+'</div>'+
+    '<div class="md '+cls+'">'+(d===null?"brak danych do porównania":
+      arrow+fmtSigned1(d)+(suffix||""))+"</div>"+
+    '<div class="mvs">wcześniej: '+(m.earlier===null?"—":fmt(m.earlier))+"</div></div>";
+}
+function formCardHtml(p){
+  var f=playerForm(state.matches,p.id);
+  if(!f.enough){
+    return '<div class="card form-card" style="--fc:#9db0d4"><h3 style="font-size:1.15rem;font-weight:920">📈 Forma</h3>'+
+      '<p style="color:var(--muted);margin-top:8px">Za mało meczów, żeby ocenić formę — zagraj co najmniej 2 mecze. '+
+      "Po kolejnych meczach zobaczysz tu, czy forma rośnie, czy spada.</p>"+
+      (f.results.length?'<div style="margin-top:10px">'+wlHtml(f)+"</div>":"")+"</div>";
+  }
+  var color=f.direction==="up"?"#34e39a":(f.direction==="down"?"#ff8b96":"#9db0d4");
+  return '<div class="card form-card" style="--fc:'+color+'">'+
+    '<div class="form-head"><div class="big-arrow" style="color:'+color+'">'+formArrow(f)+"</div>"+
+    '<div><div class="flabel">'+esc(f.label)+"</div>"+
+    '<div class="fdelta" style="color:'+color+'">'+fmtSigned1(f.delta)+" pkt średniej"+
+    fmtSignedPct(f.deltaPct)+"</div>"+
+    '<div style="color:var(--muted)">Ostatnie '+f.recentCount+(f.recentCount===1?" mecz":" mecze")+
+    " vs "+f.earlierCount+" wcześniejszych"+
+    (f.preliminary?" · <b>ocena wstępna</b> (mało meczów)":"")+"</div></div>"+
+    '<div style="margin-left:auto">'+wlHtml(f)+"</div></div>"+
+    '<div class="form-grid">'+
+    formMetricHtml("Średnia 3-lotkowa",f.metrics.avg,function(v){ return fmt1(v); }," pkt")+
+    formMetricHtml("Checkout %",f.metrics.checkout,function(v){ return fmt1(v)+"%"; }," p.p.")+
+    formMetricHtml("Wygrane legi %",f.metrics.legs,function(v){ return fmt1(v)+"%"; }," p.p.")+
+    "</div></div>";
+}
+
+/* ---------------- PROFIL GRACZA ---------------- */
+var profilePlayerId=null;
+function renderProfile(){
+  var sel=$("#profileSelect");
+  if(!state.players.length){
+    sel.innerHTML="";
+    $("#profileBody").innerHTML='<div class="card empty"><div class="big">👥</div><h3>Brak graczy</h3>'+
+      "<p>Dodaj gracza, aby zobaczyć jego profil i wykresy.</p></div>";
+    return;
+  }
+  if(!profilePlayerId||!playerById(profilePlayerId)) profilePlayerId=state.players[0].id;
+  sel.innerHTML=state.players.map(function(p){
+    return '<option value="'+p.id+'"'+(p.id===profilePlayerId?" selected":"")+">"+esc(p.name)+"</option>";
+  }).join("");
+  var p=playerById(profilePlayerId);
+  var cs=playerCareerStats(state.matches,p.id);
+  var kpis=[
+    [cs.matchesPlayed?cs.matchesWon+" / "+cs.matchesPlayed:"0","Mecze wygrane / rozegrane"],
+    [fmtPct(cs.legsWinPct),"Wygranych legów"],
+    [cs.darts?fmt1(cs.avg):"—","Średnia 3-lotkowa"],
+    [cs.f9darts?fmt1(cs.first9):"—","Średnia first 9"],
+    [fmtPct(cs.checkoutPct),"Checkout ("+cs.finishes+"/"+cs.attempts+")"],
+    [cs.bestFinish||"—","Najwyższy finish"],
+    [cs.n180,"Rzutów 180"],
+    [cs.bestLeg!==null?cs.bestLeg+" lotek":"—","Najlepszy leg"]
+  ];
+  var pf=playerForm(state.matches,p.id);
+  var trend=cs.perMatch.filter(function(x){ return x.darts>0; }).map(function(x,i){
+    return {x:"M"+(i+1),y:Math.round(x.avg*10)/10};
+  });
+  var checkoutPts=cs.perMatch.filter(function(x){ return x.attempts>0; }).map(function(x,i){
+    return {label:"M"+(i+1),value:Math.round(x.checkoutPct),color:"#8b6cf0"};
+  });
+  var distLabels=["0–59","60–99","100–139","140–179","180"];
+  var distColors=["#5b6f96","#22b8cf","#34e39a","#f5b82e","#e8404f"];
+  $("#profileBody").innerHTML=
+    '<div class="card"><div class="profile-head">'+avatarHtml(p.name,p.color)+
+    "<div><h2>"+esc(p.name)+'</h2><div style="color:var(--muted)">'+
+    (cs.matchesPlayed?("Rozegrane mecze: "+cs.matchesPlayed+" · wygrane: "+cs.matchesWon+
+      " · legi: "+cs.legsWon+"–"+cs.legsLost):"Brak zakończonych meczów — statystyki pojawią się po pierwszej grze.")+
+    "</div></div></div>"+
+    '<div class="kpi-grid">'+kpis.map(function(k){
+      return '<div class="stat-box"><div class="v num">'+esc(String(k[0]))+'</div><div class="l">'+esc(k[1])+"</div></div>";
+    }).join("")+"</div></div>"+
+    formCardHtml(p)+
+    '<div class="grid2" style="margin-top:16px">'+
+    '<div class="card chart-card"><h3>Trend średniej 3-lotkowej</h3>'+
+    '<p class="csub">Średnia z kolejnych meczów (M1 = najstarszy). Przerywana linia = trend, wyróżnione punkty = ostatnie mecze liczone do formy.</p>'+
+    lineChartSvg(trend,{color:p.color,title:"Trend średniej",trend:true,
+      highlightFrom:pf.enough?Math.max(0,trend.length-pf.recentCount):trend.length,
+      highlightColor:pf.direction==="down"?"#e8404f":"#34e39a",
+      empty:"Brak meczów — wykres trendu pojawi się po pierwszym zakończonym meczu."})+"</div>"+
+    '<div class="card chart-card"><h3>Rozkład wizyt</h3>'+
+    '<p class="csub">Ile wizyt zakończyło się danym przedziałem punktów.</p>'+
+    barChartSvg(distLabels.map(function(l,i){
+      return {label:l,value:cs.visitDist[i],color:distColors[i]};
+    }),{title:"Rozkład wizyt",empty:"Brak wizyt — rozkład pojawi się po pierwszym meczu."})+"</div>"+
+    '<div class="card chart-card"><h3>Wygrane vs przegrane legi</h3>'+
+    '<p class="csub">Bilans wszystkich legów w zakończonych meczach.</p>'+
+    donutSvg(cs.legsWon,cs.legsLost)+"</div>"+
+    '<div class="card chart-card"><h3>Checkout % w meczach</h3>'+
+    '<p class="csub">Skuteczność finishów w kolejnych meczach ze szansą na finish.</p>'+
+    barChartSvg(checkoutPts,{title:"Checkout procent",ymax:100,
+      fmt:function(v){ return v+"%"; },
+      empty:"Brak prób finishu — checkout % pojawi się, gdy gracz dostanie szansę zakończenia lega."})+"</div>"+
+    "</div>";
+}
+
+/* ---------------- SYNCHRONIZACJA DRUŻYNY (UI) ----------------
+   Konfiguracja jest wbudowana w plik (SYNC_CONFIG na górze skryptu).
+   Gracze niczego nie wpisują — sync włącza się sama, gdy baza jest
+   podłączona. Lokalnie trzymamy tylko metadane: dirty/lastSync. */
+var SYNC_META_KEY="gospodarze-darta.syncmeta";
+function syncConfigured(){
+  return !!(normalizeSyncUrl(SYNC_CONFIG.supabaseUrl)&&
+    String(SYNC_CONFIG.supabaseAnonKey||"").trim().length>=10&&
+    validateTeamCode(SYNC_CONFIG.teamCode));
+}
+function syncMeta(){
+  var meta={dirty:false,lastSyncAt:null,connected:false};
+  try{
+    var raw=storeGet(SYNC_META_KEY);
+    if(raw){ var p=JSON.parse(raw); if(p&&typeof p==="object") meta=p; }
+  }catch(e){}
+  var fp=(SYNC_CONFIG.supabaseUrl||"")+"|"+(SYNC_CONFIG.teamCode||"");
+  if(meta.fingerprint!==fp){ meta.connected=false; meta.fingerprint=fp; }
+  return meta;
+}
+function saveSyncMeta(patch){
+  var meta=syncMeta();
+  Object.keys(patch).forEach(function(k){ meta[k]=patch[k]; });
+  storeSet(SYNC_META_KEY,JSON.stringify(meta));
+}
+function syncConfigForEngine(){
+  var meta=syncMeta();
+  return {url:SYNC_CONFIG.supabaseUrl,key:String(SYNC_CONFIG.supabaseAnonKey||"").trim(),
+    team:SYNC_CONFIG.teamCode,enabled:syncConfigured(),
+    dirty:!!meta.dirty,lastSyncAt:meta.lastSyncAt||null,connected:!!meta.connected};
+}
+function refreshCurrentView(){
+  if(currentView==="home") renderHome();
+  else if(currentView==="game") renderGame();
+  else if(currentView==="players") renderPlayers();
+  else if(currentView==="history") renderHistory();
+  else if(currentView==="form") renderFormRanking();
+  else if(currentView==="stats") renderProfile();
+  else if(currentView==="settings") renderSyncStatus(syncEngine?syncEngine.getStatus():null);
+}
+function confirmSyncChoice(){
+  return new Promise(function(resolve){
+    openModal("<h2>Którą wersję danych zachować?</h2>"+
+      '<p class="desc">I na tym urządzeniu, i w bazie drużyny są dane. '+
+      "Wybierz wersję, która ma zostać dla całej drużyny — druga zostanie nadpisana.</p>"+
+      '<div class="row"><button class="btn" id="syncKeepLocal">Zostaw z tego urządzenia</button>'+
+      '<button class="btn primary" id="syncUseCloud">Pobierz z bazy drużyny</button></div>');
+    $("#syncUseCloud").addEventListener("click",function(){ closeModal(); resolve(true); });
+    $("#syncKeepLocal").addEventListener("click",function(){ closeModal(); resolve(false); });
+  });
+}
+var SYNC_BADGE={off:"☁️ sync nieaktywna",synced:"☁️ zsynchronizowano",
+  pending:"☁️ oczekuje na wysłanie",syncing:"☁️ synchronizacja…",
+  offline:"☁️ offline",error:"☁️ błąd synchronizacji"};
+function renderSyncStatus(status){
+  var badge=$("#syncBadge");
+  if(badge){
+    var st=status?status.state:(syncConfigured()?"pending":"off");
+    badge.className="sync-badge "+st;
+    badge.textContent=SYNC_BADGE[st]||SYNC_BADGE.off;
+    badge.title=status?status.message:"Synchronizacja drużyny";
+  }
+  var banner=$("#webviewBanner");
+  if(banner){
+    var ua=(navigator.userAgent||"");
+    var inPreview=location.protocol==="file:"||/\bwv\b|WhatsApp/i.test(ua)||!storageOK;
+    var show=!!(status&&status.state==="error"&&inPreview);
+    banner.className="webview-banner"+(show?" show":"");
+  }
+  var el=$("#syncStatusEl");
+  if(el&&status){
+    var meta=syncMeta();
+    el.innerHTML="<b>"+esc(status.message)+"</b>"+
+      (meta.lastSyncAt?'<br><span style="color:var(--muted)">Ostatnia synchronizacja: '+
+        esc(fmtDate(meta.lastSyncAt))+"</span>":"")+
+      '<br><span style="color:var(--muted)">Połączenie: '+(navigator.onLine?"online":"offline")+"</span>";
+  }
+}
+function setupSync(){
+  syncEngine=createSyncEngine({
+    fetchFn:function(url,opts){
+      opts=opts||{};
+      if(typeof AbortController!=="undefined"){
+        var ctl=new AbortController(); opts.signal=ctl.signal;
+        setTimeout(function(){ ctl.abort(); },15000);
+      }
+      return fetch(url,opts);
+    },
+    getConfig:syncConfigForEngine,
+    saveMeta:saveSyncMeta,
+    getLocal:function(){ return {data:state}; },
+    applyRemote:function(data,ts){
+      var active=state?state.activeMatch:null;
+      var merged=migrateData({schemaVersion:data.schemaVersion,players:data.players,
+        matches:data.matches,activeMatch:active,updatedAt:ts,seeded:false});
+      if(merged){ state=merged; save({remote:true}); refreshCurrentView(); }
+    },
+    isOnline:function(){ return navigator.onLine; },
+    now:function(){ return Date.now(); },
+    confirmChoice:confirmSyncChoice,
+    onStatus:renderSyncStatus,
+    debounceMs:1200
+  });
+  window.addEventListener("online",function(){ if(syncEngine) syncEngine.syncNow(); });
+  window.addEventListener("offline",function(){ if(syncEngine) syncEngine.refreshStatus(); });
+  document.addEventListener("visibilitychange",function(){
+    if(!syncEngine) return;
+    if(document.visibilityState==="visible") syncEngine.syncNow();
+    else { save({localOnly:true}); if(syncMeta().dirty) syncEngine.syncNow(); }
+  });
+  window.addEventListener("pagehide",function(){
+    save({localOnly:true});
+    if(syncEngine&&syncMeta().dirty) syncEngine.syncNow();
+  });
+  window.addEventListener("beforeunload",function(){ save({localOnly:true}); });
+  syncEngine.refreshStatus();
+  if(syncConfigured()) syncEngine.syncNow();
+}
+function copyText(text,okMsg){
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); toast(okMsg); }
+    catch(e){ toast("Nie udało się skopiować — zaznacz tekst ręcznie."); }
+    ta.remove();
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ toast(okMsg); },fallback);
+  }else fallback();
+}
+
+/* ---------------- OTWÓRZ W PRZEGLĄDARCE ----------------
+   Podgląd pliku w WhatsAppie (Android WebView) może blokować
+   synchronizację. Przycisk próbuje przenieść ten sam plik do
+   Chrome przez Android intent; gdy się nie uda, pokazuje instrukcję. */
+function openBrowserHtml(){
+  return '<div class="sync-open-browser">'+
+    '<button type="button" class="open-browser-btn" data-open-browser>🌐 Otwórz w przeglądarce</button>'+
+    '<div class="browser-help" data-browser-help role="note"></div></div>';
+}
+function browserEnv(){
+  var ua=navigator.userAgent||"";
+  var isAndroid=/Android/i.test(ua);
+  var isIOS=/iPhone|iPad|iPod/i.test(ua)||
+    (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  var inApp=/\bwv\b|WhatsApp|FBAN|FBAV|Instagram|Messenger/i.test(ua);
+  var realBrowser=false;
+  if(!isAndroid&&!isIOS) realBrowser=true;                 /* komputer */
+  else if(isAndroid&&/Chrome\//.test(ua)&&!inApp) realBrowser=true;
+  else if(isIOS&&/Safari\//.test(ua)&&!/CriOS|FxiOS|EdgiOS/i.test(ua)&&!inApp) realBrowser=true;
+  return {ua:ua,isAndroid:isAndroid,isIOS:isIOS,inApp:inApp,realBrowser:realBrowser};
+}
+function browserHelpHtml(env){
+  if(env.isIOS){
+    return "<b>Nie udało się otworzyć automatycznie.</b> Na iPhonie zrób tak:"+
+      "<ol><li>Kliknij ikonę <b>Udostępnij</b> (kwadrat ze strzałką) i wybierz <b>„Otwórz w Safari”</b>, albo</li>"+
+      "<li>zapisz plik w aplikacji <b>Pliki</b> i otwórz go stamtąd w Safari.</li></ol>";
+  }
+  return "<b>Nie udało się otworzyć automatycznie.</b> Zrób tak ręcznie:"+
+    "<ol><li>Kliknij menu <b>⋮</b> w prawym górnym rogu i wybierz <b>„Otwórz w przeglądarce”</b> (Chrome), albo</li>"+
+    "<li>zapisz plik na telefonie i otwórz go z aplikacji <b>Pliki / Moje pliki</b> w Chrome.</li></ol>";
+}
+function showBrowserHelp(btn,env){
+  var box=null,wrap=btn?btn.parentElement:null;
+  if(wrap) box=wrap.querySelector("[data-browser-help]");
+  if(!box) box=document.querySelector("#webviewBanner [data-browser-help]");
+  if(box){ box.innerHTML=browserHelpHtml(env); box.className="browser-help show"; }
+  else toast("Otwórz menu ⋮ w prawym górnym rogu i wybierz „Otwórz w przeglądarce”.");
+}
+function chromeIntentUrl(){
+  var href=location.href, scheme=(location.protocol||"").replace(":","");
+  var rest=href.slice(location.protocol.length);          /* //host/ścieżka albo ///ścieżka */
+  if(scheme==="file"||scheme==="content"||scheme==="http"||scheme==="https"){
+    return "intent:"+rest+"#Intent;scheme="+scheme+
+      ";package=com.android.chrome"+
+      ";S.browser_fallback_url="+encodeURIComponent(href)+";end";
+  }
+  return null;
+}
+function openInBrowser(btn){
+  var env=browserEnv();
+  try{ if(typeof save==="function") save({localOnly:true}); }catch(e){}
+  if(env.realBrowser){ toast("Już jesteś w przeglądarce ✓"); return; }
+  if(env.isIOS||!env.isAndroid){ showBrowserHelp(btn,env); return; }
+  var intent=chromeIntentUrl(), href=location.href, triedOpen=false;
+  function stillHere(){ return document.visibilityState!=="hidden"; }
+  if(intent){
+    try{ location.href=intent; }catch(e){}
+  }
+  setTimeout(function(){
+    if(!stillHere()) return;
+    if(!triedOpen){
+      triedOpen=true;
+      try{ window.open(href,"_blank"); }catch(e){}
+    }
+    setTimeout(function(){ if(stillHere()) showBrowserHelp(btn,env); },1300);
+  },intent?1300:0);
+}
+
+function syncSettingsHtml(){
+  var head='<div class="card" style="margin-top:16px"><h3 style="font-weight:920;font-size:1.15rem">☁️ Synchronizacja drużyny</h3>';
+  if(!syncConfigured()){
+    return head+
+    '<div class="sync-status" id="syncStatusEl"><b>Synchronizacja: nieaktywna (baza niepodłączona)</b>'+
+    '<br><span style="color:var(--muted)">Aplikacja działa offline na tym urządzeniu, jak dotąd.</span></div>'+
+    '<details class="sync-help" open><summary>Jak podłączyć wspólną bazę drużyny (dla Adina)</summary>'+
+    '<ol class="steps">'+
+    "<li>Załóż darmowe konto na <b>supabase.com</b> i utwórz nowy projekt (np. „gospodarze-darta”, region EU).</li>"+
+    "<li>W projekcie otwórz <b>SQL Editor</b>, wklej poniższy SQL i kliknij <b>Run</b>.</li>"+
+    "<li>Wejdź w <b>Settings → API</b> i skopiuj <b>Project URL</b> oraz <b>anon public key</b>.</li>"+
+    "<li><b>Wyślij te dwie wartości Muse</b> — wpisze je w aplikację i odda gotowy plik dla całej drużyny. Gracze niczego nie wpisują: otwierają plik i synchronizacja działa sama.</li>"+
+    "<li>Plik z wpisanym kluczem wysyłaj <b>tylko graczom drużyny</b> — nie publikuj go w internecie.</li>"+
+    "</ol>"+
+    '<pre class="sql" id="syncSqlText">'+esc(SYNC_SQL)+"</pre>"+
+    '<div class="sync-actions"><button class="btn primary" data-syncact="copy-sql">📋 Kopiuj SQL</button></div>'+
+    openBrowserHtml()+
+    "</details></div>";
+  }
+  return head+
+    '<p style="color:var(--muted);margin-top:6px">Wszyscy gracze z tym plikiem widzą tę samą bazę: graczy, mecze i statystyki. '+
+    "Bez internetu aplikacja działa offline, a zmiany wysyłają się same po powrocie sieci.</p>"+
+    '<div class="sync-status" id="syncStatusEl">Sprawdzanie statusu…</div>'+
+    '<div class="sync-actions">'+
+    '<button class="btn primary" data-syncact="now">🔄 Synchronizuj teraz</button>'+
+    '<button class="btn" data-syncact="pull">⬇ Pobierz z bazy</button>'+
+    '<button class="btn" data-syncact="push">⬆ Wyślij do bazy</button></div>'+
+    openBrowserHtml()+
+    '<p style="color:var(--muted);margin-top:12px;font-size:.9rem">Przy konflikcie wygrywa nowsza wersja danych. '+
+    "Mecz w toku zostaje na urządzeniu, na którym jest grany — do bazy trafia po zakończeniu.</p></div>";
+}
+
+/* ---------------- USTAWIENIA / DANE ---------------- */
+function renderSettings(){
+  $("#settingsBody").innerHTML=
+    '<div class="card"><div class="set-row"><div class="grow">'+
+    '<div class="t">Gospodarze Darta — Drużyna Gospodarcza</div>'+
+    '<div class="d">Wersja aplikacji: <b>v'+APP_VERSION+"</b> · wersja formatu danych: "+SCHEMA_VERSION+
+    "<br>Graczy: "+state.players.length+" · zakończonych meczów: "+state.matches.length+
+    (state.activeMatch?" · mecz w toku":"")+"</div></div>"+
+    '<span class="badge gold">v'+APP_VERSION+"</span></div></div>"+
+
+    syncSettingsHtml()+
+
+    '<div class="card" style="margin-top:16px"><h3 style="font-weight:920;font-size:1.15rem">Kopia zapasowa</h3>'+
+    '<div class="set-row"><div class="grow"><div class="t">Eksport danych</div>'+
+    '<div class="d">Pobierz plik JSON ze wszystkimi graczami, historią i meczem w toku.</div></div>'+
+    '<button class="btn primary" data-sact="export">⬇ Eksportuj JSON</button></div>'+
+    '<div class="set-row"><div class="grow"><div class="t">Import danych</div>'+
+    '<div class="d">Wczytaj wcześniej wyeksportowany plik JSON. Obecne dane zostaną zastąpione.</div></div>'+
+    '<button class="btn" data-sact="import">⬆ Importuj JSON</button></div>'+
+    '<div class="set-row"><div class="grow"><div class="t">Reset danych</div>'+
+    '<div class="d">Usuwa wszystkich graczy, historię i mecz w toku z tego urządzenia.</div></div>'+
+    '<button class="btn danger" data-sact="reset">Resetuj dane</button></div></div>'+
+
+    '<div class="card" style="margin-top:16px"><h3 style="font-weight:920;font-size:1.15rem">Jak zaktualizować aplikację</h3>'+
+    '<ol class="steps">'+
+    "<li>Przed aktualizacją zrób <b>eksport kopii zapasowej</b> (przycisk powyżej) — na wszelki wypadek.</li>"+
+    "<li>Pobierz nowy plik aplikacji i otwórz go w <b>tej samej przeglądarce</b> na tym samym urządzeniu.</li>"+
+    "<li>Dane (gracze, historia, statystyki) zostają bez zmian — zapisują się w przeglądarce pod stałym kluczem, niezależnym od wersji pliku.</li>"+
+    "<li>Gdyby dane zniknęły (np. inna przeglądarka), zaimportuj wcześniej pobrany plik JSON.</li>"+
+    "</ol>"+
+    '<h4 style="font-weight:920;margin-top:16px">Nowości w v1.2.3</h4>'+
+    '<ol class="steps">'+
+    "<li><b>Przycisk „🌐 Otwórz w przeglądarce”</b> — w komunikacie o błędzie synchronizacji i w Ustawieniach. Jednym kliknięciem próbuje przenieść aplikację z podglądu WhatsAppa do Chrome; jeśli się nie uda, pokazuje krótką instrukcję.</li>"+
+    "</ol>"+
+    '<h4 style="font-weight:920;margin-top:16px">Nowości w v1.2.2</h4>'+
+    '<ol class="steps">'+
+    "<li><b>Naprawiony nagłówek na telefonie</b> — tytuł i statusy zapisu/synchronizacji nie nakładają się już na siebie; statusy mają własną linię pod tytułem.</li>"+
+    "<li><b>Prostsze połączenie z bazą</b> — synchronizacja próbuje też wariantu bez dodatkowych nagłówków, a gdy podgląd w WhatsAppie blokuje połączenie, aplikacja pokazuje duży komunikat z instrukcją otwarcia pliku w Chrome/Safari.</li>"+
+    "</ol>"+
+    '<h4 style="font-weight:920;margin-top:16px">Nowości w v1.2.1</h4>'+
+    '<ol class="steps">'+
+    "<li><b>Poprawka synchronizacji</b> — aplikacja ponawia połączenie z bazą do 3 razy i pokazuje konkretną przyczynę błędu w Ustawieniach, zamiast samego „błąd synchronizacji”.</li>"+
+    "<li><b>Automatyczny zapis wszystkiego</b> — każda zmiana zapisuje się od razu na urządzeniu i sama wysyła do bazy drużyny; wskaźnik „Zapisano ✓” w nagłówku pokazuje stan zapisu.</li>"+
+    "<li><b>Mecz w toku zapisuje się po każdej lotce</b> — po zamknięciu i ponownym otwarciu aplikacji wznowisz go dokładnie w tym samym miejscu przyciskiem „Kontynuuj mecz”.</li>"+
+    "</ol>"+
+    '<h4 style="font-weight:920;margin-top:16px">Nowości w v1.2.0</h4>'+
+    '<ol class="steps">'+
+    "<li><b>Synchronizacja drużyny</b> — wspólna baza w darmowej chmurze Supabase: wszyscy gracze z tym samym plikiem widzą tych samych graczy, mecze i statystyki. Bez kodów i logowania — konfiguracja jest wbudowana w plik.</li>"+
+    "<li>Aplikacja dalej działa <b>offline</b>: zmiany zapisują się na urządzeniu i wysyłają same po powrocie internetu. Status pokazuje chmurka w nagłówku.</li>"+
+    "<li>Przy konflikcie wygrywa nowsza wersja danych; przy pierwszym połączeniu aplikacja zapyta, którą wersję zachować, jeśli obie strony mają dane.</li>"+
+    "</ol>"+
+    '<h4 style="font-weight:920;margin-top:16px">Nowości w v1.1.0</h4>'+
+    '<ol class="steps">'+
+    "<li><b>Moduł Forma</b> — aplikacja pokazuje progres albo spadek formy każdego gracza: średnia z ostatnich meczów vs wcześniejsze, ze strzałką, zmianą w punktach i procentach oraz oceną słowną (od „Świetna forma” po „Kryzys formy”).</li>"+
+    "<li><b>Ranking formy</b> — nowa zakładka: wszyscy gracze od największego progresu do największego spadku, z mini-wykresem średniej i serią W/L.</li>"+
+    "<li>Badge formy na kartach graczy, duża karta formy w profilu (średnia, checkout %, wygrane legi) i linia trendu na wykresie średniej.</li>"+
+    "</ol>"+
+    '<p style="color:var(--muted);margin-top:12px">Aplikacja działa jako jeden plik HTML, także w 100% offline — internet jest potrzebny tylko do synchronizacji drużyny. '+
+    "Pamiętaj: wyczyszczenie danych przeglądarki usuwa zapis, dlatego kopia JSON jest Twoim zabezpieczeniem.</p></div>"+
+
+    '<div class="card" style="margin-top:16px"><h3 style="font-weight:920;font-size:1.15rem">Zasady w skrócie</h3>'+
+    '<ol class="steps">'+
+    "<li>Każdy gracz schodzi z wyniku startowego (301/501/701) dokładnie do zera, rzucając po 3 lotki w wizycie.</li>"+
+    "<li>Przy <b>double out</b> ostatnia lotka musi trafić double albo bull. Przekroczenie, zostawienie 1 albo zero bez doubla to <b>bust</b> — wizyta jest anulowana.</li>"+
+    "<li>Przy <b>double in</b> punkty liczą się dopiero od trafienia doubla.</li>"+
+    "<li>Aplikacja podpowiada finish dla wyniku do 170 i liczy średnie, first 9 oraz checkout %.</li>"+
+    "</ol></div>";
+  if(syncEngine) renderSyncStatus(syncEngine.getStatus());
+}
+function exportData(){
+  var payload=JSON.stringify(state,null,2);
+  var blob=new Blob([payload],{type:"application/json"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  var d=new Date();
+  function pad(n){ return (n<10?"0":"")+n; }
+  a.href=url;
+  a.download="gospodarze-darta-kopia-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); },1500);
+  toast("Pobrano kopię zapasową JSON.");
+}
+function importDataFile(file){
+  var reader=new FileReader();
+  reader.onload=function(){
+    var parsed=null;
+    try{ parsed=migrateData(JSON.parse(String(reader.result))); }catch(e){}
+    if(!parsed||!Array.isArray(parsed.players)||!Array.isArray(parsed.matches)){
+      toast("Ten plik nie jest prawidłową kopią Gospodarzy Darta."); return;
+    }
+    confirmModal("Zaimportować dane?",
+      "Plik zawiera "+parsed.players.length+" graczy i "+parsed.matches.length+
+      " meczów. Obecne dane na tym urządzeniu zostaną zastąpione.",
+      "Importuj",function(){
+        state=parsed; setup.selected=[]; profilePlayerId=null;
+        save(); showView("settings"); renderHome();
+        toast("Zaimportowano dane.");
+      });
+  };
+  reader.readAsText(file);
+}
+
+/* ---------------- inicjalizacja i zdarzenia ---------------- */
+function init(){
+  state=loadState();
+  $("#logoSmall").innerHTML=dartboardSvg(false);
+  $("#heroBoard").innerHTML=dartboardSvg(true);
+  $("#navMain").innerHTML=NAV.map(navButton).join("");
+  $("#navBottom").innerHTML=NAV.map(navButton).join("");
+
+  document.addEventListener("click",function(e){
+    var go=e.target.closest("[data-go]");
+    if(go){ showView(go.getAttribute("data-go")); return; }
+    var pact=e.target.closest("[data-pact]");
+    if(pact){
+      var id=pact.getAttribute("data-id"), act=pact.getAttribute("data-pact");
+      if(act==="profile"){ profilePlayerId=id; showView("stats"); }
+      if(act==="edit") openPlayerForm(playerById(id));
+      if(act==="delete") deletePlayer(id);
+      return;
+    }
+    var hact=e.target.closest("[data-hact]");
+    if(hact){
+      var ha=hact.getAttribute("data-hact");
+      if(ha==="detail") openMatchDetail(hact.getAttribute("data-id"));
+      if(ha==="delete") deleteMatch(hact.getAttribute("data-id"));
+      if(ha==="back") showView("history");
+      return;
+    }
+    var openBrowser=e.target.closest("[data-open-browser]");
+    if(openBrowser){ openInBrowser(openBrowser); return; }
+    var syncact=e.target.closest("[data-syncact]");
+    if(syncact){
+      var sya=syncact.getAttribute("data-syncact");
+      if(sya==="copy-sql") copyText(SYNC_SQL,"Skopiowano SQL — wklej go w Supabase SQL Editor.");
+      if(syncEngine){
+        if(sya==="now") syncEngine.syncNow();
+        if(sya==="pull") syncEngine.pullForce();
+        if(sya==="push") syncEngine.pushForce();
+      }
+      return;
+    }
+    var sact=e.target.closest("[data-sact]");
+    if(sact){
+      var sa=sact.getAttribute("data-sact");
+      if(sa==="export") exportData();
+      if(sa==="import") $("#importFile").click();
+      if(sa==="reset"){
+        confirmModal("Zresetować wszystkie dane?",
+          "Gracze, historia meczów i mecz w toku zostaną trwale usunięte z tego urządzenia. "+
+          "Jeśli chcesz je zachować, najpierw wyeksportuj kopię JSON.",
+          "Tak, resetuj",function(){
+            state={schemaVersion:SCHEMA_VERSION,seeded:true,players:[],matches:[],activeMatch:null};
+            setup.selected=[]; profilePlayerId=null; save();
+            showView("settings"); renderHome(); toast("Dane zresetowane.");
+          },true);
+      }
+      return;
+    }
+  });
+
+  $("#addPlayerBtn").addEventListener("click",function(){ openPlayerForm(null); });
+  $("#modalBg").addEventListener("click",function(e){ if(e.target===this) closeModal(); });
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeModal(); });
+  $("#profileSelect").addEventListener("change",function(){
+    profilePlayerId=this.value; renderProfile();
+  });
+  $("#importFile").addEventListener("change",function(){
+    if(this.files&&this.files[0]) importDataFile(this.files[0]);
+    this.value="";
+  });
+
+  // setup meczu
+  $("#pickGrid").addEventListener("click",function(e){
+    var b=e.target.closest("[data-pick]"); if(!b) return;
+    var id=b.getAttribute("data-pick");
+    var i=setup.selected.indexOf(id);
+    if(i>=0) setup.selected.splice(i,1); else setup.selected.push(id);
+    var msg=$("#pickMsg"); msg.className="msg"; msg.textContent="";
+    renderSetup();
+  });
+  function segBind(id,fn){
+    $(id).addEventListener("click",function(e){
+      var b=e.target.closest("button[data-v]"); if(!b) return;
+      $all("button",$(id)).forEach(function(x){ x.classList.remove("active","gold"); });
+      b.classList.add("active");
+      fn(b.getAttribute("data-v"),b);
+      renderSetup();
+    });
+  }
+  segBind("#segScore",function(v,b){ setup.startScore=parseInt(v,10); b.classList.add("gold"); });
+  segBind("#segFormat",function(v){ setup.format=v; });
+  ["#optDoubleOut","#optDoubleIn","#optSets"].forEach(function(id){
+    $(id).addEventListener("change",renderSetup);
+  });
+  $("#legsMinus").addEventListener("click",function(){ setup.legs=Math.max(1,setup.legs-1); $("#legsVal").textContent=setup.legs; renderSetup(); });
+  $("#legsPlus").addEventListener("click",function(){ setup.legs=Math.min(15,setup.legs+1); $("#legsVal").textContent=setup.legs; renderSetup(); });
+  $("#setsMinus").addEventListener("click",function(){ setup.sets=Math.max(1,setup.sets-1); $("#setsVal").textContent=setup.sets; renderSetup(); });
+  $("#setsPlus").addEventListener("click",function(){ setup.sets=Math.min(9,setup.sets+1); $("#setsVal").textContent=setup.sets; renderSetup(); });
+  $("#startMatchBtn").addEventListener("click",startMatchFromSetup);
+
+  // mecz na żywo (delegacja — panel jest przebudowywany po każdym rzucie)
+  $("#gameLive").addEventListener("click",function(e){
+    var b=e.target.closest("[data-act]"); if(!b) return;
+    handleLiveAction(b.getAttribute("data-act"),b.getAttribute("data-v"));
+  });
+  $("#gameLive").addEventListener("input",function(e){
+    if(e.target.id==="quickTotal") liveUI.quickValue=e.target.value;
+  });
+  $("#gameLive").addEventListener("change",function(e){
+    if(e.target.id==="quickDouble") liveUI.quickDouble=e.target.checked;
+  });
+  $("#gameLive").addEventListener("keydown",function(e){
+    if(e.target.id==="quickTotal"&&e.key==="Enter"){ e.preventDefault(); submitQuickVisit(); }
+  });
+
+  setupSync();
+  showView(state.activeMatch?"home":"home");
+}
+if(typeof document!=="undefined"){
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init);
+  else init();
+}
+</script>
+</body>
+</html>
