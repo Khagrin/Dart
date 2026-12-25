@@ -16,6 +16,7 @@ namespace DartsProCareer
         public Light keyLight;
         public Transform opponent;
         public Transform referee;
+        public Texture2D monitorLeft, monitorRight;
     }
 
     public static class MaterialFactory
@@ -267,6 +268,70 @@ namespace DartsProCareer
             DrawText(px,w,h,left ? "DOUBLE OUT" : "SERIES",w/2,250,11,gold,true);
             DrawText(px,w,h,"GOSPODARZE DARTA",w/2,120,8,white,false);
             return MakeTex(px,w,h);
+        }
+
+
+        static string Ascii(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            return text.Replace("ą","a").Replace("Ą","A").Replace("ć","c").Replace("Ć","C")
+                .Replace("ę","e").Replace("Ę","E").Replace("ł","l").Replace("Ł","L")
+                .Replace("ń","n").Replace("Ń","N").Replace("ó","o").Replace("Ó","O")
+                .Replace("ś","s").Replace("Ś","S").Replace("ź","z").Replace("Ź","Z")
+                .Replace("ż","z").Replace("Ż","Z").Replace("—","-").Replace("–","-")
+                .Replace("·","-").Replace("„","").Replace("”","");
+        }
+
+        public static Texture2D MonitorTexture()
+        {
+            var t = new Texture2D(512, 768, TextureFormat.RGBA32, false);
+            t.anisoLevel = 8; t.filterMode = FilterMode.Bilinear;
+            t.wrapMode = TextureWrapMode.Clamp;
+            return t;
+        }
+
+        // Live championship monitor: redrawn from match data after every
+        // dart, like the LED screens beside the board on TV.
+        public static void DrawMonitor(Texture2D tex, string name, string remaining,
+            string legs, string average, string visit, string footer, bool active)
+        {
+            if (tex == null) return;
+            const int w = 512, h = 768;
+            var px = new Color[w*h];
+            Color bg = new Color(0.008f,0.008f,0.020f);
+            Color panel = new Color(0.030f,0.018f,0.040f);
+            Color red = new Color(0.85f,0.06f,0.12f);
+            Color gold = new Color(1f,0.74f,0.20f);
+            Color white = new Color(0.97f,0.98f,1f);
+            Color muted = new Color(0.72f,0.70f,0.66f);
+            for (int i = 0; i < px.Length; i++) px[i] = bg;
+            // LED dot grid
+            for (int y = 0; y < h; y += 6)
+            for (int x = 0; x < w; x += 6) px[y*w+x] *= 0.75f;
+            FillRect(px,w,h,0,h-64,w,h,red);
+            FillRect(px,w,h,0,h-72,w,h-64,gold);
+            FillRect(px,w,h,0,0,w,16,gold);
+            DrawText(px,w,h,"GD MISTRZOSTWA",w/2,h-34,5,white,true);
+            if (active) FillRect(px,w,h,0,h-96,w,h-72,gold);
+            string nm = Ascii(name).ToUpperInvariant();
+            if (nm.Length > 12) nm = nm.Substring(0,12);
+            DrawText(px,w,h,nm,w/2,612,7,active?gold:white,true);
+            DrawText(px,w,h,"ZOSTALO",w/2,556,4,muted,false);
+            DrawText(px,w,h,Ascii(remaining),w/2,462,16,white,true);
+            FillRect(px,w,h,36,372,w-36,378,red);
+            DrawText(px,w,h,"LEGI",128,330,4,muted,false);
+            DrawText(px,w,h,Ascii(legs),128,282,8,white,true);
+            DrawText(px,w,h,"SREDNIA",384,330,4,muted,false);
+            DrawText(px,w,h,Ascii(average),384,282,8,gold,true);
+            FillRect(px,w,h,36,226,w-36,232,new Color(0.25f,0.20f,0.10f));
+            DrawText(px,w,h,"WIZYTA",w/2,192,4,muted,false);
+            string vs = Ascii(visit).ToUpperInvariant();
+            if (vs.Length > 16) vs = vs.Substring(0,16);
+            DrawText(px,w,h,vs,w/2,142,6,white,true);
+            string ft = Ascii(footer).ToUpperInvariant();
+            if (ft.Length > 20) ft = ft.Substring(0,20);
+            DrawText(px,w,h,ft,w/2,64,4,gold,true);
+            tex.SetPixels(px); tex.Apply(false);
         }
 
         // Surround branding strip, repeated around the ring (u = around).
@@ -871,22 +936,29 @@ namespace DartsProCareer
                 MeshFactory.Cylinder("BannerHanger",root.transform,new Vector3(hx,2.48f,-0.24f),
                     0.006f,0.12f,MaterialFactory.Lit(new Color(0.35f,0.38f,0.44f),0.35f,0.85f),null,10);
 
-            // GD PRO side screens and foreground broadcast barriers.
-            var panelTex = TextureFactory.LedPanel(true);
+            // Live LED monitors flanking the board, like championship TV:
+            // dynamic textures redrawn from match data after every dart.
+            refs.monitorLeft = TextureFactory.MonitorTexture();
+            refs.monitorRight = TextureFactory.MonitorTexture();
             foreach (float side in new[]{-1f,1f})
             {
-                var screenMat = MaterialFactory.Lit(Color.white,0.92f,0f,panelTex);
+                var monTex = side < 0 ? refs.monitorLeft : refs.monitorRight;
+                var screenMat = MaterialFactory.Lit(Color.white,0.92f,0f,monTex);
                 screenMat.EnableKeyword("_EMISSION");
-                if (screenMat.HasProperty("_EmissionMap")) screenMat.SetTexture("_EmissionMap",panelTex);
-                if (screenMat.HasProperty("_EmissionColor")) screenMat.SetColor("_EmissionColor",new Color(0.72f,0.72f,0.72f));
-                var barrier = MeshFactory.Box("GdProBarrier",root.transform,new Vector3(side*0.52f,0.92f,0.55f),
-                    new Vector3(0.62f,0.30f,0.035f),screenMat);
-                barrier.transform.localEulerAngles = new Vector3(-4f,side*-30f,0f);
-                var rail = MeshFactory.Cylinder("BarrierRail",root.transform,new Vector3(side*0.52f,1.10f,0.55f),
-                    0.012f,0.88f,MaterialFactory.Lit(new Color(0.85f,0.62f,0.16f),0.30f,0.85f),
-                    new Vector3(0f,side*-30f,90f),12);
-                rail.transform.localScale = new Vector3(0.024f,0.44f,0.024f);
+                if (screenMat.HasProperty("_EmissionMap")) screenMat.SetTexture("_EmissionMap",monTex);
+                if (screenMat.HasProperty("_EmissionColor")) screenMat.SetColor("_EmissionColor",new Color(0.85f,0.85f,0.85f));
+                var frame = MeshFactory.Box("MonitorFrame",root.transform,new Vector3(side*0.190f,1.41f,0.38f),
+                    new Vector3(0.190f,0.300f,0.030f),MaterialFactory.Lit(new Color(0.02f,0.02f,0.03f),0.35f,0.65f));
+                frame.transform.localEulerAngles = new Vector3(-3f,side*-20f,0f);
+                var screen = MeshFactory.Box("MonitorScreen",root.transform,new Vector3(side*0.186f,1.41f,0.397f),
+                    new Vector3(0.178f,0.288f,0.012f),screenMat);
+                screen.transform.localEulerAngles = new Vector3(-3f,side*-20f,0f);
+                var stand = MeshFactory.Cylinder("MonitorStand",root.transform,new Vector3(side*0.23f,0.62f,0.46f),
+                    0.016f,0.55f,MaterialFactory.Lit(new Color(0.10f,0.10f,0.13f),0.35f,0.8f),null,12);
+                stand.transform.localScale = new Vector3(0.032f,0.28f,0.032f);
             }
+            UpdateMonitors(refs, session, "-", "-");
+
             AddPeople(root.transform);
             refs.opponent = opponentRef;
             refs.referee = refereeRef;
@@ -960,6 +1032,45 @@ namespace DartsProCareer
             dartsRoot.transform.SetParent(root.transform,false);
             refs.boardDartsRoot = dartsRoot.transform;
             return refs;
+        }
+
+
+        public static void UpdateMonitors(SceneRefs refs, MatchSession session,
+            string lastVisitPlayer, string lastVisitOpponent)
+        {
+            if (refs == null || session == null) return;
+            if (session.kind == SessionKind.Training)
+            {
+                TextureFactory.DrawMonitor(refs.monitorLeft,"TY",
+                    session.trainingScore.ToString(),"-","-",
+                    string.IsNullOrEmpty(lastVisitPlayer)?"-":lastVisitPlayer,
+                    "TRENING GD",true);
+                TextureFactory.DrawMonitor(refs.monitorRight,"POSTEP",
+                    session.dartsThrown + "/" + session.maxDarts,"-","-","-",
+                    session.title,true);
+                return;
+            }
+            string avgP = session.playerDarts > 0
+                ? (session.playerPoints*3f/session.playerDarts).ToString("0.0") : "-";
+            string avgO = session.opponentDarts > 0
+                ? (session.opponentPoints*3f/session.opponentDarts).ToString("0.0") : "-";
+            string routeP = DartboardScoring.CheckoutSuggestion(session.playerScore,3);
+            string routeO = DartboardScoring.CheckoutSuggestion(session.opponentScore,3);
+            TextureFactory.DrawMonitor(refs.monitorLeft,"TY",
+                session.playerScore.ToString(),
+                session.playerLegs + "-" + session.opponentLegs,avgP,
+                string.IsNullOrEmpty(lastVisitPlayer)?"-":lastVisitPlayer,
+                string.IsNullOrEmpty(routeP)?"GD PRO SERIES":"FINISZ " + routeP,
+                session.playerTurn && !session.finished);
+            string opp = session.opponentName ?? "";
+            var parts = opp.Replace("„"," ").Replace("”"," ").Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length > 0) opp = parts[parts.Length-1];
+            TextureFactory.DrawMonitor(refs.monitorRight,opp,
+                session.opponentScore.ToString(),
+                session.opponentLegs + "-" + session.playerLegs,avgO,
+                string.IsNullOrEmpty(lastVisitOpponent)?"-":lastVisitOpponent,
+                string.IsNullOrEmpty(routeO)?"GD PRO SERIES":"FINISZ " + routeO,
+                !session.playerTurn && !session.finished);
         }
 
         static void AddLight(Transform parent,string name,LightType type,Vector3 position,Color color,float intensity,float range,float spotAngle,bool shadows)

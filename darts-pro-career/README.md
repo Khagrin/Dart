@@ -8,7 +8,7 @@ Zawartość: kariera 8 lig do Mistrzostw Świata, sparingi, wyzwanie dnia, 9 tre
 Build Android: menu Darts Pro Career > Build Android APK albo batchmode:
 Unity -batchmode -quit -projectPath . -executeMethod DartsProCareer.Editor.BuildScript.BuildAndroidCi
 
-Wersja 2.4.0 (code 15). GitHub Actions (`.github/workflows/build-apk.yml` w korzeniu
+Wersja 2.4.1 (code 16). GitHub Actions (`.github/workflows/build-apk.yml` w korzeniu
 repozytorium) buduje APK po pushu na `main` i ręcznie (workflow_dispatch), a wynik
 publikuje jako artefakt `DartsProCareer-APK`. Wymaga sekretów repozytorium
 `UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`. APK jest podpisane kluczem debug

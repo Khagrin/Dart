@@ -14,7 +14,14 @@ namespace DartsProCareer.Editor
         {
             var profile = new CareerProfile();
             var session = CareerLogic.NewCareerMatch(profile);
+            // Sample live match state so the LED monitors render real
+            // numbers in the preview, exactly as after darts in game.
+            session.playerScore = 341; session.opponentScore = 402;
+            session.playerLegs = 1; session.opponentLegs = 0;
+            session.playerDarts = 12; session.playerPoints = 160;
+            session.opponentDarts = 9; session.opponentPoints = 99;
             var refs = SceneBuilder.Build(session, profile);
+            SceneBuilder.UpdateMonitors(refs, session, "T20 S20 S5 = 85", "S20 S1 S20 = 41");
 
             // Dart alone (no hand), same spot the HUD uses while aiming.
             var dart = Catalog.EquippedDart(profile, out float weight);

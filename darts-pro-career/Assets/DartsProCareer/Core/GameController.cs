@@ -43,7 +43,13 @@ namespace DartsProCareer
         GameObject menuRoot, hudRoot, modalRoot;
         RectTransform menuContent;
         Text menuTitle, menuSubtitle, walletText;
-        Text hudLeft, hudCenter, hudRight, hudTarget, hudMessage, hudVisit, hudStatus, resultText, resultSub;
+        Text hudTarget, hudMessage, hudVisit, hudStatus, resultText, resultSub;
+        // TV scoreboard table (championship broadcast style)
+        Text sbTitle, sbFormat;
+        Text sbNameP, sbScoreP, sbLegsP, sbAvgP, sbVisitP;
+        Text sbNameO, sbScoreO, sbLegsO, sbAvgO, sbVisitO;
+        Image sbRowP, sbRowO;
+        string lastVisitPlayer = "—", lastVisitOpponent = "—";
         Image powerFill, fatigueFill, powerFillV;
         RectTransform crosshair;
         VirtualJoystick joystick;
@@ -294,21 +300,17 @@ namespace DartsProCareer
             hudRoot = new GameObject("Hud",typeof(RectTransform));
             UiFactory.Rect(hudRoot,parent,Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero);
 
-            hudLeft = HudCard("Left",new Vector2(0,1),new Vector2(0.37f,1),new Vector2(6,-98),new Vector2(-3,-6));
-            hudCenter = HudCard("Center",new Vector2(0.37f,1),new Vector2(0.63f,1),new Vector2(3,-98),new Vector2(-3,-6));
-            hudRight = HudCard("Right",new Vector2(0.63f,1),new Vector2(1,1),new Vector2(3,-98),new Vector2(-6,-6));
-            hudCenter.alignment = TextAnchor.MiddleCenter;
-            hudRight.alignment = TextAnchor.MiddleRight;
+            BuildScoreboard();
 
             var exit = UiFactory.Button("Exit",hudRoot.transform,"← Wyjdź",new Color(0.01f,0.02f,0.05f,0.62f),Color.white,ExitToMenu,17);
-            UiFactory.SetRect(exit,new Vector2(0,1),new Vector2(0,1),new Vector2(10,-142),new Vector2(98,-104));
+            UiFactory.SetRect(exit,new Vector2(0,1),new Vector2(0,1),new Vector2(10,-168),new Vector2(98,-130));
             var sound = UiFactory.Button("Sound",hudRoot.transform,"♪",new Color(0.01f,0.02f,0.05f,0.62f),Color.white,() => {
                 profile.sound = !profile.sound; SaveProfile(); UpdateHud();
             },22);
-            UiFactory.SetRect(sound,new Vector2(1,1),new Vector2(1,1),new Vector2(-52,-142),new Vector2(-10,-104));
+            UiFactory.SetRect(sound,new Vector2(1,1),new Vector2(1,1),new Vector2(-52,-168),new Vector2(-10,-130));
 
             var targetPanel = UiFactory.Panel("TargetPanel",hudRoot.transform,new Color(0.01f,0.02f,0.05f,0.60f),
-                new Vector2(0.5f,1),new Vector2(0.5f,1),new Vector2(-92,-142),new Vector2(92,-104));
+                new Vector2(0.5f,1),new Vector2(0.5f,1),new Vector2(-92,-168),new Vector2(92,-130));
             targetPanel.raycastTarget = false;
             hudTarget = UiFactory.Label("Target",targetPanel.transform,"",15,Color.white,TextAnchor.MiddleCenter,FontStyle.Bold);
             hudTarget.raycastTarget = false;
@@ -410,24 +412,73 @@ namespace DartsProCareer
             var powerLabelV = UiFactory.Label("PowerLabelV",hudRoot.transform,"POWER",11,UiFactory.GoldLight,TextAnchor.MiddleCenter,FontStyle.Bold);
             UiFactory.SetRect(powerLabelV,new Vector2(1,0),new Vector2(1,0),new Vector2(-204,234),new Vector2(-142,254));
 
+            // TV lower-third points graphic after every dart.
             resultPop = new GameObject("ResultPop",typeof(RectTransform),typeof(Image));
-            UiFactory.Rect(resultPop,hudRoot.transform,new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),
-                new Vector2(-150,-74),new Vector2(150,74));
-            resultPop.GetComponent<Image>().color = new Color(0.02f,0.03f,0.06f,0.88f);
-            resultText = UiFactory.Label("Result",resultPop.transform,"",54,UiFactory.GoldLight,TextAnchor.MiddleCenter,FontStyle.Bold);
-            UiFactory.SetRect(resultText,new Vector2(0,0.34f),Vector2.one,Vector2.zero,Vector2.zero);
-            resultSub = UiFactory.Label("ResultSub",resultPop.transform,"",18,Color.white,TextAnchor.MiddleCenter,FontStyle.Bold);
-            UiFactory.SetRect(resultSub,Vector2.zero,new Vector2(1,0.38f),new Vector2(10,6),new Vector2(-10,0));
+            UiFactory.Rect(resultPop,hudRoot.transform,new Vector2(0.5f,0),new Vector2(0.5f,0),
+                new Vector2(-186,262),new Vector2(186,356));
+            resultPop.GetComponent<Image>().color = new Color(0.008f,0.008f,0.020f,0.92f);
+            var popStripe = UiFactory.Panel("ResultStripe",resultPop.transform,UiFactory.Crimson,
+                Vector2.zero,new Vector2(0,1),Vector2.zero,new Vector2(14,0));
+            popStripe.raycastTarget = false;
+            var popGold = UiFactory.Panel("ResultGold",resultPop.transform,UiFactory.Gold,
+                new Vector2(0,1),Vector2.one,new Vector2(0,-5),Vector2.zero);
+            popGold.raycastTarget = false;
+            resultText = UiFactory.Label("Result",resultPop.transform,"",46,UiFactory.GoldLight,TextAnchor.MiddleCenter,FontStyle.Bold);
+            UiFactory.SetRect(resultText,new Vector2(0,0.36f),Vector2.one,new Vector2(16,0),new Vector2(-8,-4));
+            resultSub = UiFactory.Label("ResultSub",resultPop.transform,"",17,Color.white,TextAnchor.MiddleCenter,FontStyle.Bold);
+            UiFactory.SetRect(resultSub,Vector2.zero,new Vector2(1,0.38f),new Vector2(22,4),new Vector2(-10,0));
             resultPop.SetActive(false);
             hudRoot.SetActive(false);
         }
 
-        Text HudCard(string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+        // Championship TV scoreboard: one table, two player rows,
+        // remaining points big, legs / 3-dart average / last visit,
+        // active thrower highlighted.
+        void BuildScoreboard()
         {
-            var panel = UiFactory.Panel(name,hudRoot.transform,new Color(0.01f,0.01f,0.03f,0.92f),
-                anchorMin,anchorMax,offsetMin,offsetMax);
-            var label = UiFactory.Label(name+"Text",panel.transform,"",16,Color.white,TextAnchor.MiddleLeft,FontStyle.Bold);
-            UiFactory.SetRect(label,Vector2.zero,Vector2.one,new Vector2(10,6),new Vector2(-10,-6));
+            var table = UiFactory.Panel("Scoreboard",hudRoot.transform,new Color(0.008f,0.008f,0.020f,0.94f),
+                new Vector2(0,1),new Vector2(1,1),new Vector2(6,-124),new Vector2(-6,-6));
+            table.raycastTarget = false;
+            var header = UiFactory.Panel("SbHeader",table.transform,UiFactory.Crimson,
+                new Vector2(0,1),Vector2.one,new Vector2(0,-26),Vector2.zero);
+            header.raycastTarget = false;
+            sbTitle = UiFactory.Label("SbTitle",header.transform,"GD MISTRZOSTWA",14,Color.white,TextAnchor.MiddleLeft,FontStyle.Bold);
+            UiFactory.SetRect(sbTitle,Vector2.zero,new Vector2(0.62f,1),new Vector2(12,0),Vector2.zero);
+            sbFormat = UiFactory.Label("SbFormat",header.transform,"",13,UiFactory.GoldLight,TextAnchor.MiddleRight,FontStyle.Bold);
+            UiFactory.SetRect(sbFormat,new Vector2(0.62f,0),Vector2.one,new Vector2(0,0),new Vector2(-12,0));
+            // Column headers
+            string[] cols = {"ZAWODNIK","ZOSTAŁO","LEGI","ŚREDNIA","WIZYTA"};
+            float[] colX = {0.015f,0.335f,0.545f,0.665f,0.815f};
+            float[] colW = {0.315f,0.205f,0.115f,0.145f,0.175f};
+            for (int i = 0; i < cols.Length; i++)
+            {
+                var h = UiFactory.Label("SbCol"+i,table.transform,cols[i],10,UiFactory.Muted,
+                    i==0?TextAnchor.MiddleLeft:TextAnchor.MiddleCenter,FontStyle.Bold);
+                UiFactory.SetRect(h,new Vector2(colX[i],1),new Vector2(colX[i]+colW[i],1),
+                    new Vector2(i==0?12:0,-42),new Vector2(0,-26));
+            }
+            sbRowP = ScoreboardRow(table.transform,-84,
+                out sbNameP,out sbScoreP,out sbLegsP,out sbAvgP,out sbVisitP);
+            sbRowO = ScoreboardRow(table.transform,-124,
+                out sbNameO,out sbScoreO,out sbLegsO,out sbAvgO,out sbVisitO);
+        }
+        Image ScoreboardRow(Transform parent,float topOffset,
+            out Text name,out Text score,out Text legs,out Text avg,out Text visit)
+        {
+            var row = UiFactory.Panel("SbRow",parent,new Color(0.05f,0.02f,0.03f,0.85f),
+                new Vector2(0,1),new Vector2(1,1),new Vector2(4,topOffset),new Vector2(-4,topOffset+38));
+            row.raycastTarget = false;
+            name = SbCell(row.transform,0.015f,0.315f,12,16,Color.white,TextAnchor.MiddleLeft);
+            score = SbCell(row.transform,0.335f,0.205f,0,30,UiFactory.GoldLight,TextAnchor.MiddleCenter);
+            legs = SbCell(row.transform,0.545f,0.115f,0,17,Color.white,TextAnchor.MiddleCenter);
+            avg = SbCell(row.transform,0.665f,0.145f,0,16,Color.white,TextAnchor.MiddleCenter);
+            visit = SbCell(row.transform,0.815f,0.175f,0,13,UiFactory.Muted,TextAnchor.MiddleCenter);
+            return row;
+        }
+        Text SbCell(Transform parent,float x,float w,float leftPad,int size,Color color,TextAnchor anchor)
+        {
+            var label = UiFactory.Label("SbCell",parent,"",size,color,anchor,FontStyle.Bold);
+            UiFactory.SetRect(label,new Vector2(x,0),new Vector2(x+w,1),new Vector2(leftPad,2),new Vector2(-2,-2));
             return label;
         }
 
@@ -796,6 +847,7 @@ namespace DartsProCareer
             if (projectileObject != null) { Destroy(projectileObject); projectileObject = null; }
             projectile = null;
             session = newSession;
+            lastVisitPlayer = "—"; lastVisitOpponent = "—";
             // Snapshot career stats so abandoning a match cannot farm them.
             statsSnapshot = JsonUtility.FromJson<CareerStats>(JsonUtility.ToJson(profile.stats));
             ClearBoardDarts();
@@ -1157,9 +1209,25 @@ namespace DartsProCareer
 
         IEnumerator AfterDart(bool isPlayer,DartScore score,int generation)
         {
+            var labelsBefore = new List<string>(session.visitLabels);
+            int totalBefore = session.VisitTotal;
             var outcome = CareerLogic.ApplyDart(profile,session,isPlayer,score);
+            if (session.kind == SessionKind.Training)
+            {
+                lastVisitPlayer = score.label + " = " + score.value;
+            }
+            else if (outcome.bust)
+            {
+                if (isPlayer) lastVisitPlayer = "BUST = 0"; else lastVisitOpponent = "BUST = 0";
+            }
+            else
+            {
+                labelsBefore.Add(score.label);
+                string visitText = string.Join(" ",labelsBefore) + " = " + (totalBefore + score.value);
+                if (isPlayer) lastVisitPlayer = visitText; else lastVisitOpponent = visitText;
+            }
             session.lastMessage = outcome.message;
-            ShowResult(score,outcome.message);
+            ShowResult(score,outcome.message,isPlayer,outcome);
             if (score.value >= 100 || outcome.legEnded) PlaySound("cheer");
             else if (score.value >= 40) PlaySound("good");
             UpdateHud(outcome.message);
@@ -1233,17 +1301,42 @@ namespace DartsProCareer
             ShowModal(title,body,() => ShowMenu(session.kind == SessionKind.Training ? "training" : "home"));
         }
 
-        void ShowResult(DartScore score,string message)
+        void ShowResult(DartScore score,string message,bool isPlayer,DartOutcome outcome)
         {
-            resultText.text = score.bounce ? "ODBICIE" : score.label;
-            resultSub.text = message;
+            if (score.bounce)
+            {
+                resultText.text = "ODBICIE · 0 PKT";
+            }
+            else if (outcome.bust)
+            {
+                resultText.text = "BUST!";
+            }
+            else if (outcome.checkout)
+            {
+                resultText.text = "CHECKOUT " + outcome.checkoutValue + "!";
+            }
+            else
+            {
+                resultText.text = score.label + "  ·  " + score.value + " PKT";
+            }
+            if (session.kind == SessionKind.Training)
+            {
+                resultSub.text = "Wynik treningu: " + session.trainingScore + " pkt";
+            }
+            else
+            {
+                int remaining = isPlayer ? session.playerScore : session.opponentScore;
+                string visit = isPlayer ? lastVisitPlayer : lastVisitOpponent;
+                resultSub.text = (isPlayer ? "TY" : ShortHudName(session.opponentName).ToUpperInvariant()) +
+                    " · wizyta " + visit + " · zostało " + remaining;
+            }
             resultPop.SetActive(true);
             StopCoroutine(nameof(HideResult));
             StartCoroutine(HideResult());
         }
         IEnumerator HideResult()
         {
-            yield return new WaitForSeconds(1.05f);
+            yield return new WaitForSeconds(1.35f);
             if (resultPop != null) resultPop.SetActive(false);
         }
 
@@ -1297,23 +1390,44 @@ namespace DartsProCareer
 
         void UpdateHud(string message = null)
         {
-            if (session == null || hudLeft == null) return;
+            if (session == null || sbNameP == null) return;
             if (!string.IsNullOrEmpty(message)) session.lastMessage = message;
             if (session.kind == SessionKind.Training)
             {
-                hudLeft.text = "TY\n" + session.trainingScore + "\nWynik";
-                hudCenter.text = session.title.ToUpperInvariant() + "\nTrening";
-                hudRight.text = "POSTĘP\n" + session.dartsThrown + "/" + session.maxDarts + "\nlotek";
+                sbTitle.text = "GD TRENING";
+                sbFormat.text = session.title.ToUpperInvariant();
+                sbNameP.text = "▶ TY"; sbScoreP.text = session.trainingScore.ToString();
+                sbLegsP.text = "—"; sbAvgP.text = "—"; sbVisitP.text = lastVisitPlayer;
+                sbNameO.text = "POSTĘP"; sbScoreO.text = session.dartsThrown + "/" + session.maxDarts;
+                sbLegsO.text = "—"; sbAvgO.text = "—"; sbVisitO.text = "lotek";
+                sbRowP.color = new Color(0.45f,0.03f,0.06f,0.95f);
+                sbRowO.color = new Color(0.03f,0.02f,0.04f,0.85f);
             }
             else
             {
-                hudLeft.text = "TY\n" + session.playerScore + "\nLegi " + session.playerLegs + " / " + session.legsToWin;
-                hudCenter.text = session.title.ToUpperInvariant() + "\n" + session.startScore +
-                    " · double-out" + (session.setsToWin > 1
-                        ? " · sety " + session.playerSets + ":" + session.opponentSets : "");
-                hudRight.text = ShortHudName(session.opponentName).ToUpperInvariant() + "\n" + session.opponentScore +
-                    "\nLegi " + session.opponentLegs + " / " + session.legsToWin;
+                sbTitle.text = "GD MISTRZOSTWA · " + session.title.ToUpperInvariant();
+                sbFormat.text = session.startScore + " · double-out" +
+                    (session.setsToWin > 1 ? " · sety " + session.playerSets + ":" + session.opponentSets : "") +
+                    " · legi do " + session.legsToWin;
+                sbNameP.text = (session.playerTurn && !session.finished ? "▶ " : "") + "TY";
+                sbScoreP.text = session.playerScore.ToString();
+                sbLegsP.text = session.playerLegs + " : " + session.opponentLegs;
+                sbAvgP.text = session.playerDarts > 0
+                    ? (session.playerPoints*3f/session.playerDarts).ToString("0.0") : "—";
+                sbVisitP.text = lastVisitPlayer;
+                sbNameO.text = (!session.playerTurn && !session.finished ? "▶ " : "") +
+                    ShortHudName(session.opponentName).ToUpperInvariant();
+                sbScoreO.text = session.opponentScore.ToString();
+                sbLegsO.text = session.opponentLegs + " : " + session.playerLegs;
+                sbAvgO.text = session.opponentDarts > 0
+                    ? (session.opponentPoints*3f/session.opponentDarts).ToString("0.0") : "—";
+                sbVisitO.text = lastVisitOpponent;
+                sbRowP.color = session.playerTurn && !session.finished
+                    ? new Color(0.45f,0.03f,0.06f,0.95f) : new Color(0.03f,0.02f,0.04f,0.85f);
+                sbRowO.color = !session.playerTurn && !session.finished
+                    ? new Color(0.45f,0.03f,0.06f,0.95f) : new Color(0.03f,0.02f,0.04f,0.85f);
             }
+            SceneBuilder.UpdateMonitors(refs,session,lastVisitPlayer,lastVisitOpponent);
             string target = CurrentTargetLabel();
             string route = session.kind == SessionKind.Training ? "" :
                 DartboardScoring.CheckoutSuggestion(session.playerTurn?session.playerScore:session.opponentScore,
