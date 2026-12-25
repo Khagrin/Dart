@@ -7,9 +7,9 @@ namespace DartsProCareer
 {
     public static class UiFactory
     {
-        public static readonly Color Background = new Color(0.008f,0.012f,0.03f,0.97f);
-        public static readonly Color Card = new Color(0.015f,0.025f,0.055f,0.94f);
-        public static readonly Color CardLight = new Color(0.03f,0.05f,0.10f,0.96f);
+        public static readonly Color Background = new Color(0.008f,0.006f,0.012f,0.97f);
+        public static readonly Color Card = new Color(0.012f,0.010f,0.018f,0.94f);
+        public static readonly Color CardLight = new Color(0.055f,0.018f,0.028f,0.96f);
         public static readonly Color Gold = new Color(0.98f,0.70f,0.14f);
         public static readonly Color GoldLight = new Color(1f,0.85f,0.40f);
         public static readonly Color Accent = new Color(0.78f,0.62f,0.28f);
@@ -266,7 +266,7 @@ namespace DartsProCareer
         public Vector2 Value { get; private set; }
         public RectTransform knob;
         public float radius = 62f;
-        public float deadZone = 0.12f;
+        public float deadZone = 0.05f;
         int pointerId = int.MinValue;
 
         public void OnPointerDown(PointerEventData eventData)
@@ -319,7 +319,8 @@ namespace DartsProCareer
         }
         public void OnPointerExit(PointerEventData eventData)
         {
-            if (eventData.pointerId == pointerId) Release();
+            // Sliding off the button must not throw: only lifting the
+            // finger releases the dart.
         }
         void OnDisable() => Release();
         void Release()

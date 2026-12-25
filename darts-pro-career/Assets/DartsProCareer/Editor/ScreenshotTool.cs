@@ -16,11 +16,11 @@ namespace DartsProCareer.Editor
             var session = CareerLogic.NewCareerMatch(profile);
             var refs = SceneBuilder.Build(session, profile);
 
-            // Hand + dart in the same spot the HUD uses while aiming.
+            // Dart alone (no hand), same spot the HUD uses while aiming.
             var dart = Catalog.EquippedDart(profile, out float weight);
             var hand = DartFactory.Create(dart, weight, profile, false);
-            hand.transform.localScale = Vector3.one * 0.9f;
-            Vector3 handPos = new Vector3(-0.048f, 1.56f, 1.58f);
+            hand.transform.localScale = Vector3.one;
+            Vector3 handPos = new Vector3(-0.080f, 1.62f, 0.90f);
             hand.transform.position = handPos;
             Vector3 look = new Vector3(0f, DartboardDimensions.BullHeight + 0.1034f, 0f);
             hand.transform.rotation = Quaternion.LookRotation((look - handPos).normalized, Vector3.up);

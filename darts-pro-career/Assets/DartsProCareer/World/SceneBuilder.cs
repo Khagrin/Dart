@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -52,6 +53,27 @@ namespace DartsProCareer
 
     public static class TextureFactory
     {
+        static readonly Dictionary<string,Texture2D> AssetCache = new Dictionary<string,Texture2D>();
+        // Generated championship artwork ships as base64 text (same route as
+        // the menu art) and is decoded once, then cached for every rebuild.
+        public static Texture2D Asset(string name)
+        {
+            if (AssetCache.TryGetValue(name,out var cached)) return cached;
+            var text = Resources.Load<TextAsset>("Textures/" + name + "B64");
+            if (text == null) return null;
+            var texture = new Texture2D(2,2,TextureFormat.RGB24,false);
+            var loadImage = Type.GetType("UnityEngine.ImageConversion, UnityEngine.ImageConversionModule")
+                ?.GetMethod("LoadImage",new[]{typeof(Texture2D),typeof(byte[])});
+            bool loaded = loadImage != null && (bool)loadImage.Invoke(null,
+                new object[]{texture,Convert.FromBase64String(text.text)});
+            if (!loaded) return null;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Trilinear;
+            texture.anisoLevel = 8;
+            AssetCache[name] = texture;
+            return texture;
+        }
+
         public static Texture2D Wood(int width, int height, Color baseColor, int planks, int seed)
         {
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, true);
@@ -199,6 +221,8 @@ namespace DartsProCareer
         // Championship LED banner above the board (fictional branding).
         public static Texture2D Banner()
         {
+            var asset = Asset("ChampionshipBanner");
+            if (asset != null) return asset;
             const int w = 2048, h = 512;
             var px = new Color[w*h];
             Color navy = new Color(0.015f,0.03f,0.09f), navy2 = new Color(0.05f,0.10f,0.26f);
@@ -230,6 +254,8 @@ namespace DartsProCareer
         // Side LED screen: score / branding panel.
         public static Texture2D LedPanel(bool left)
         {
+            var asset = Asset("GdProPanel");
+            if (asset != null) return asset;
             const int w = 1024, h = 640;
             var px = new Color[w*h];
             Color bg = left ? new Color(0.01f,0.05f,0.14f) : new Color(0.10f,0.02f,0.03f);
@@ -246,6 +272,8 @@ namespace DartsProCareer
         // Surround branding strip, repeated around the ring (u = around).
         public static Texture2D SurroundBrand(Color baseColor)
         {
+            var asset = Asset("SurroundBrand");
+            if (asset != null) { asset.wrapMode = TextureWrapMode.Repeat; return asset; }
             const int w = 2048, h = 256;
             var px = new Color[w*h];
             for (int i = 0; i < px.Length; i++) px[i] = baseColor;
@@ -259,6 +287,8 @@ namespace DartsProCareer
         // Tungsten barrel wrap: grip rings, accent bands, engraved brand.
         public static Texture2D Barrel(Color baseColor, Color accent)
         {
+            var asset = Asset("BarrelWrap");
+            if (asset != null) { asset.wrapMode = TextureWrapMode.Repeat; return asset; }
             const int w = 512, h = 512;
             var px = new Color[w*h];
             for (int y = 0; y < h; y++)
@@ -278,6 +308,8 @@ namespace DartsProCareer
         // Printed flight: brand, stripe and dart graphic.
         public static Texture2D Flight(Color baseColor)
         {
+            var asset = Asset("FlightPrint");
+            if (asset != null) return asset;
             const int w = 512, h = 512;
             var px = new Color[w*h];
             Color dark = baseColor * 0.45f, gold = new Color(1f,0.74f,0.20f);
@@ -304,6 +336,8 @@ namespace DartsProCareer
 
         public static Texture2D Board(int size)
         {
+            var asset = Asset("BoardFace");
+            if (asset != null) return asset;
             // No mip chain: generated mips averaged the sectors into a beige
             // disc in the editor render; the board is always large on screen.
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
@@ -424,7 +458,7 @@ namespace DartsProCareer
             go.transform.localPosition = position; go.transform.localScale = scale;
             if (rotation.HasValue) go.transform.localEulerAngles = rotation.Value;
             go.GetComponent<Renderer>().sharedMaterial = material;
-            Object.Destroy(go.GetComponent<Collider>());
+            UnityEngine.Object.Destroy(go.GetComponent<Collider>());
             return go;
         }
         public static GameObject Cylinder(string name, Transform parent, Vector3 position, float radius, float height, Material material, Vector3? rotation = null, int sides = 32)
@@ -435,7 +469,7 @@ namespace DartsProCareer
             go.transform.localScale = new Vector3(radius * 2f, height * 0.5f, radius * 2f);
             if (rotation.HasValue) go.transform.localEulerAngles = rotation.Value;
             go.GetComponent<Renderer>().sharedMaterial = material;
-            Object.Destroy(go.GetComponent<Collider>());
+            UnityEngine.Object.Destroy(go.GetComponent<Collider>());
             return go;
         }
         public static GameObject Sphere(string name, Transform parent, Vector3 position, float radius, Material material)
@@ -445,7 +479,7 @@ namespace DartsProCareer
             go.transform.localPosition = position;
             go.transform.localScale = Vector3.one * radius * 2f;
             go.GetComponent<Renderer>().sharedMaterial = material;
-            Object.Destroy(go.GetComponent<Collider>());
+            UnityEngine.Object.Destroy(go.GetComponent<Collider>());
             return go;
         }
         public static GameObject Circle(string name, Transform parent, Vector3 position, float radius, Material material, int segments = 128)
@@ -592,14 +626,17 @@ namespace DartsProCareer
             Color barrelColor = MaterialFactory.Hex(dart.barrelColor);
             Color accentColor = MaterialFactory.Hex(dart.accentColor);
             // Branded tungsten barrel: grip rings, accent bands, engraved logo.
-            var barrelMat = MaterialFactory.Lit(Color.white, 0.30f, 0.88f,
+            var barrelMat = MaterialFactory.Lit(Color.Lerp(Color.white,barrelColor,0.38f), 0.28f, 0.88f,
                 TextureFactory.Barrel(barrelColor, accentColor));
             var accentMat = MaterialFactory.Lit(accentColor, 0.34f, 0.70f);
             var shaftMat = MaterialFactory.Lit(MaterialFactory.Hex(shaftAcc != null ? shaftAcc.color : "#151923"), 0.38f, 0.45f);
             Color flightColor = MaterialFactory.Hex(opponent ? "#e8404f" : (flightAcc != null ? flightAcc.color : dart.flightColor));
-            var flightMat = MaterialFactory.Lit(Color.white, 0.48f, 0.02f,
+            var flightMat = MaterialFactory.Lit(Color.Lerp(Color.white,flightColor,0.22f), 0.42f, 0.02f,
                 TextureFactory.Flight(flightColor));
             flightMat.SetFloat("_Cull", (float)CullMode.Off);
+            flightMat.EnableKeyword("_EMISSION");
+            if (flightMat.HasProperty("_EmissionMap")) flightMat.SetTexture("_EmissionMap",TextureFactory.Flight(flightColor));
+            if (flightMat.HasProperty("_EmissionColor")) flightMat.SetColor("_EmissionColor",new Color(0.38f,0.38f,0.38f));
 
             // Local +Z is the flight direction and the point tip is at the origin,
             // so the whole body extends along local -Z behind the tip.
@@ -648,74 +685,14 @@ namespace DartsProCareer
                 };
                 mesh.triangles = new[] { 0,1,2, 0,2,3, 0,3,4 };
                 mesh.uv = new[] {
-                    new Vector2(1f,0.5f), new Vector2(0.68f,1f), new Vector2(0f,0.84f),
-                    new Vector2(0f,0.16f), new Vector2(0.68f,0f)
+                    new Vector2(0.92f,0.5f), new Vector2(0.66f,0.92f), new Vector2(0.08f,0.82f),
+                    new Vector2(0.08f,0.18f), new Vector2(0.66f,0.08f)
                 };
                 mesh.RecalculateNormals();
                 flight.AddComponent<MeshFilter>().sharedMesh = mesh;
                 flight.AddComponent<MeshRenderer>().sharedMaterial = flightMat;
             }
-            if (!opponent)
-            {
-                // Realistic throwing hand: pencil grip on the barrel, curled
-                // fingers with nails, tournament shirt sleeve. Local +Z is
-                // toward the board; the hand sits below/right of the dart.
-                var skin = MaterialFactory.Lit(new Color(0.85f,0.62f,0.47f),0.55f);
-                var skinShadow = MaterialFactory.Lit(new Color(0.70f,0.46f,0.32f),0.62f);
-                var nail = MaterialFactory.Lit(new Color(0.92f,0.78f,0.72f),0.35f);
-                var sleeve = MaterialFactory.Lit(new Color(0.55f,0.05f,0.10f),0.82f);
-                var sleeveTrim = MaterialFactory.Lit(new Color(1f,0.74f,0.20f),0.6f);
-                float gripZ = -(pointLength + barrelLength * 0.55f);
-                // Palm / back of hand, angled under the barrel.
-                var palm = MeshFactory.Sphere("Hand",root.transform,new Vector3(0.016f,-0.026f,gripZ-0.026f),0.030f,skin);
-                palm.transform.localScale = new Vector3(0.046f,0.036f,0.070f);
-                palm.transform.localEulerAngles = new Vector3(-18f,0f,-14f);
-                var knuckles = MeshFactory.Sphere("Knuckles",root.transform,new Vector3(0.004f,-0.014f,gripZ+0.006f),0.020f,skin);
-                knuckles.transform.localScale = new Vector3(0.048f,0.030f,0.040f);
-                // Index + middle finger: two segments each, fingertips on top
-                // of the barrel (pencil grip), nails visible.
-                for (int f = 0; f < 2; f++)
-                {
-                    float fx = -0.004f + f * 0.013f;
-                    float fz = gripZ + 0.010f - f * 0.012f;
-                    Vector3 baseP = new Vector3(fx,-0.016f,fz-0.020f);
-                    Vector3 midP = new Vector3(fx-0.002f,-0.004f,fz-0.002f);
-                    Vector3 tipP = new Vector3(fx-0.003f,barrelRadius*0.85f,fz+0.006f);
-                    MeshFactory.Segment("Finger",root.transform,baseP,midP,0.0052f,skin,14);
-                    MeshFactory.Segment("FingerTip",root.transform,midP,tipP,0.0046f,skin,14);
-                    var nailGo = MeshFactory.Sphere("Nail",root.transform,
-                        tipP + new Vector3(0f,0.0035f,-0.002f),0.0042f,nail);
-                    nailGo.transform.localScale = new Vector3(0.0075f,0.0028f,0.009f);
-                }
-                // Ring + little finger curled into the palm.
-                for (int f = 0; f < 2; f++)
-                {
-                    float fx = 0.020f + f * 0.011f;
-                    Vector3 a = new Vector3(fx,-0.018f,gripZ-0.014f-f*0.010f);
-                    Vector3 b = new Vector3(fx-0.004f,-0.030f,gripZ-0.002f-f*0.010f);
-                    Vector3 c = new Vector3(fx-0.010f,-0.034f,gripZ-0.016f-f*0.010f);
-                    MeshFactory.Segment("CurledFinger",root.transform,a,b,0.0056f,skinShadow,14);
-                    MeshFactory.Segment("CurledFinger",root.transform,b,c,0.0050f,skinShadow,14);
-                }
-                // Thumb pressing the side of the barrel.
-                Vector3 thumbBase = new Vector3(0.020f,-0.020f,gripZ-0.030f);
-                Vector3 thumbMid = new Vector3(0.013f,-0.006f,gripZ-0.010f);
-                Vector3 thumbTip = new Vector3(barrelRadius*0.9f,0.001f,gripZ+0.004f);
-                MeshFactory.Segment("Thumb",root.transform,thumbBase,thumbMid,0.0072f,skin,16);
-                MeshFactory.Segment("ThumbTip",root.transform,thumbMid,thumbTip,0.0062f,skin,16);
-                var thumbNail = MeshFactory.Sphere("Nail",root.transform,
-                    thumbTip + new Vector3(0.003f,0.003f,-0.002f),0.0046f,nail);
-                thumbNail.transform.localScale = new Vector3(0.008f,0.003f,0.010f);
-                // Wrist, forearm and tournament sleeve with gold cuff.
-                MeshFactory.Segment("Wrist",root.transform,
-                    new Vector3(0.022f,-0.034f,gripZ-0.055f),new Vector3(0.034f,-0.058f,gripZ-0.105f),0.0165f,skin,18);
-                MeshFactory.Segment("Forearm",root.transform,
-                    new Vector3(0.034f,-0.058f,gripZ-0.105f),new Vector3(0.052f,-0.096f,gripZ-0.185f),0.021f,skin,20);
-                MeshFactory.Segment("Sleeve",root.transform,
-                    new Vector3(0.050f,-0.092f,gripZ-0.175f),new Vector3(0.074f,-0.138f,gripZ-0.285f),0.030f,sleeve,20);
-                MeshFactory.Segment("SleeveCuff",root.transform,
-                    new Vector3(0.047f,-0.087f,gripZ-0.162f),new Vector3(0.054f,-0.100f,gripZ-0.192f),0.0315f,sleeveTrim,20);
-            }
+            // No hand/arm: Adrian asked for the dart alone in frame.
             root.transform.localScale = Vector3.one * 1.35f;
             return root;
         }
@@ -763,9 +740,9 @@ namespace DartsProCareer
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = new Color(0.015f,0.02f,0.035f);
-            RenderSettings.fogDensity = 0.035f;
+            RenderSettings.fogDensity = 0.016f;
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.10f,0.11f,0.15f);
+            RenderSettings.ambientLight = new Color(0.13f,0.11f,0.12f);
 
             var cameraGo = new GameObject("Main Camera");
             cameraGo.tag = "MainCamera";
@@ -774,8 +751,8 @@ namespace DartsProCareer
             camera.backgroundColor = new Color(0.01f,0.015f,0.03f);
             camera.fieldOfView = 50f;
             camera.nearClipPlane = 0.03f; camera.farClipPlane = 30f;
-            camera.transform.position = new Vector3(0f,1.66f,2.05f);
-            camera.transform.LookAt(new Vector3(0f,DartboardDimensions.BullHeight,0f));
+            camera.transform.position = new Vector3(0f,1.82f,1.78f);
+            camera.transform.LookAt(new Vector3(0f,1.88f,0f));
             var cameraData = cameraGo.AddComponent<UniversalAdditionalCameraData>();
             cameraData.renderPostProcessing = !GameController.IsEmulator;
             cameraData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
@@ -808,7 +785,7 @@ namespace DartsProCareer
                 // motion blur. Ultra only: both cost real GPU time on phones.
                 var dof = profileAsset.Add<DepthOfField>();
                 dof.mode.Override(DepthOfFieldMode.Bokeh);
-                dof.focusDistance.Override(2.05f);
+                dof.focusDistance.Override(1.78f);
                 dof.aperture.Override(5.6f);
                 dof.focalLength.Override(50f);
                 var motionBlur = profileAsset.Add<MotionBlur>();
@@ -821,37 +798,35 @@ namespace DartsProCareer
                 new Color(1f,0.96f,0.90f), 26f, 9f, 62f, true);
             AddLight(root.transform, "BoardSpot", LightType.Spot, new Vector3(-0.85f,2.45f,1.65f),
                 new Color(1f,0.89f,0.68f), 20f, 6f, 52f, false);
-            AddLight(root.transform, "TealRim", LightType.Point, new Vector3(-1.7f,1.9f,0.7f),
-                new Color(0.13f,0.72f,0.81f), 3f, 5f, 0f, false);
+            AddLight(root.transform, "RedRim", LightType.Point, new Vector3(-1.7f,1.9f,0.7f),
+                new Color(0.92f,0.10f,0.16f), 3f, 5f, 0f, false);
             AddLight(root.transform, "WarmRim", LightType.Point, new Vector3(1.7f,1.55f,0.8f),
                 new Color(0.96f,0.72f,0.18f), 2.5f, 5f, 0f, false);
             refs.keyLight = root.transform.Find("KeySpot").GetComponent<Light>();
-            // Soft fill so the throwing hand reads as skin, not silhouette.
-            AddLight(root.transform, "HandFill", LightType.Point, new Vector3(-0.35f,1.75f,2.0f),
-                new Color(1f,0.88f,0.74f), 0.45f, 1.6f, 0f, false);
+            // Soft fill so the dart in the lower frame reads clearly.
+            AddLight(root.transform, "DartFill", LightType.Point, new Vector3(-0.30f,1.90f,1.62f),
+                new Color(1f,0.88f,0.74f), 0.55f, 1.8f, 0f, false);
 
-            var wallTexture = Resources.Load<Texture2D>("Textures/WalnutWall");
-            if (wallTexture == null)
-                wallTexture = TextureFactory.Wood(1024,512,new Color(0.23f,0.13f,0.07f),7,11);
-            wallTexture.wrapMode = TextureWrapMode.Repeat;
-            wallTexture.filterMode = FilterMode.Trilinear;
-            wallTexture.anisoLevel = 8;
-            var woodNormal = TextureFactory.NoiseNormal(512, 31, 1.6f, 72);
-            var wallMat = MaterialFactory.Lit(new Color(0.84f,0.82f,0.80f),0.72f,0.04f,wallTexture,null,0f,woodNormal,0.45f);
-            wallMat.mainTextureScale = new Vector2(2.2f,1.35f);
-            wallMat.SetTextureScale("_BumpMap", new Vector2(2.2f,1.35f));
-            var wall = MeshFactory.Box("BackWall",root.transform,new Vector3(0,1.8f,-0.115f),new Vector3(7.5f,3.6f,0.08f),wallMat);
-            wall.GetComponent<Renderer>().receiveShadows = true;
+            // Championship TV set (style 1): generated arena backdrop with
+            // crowd, truss and spot beams; 3D board, banner, barriers and
+            // stage sit in front of it so gameplay geometry stays real.
+            var backdropTex = TextureFactory.Asset("ArenaBackdrop");
+            Material backdropMat;
+            if (backdropTex != null)
+            {
+                backdropMat = MaterialFactory.Lit(Color.white,0.92f,0f,backdropTex);
+                backdropMat.EnableKeyword("_EMISSION");
+                if (backdropMat.HasProperty("_EmissionMap")) backdropMat.SetTexture("_EmissionMap",backdropTex);
+                if (backdropMat.HasProperty("_EmissionColor")) backdropMat.SetColor("_EmissionColor",new Color(0.72f,0.72f,0.72f));
+            }
+            else backdropMat = MaterialFactory.Lit(new Color(0.012f,0.012f,0.025f),0.92f);
+            var backdrop = MeshFactory.Box("ArenaBackdrop",root.transform,new Vector3(0,1.78f,-0.48f),
+                new Vector3(2.05f,3.65f,0.04f),backdropMat);
+            backdrop.GetComponent<Renderer>().receiveShadows = true;
 
-            var floorTexture = TextureFactory.Wood(1024,1024,new Color(0.17f,0.10f,0.055f),10,23);
-            floorTexture.repeatScale();
-            floorTexture.filterMode = FilterMode.Trilinear;
-            floorTexture.anisoLevel = 8;
-            var floorMat = MaterialFactory.Lit(new Color(0.45f,0.38f,0.32f),0.30f,0.10f,floorTexture,null,0f,woodNormal,0.35f);
-            floorMat.mainTextureScale = new Vector2(4f,4f);
-            floorMat.SetTextureScale("_BumpMap", new Vector2(4f,4f));
-            // One realtime reflection probe gives the polished floor, LED
-            // ring and metal darts something real to reflect.
+            // Dark polished stage floor + throw mat with gold/red lines.
+            var floorMat = MaterialFactory.Lit(new Color(0.018f,0.018f,0.024f),0.24f,0.18f,null,null,0f,
+                TextureFactory.NoiseNormal(512,31,0.7f,72),0.18f);
             var probeGo = new GameObject("ArenaReflectionProbe");
             probeGo.transform.SetParent(root.transform, false);
             probeGo.transform.position = new Vector3(0f, 1.7f, 0.9f);
@@ -860,106 +835,58 @@ namespace DartsProCareer
             probe.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.OnAwake;
             probe.resolution = profile != null && profile.quality == 2 ? 256 : 128;
             probe.size = new Vector3(6f, 3.4f, 5f);
-            probe.intensity = 0.4f;
+            probe.intensity = 0.45f;
             probe.boxProjection = true;
-            var floor = MeshFactory.Box("Floor",root.transform,new Vector3(0,-0.025f,1.45f),new Vector3(7.5f,0.05f,7f),floorMat);
+            var floor = MeshFactory.Box("Floor",root.transform,new Vector3(0,-0.025f,1.35f),new Vector3(7.5f,0.05f,7f),floorMat);
             floor.GetComponent<Renderer>().receiveShadows = true;
-
-            var mat = MeshFactory.Box("ThrowMat",root.transform,new Vector3(0,0.006f,1.18f),new Vector3(0.92f,0.012f,3.05f),
-                MaterialFactory.Lit(new Color(0.035f,0.055f,0.10f),0.94f));
-            mat.GetComponent<Renderer>().receiveShadows = true;
+            var throwMat = MeshFactory.Box("ThrowMat",root.transform,new Vector3(0,0.006f,1.20f),new Vector3(0.92f,0.012f,3.10f),
+                MaterialFactory.Lit(new Color(0.012f,0.012f,0.018f),0.88f));
+            throwMat.GetComponent<Renderer>().receiveShadows = true;
+            foreach (float mx in new[]{-0.44f,0.44f})
+                MeshFactory.Box("MatGoldLine",root.transform,new Vector3(mx,0.014f,1.20f),new Vector3(0.018f,0.004f,3.10f),
+                    MaterialFactory.Lit(Color.white,0.35f,0.25f,null,new Color(0.85f,0.58f,0.12f),0.55f));
             MeshFactory.Box("Oche",root.transform,new Vector3(0,0.022f,DartboardDimensions.OcheDistance),
                 new Vector3(0.78f,0.04f,0.055f),
                 MaterialFactory.Lit(new Color(0.96f,0.72f,0.18f),0.38f,0.35f,null,new Color(0.35f,0.22f,0f),0.25f));
 
-            // Championship stage set: dark backdrop wall panels behind the
-            // board, a big LED tournament banner above it and a lighting
-            // truss with spot cans, like a televised final.
-            var backdropMat = MaterialFactory.Lit(new Color(0.012f,0.020f,0.055f),0.9f,0f,null,new Color(0.008f,0.014f,0.040f),0.6f);
-            MeshFactory.Box("Backdrop",root.transform,new Vector3(0,1.78f,-0.065f),
-                new Vector3(1.55f,2.30f,0.04f),backdropMat);
-            foreach (float bx in new[]{-0.43f,0.43f})
-            {
-                MeshFactory.Box("BackdropStripe",root.transform,new Vector3(bx,1.78f,-0.040f),
-                    new Vector3(0.045f,2.30f,0.02f),
-                    MaterialFactory.Lit(new Color(0.82f,0.07f,0.13f),0.5f,0.1f,null,new Color(0.55f,0.04f,0.07f),0.55f));
-                MeshFactory.Box("BackdropStripeGold",root.transform,new Vector3(bx*0.90f,1.78f,-0.040f),
-                    new Vector3(0.016f,2.30f,0.02f),
-                    MaterialFactory.Lit(new Color(1f,0.74f,0.20f),0.45f,0.2f,null,new Color(0.60f,0.42f,0.08f),0.55f));
-            }
-            // Raised stage platform under the board.
-            var stage = MeshFactory.Box("Stage",root.transform,new Vector3(0,0.045f,0.28f),
-                new Vector3(2.4f,0.09f,1.15f),
-                MaterialFactory.Lit(new Color(0.030f,0.040f,0.075f),0.55f,0.15f));
+            // Raised stage under the board.
+            var stage = MeshFactory.Box("Stage",root.transform,new Vector3(0,0.045f,0.18f),
+                new Vector3(1.85f,0.09f,1.05f),MaterialFactory.Lit(new Color(0.016f,0.016f,0.024f),0.42f,0.18f));
             stage.GetComponent<Renderer>().receiveShadows = true;
-            MeshFactory.Box("StageEdge",root.transform,new Vector3(0,0.092f,0.86f),
-                new Vector3(2.4f,0.012f,0.02f),
-                MaterialFactory.Lit(Color.white,0.3f,0.2f,null,new Color(1f,0.72f,0.18f),0.85f));
+            MeshFactory.Box("StageEdge",root.transform,new Vector3(0,0.092f,0.705f),
+                new Vector3(1.85f,0.012f,0.02f),
+                MaterialFactory.Lit(Color.white,0.3f,0.2f,null,new Color(0.92f,0.10f,0.16f),0.85f));
 
-            // LED tournament banner (fictional branding texture).
+            // Big generated LED championship banner above the board.
             var bannerTex = TextureFactory.Banner();
             var bannerMat = MaterialFactory.Lit(Color.white,0.92f,0f,bannerTex);
             bannerMat.EnableKeyword("_EMISSION");
             if (bannerMat.HasProperty("_EmissionMap")) bannerMat.SetTexture("_EmissionMap", bannerTex);
-            if (bannerMat.HasProperty("_EmissionColor")) bannerMat.SetColor("_EmissionColor", new Color(0.85f,0.85f,0.85f));
-            MeshFactory.Box("BannerFrame",root.transform,new Vector3(0,2.335f,-0.035f),
-                new Vector3(0.84f,0.255f,0.035f),
-                MaterialFactory.Lit(new Color(0.05f,0.055f,0.07f),0.4f,0.6f));
-            MeshFactory.Box("Banner",root.transform,new Vector3(0,2.335f,-0.015f),
-                new Vector3(0.80f,0.22f,0.012f),bannerMat);
-            // Banner hangers up to the truss.
-            foreach (float hx in new[]{-0.36f,0.36f})
-                MeshFactory.Cylinder("BannerHanger",root.transform,new Vector3(hx,2.50f,-0.07f),
-                    0.006f,0.09f,MaterialFactory.Lit(new Color(0.35f,0.38f,0.44f),0.35f,0.85f),null,10);
+            if (bannerMat.HasProperty("_EmissionColor")) bannerMat.SetColor("_EmissionColor", new Color(0.88f,0.88f,0.88f));
+            MeshFactory.Box("BannerFrame",root.transform,new Vector3(0,2.24f,-0.225f),
+                new Vector3(0.75f,0.335f,0.035f),MaterialFactory.Lit(new Color(0.03f,0.03f,0.04f),0.35f,0.65f));
+            MeshFactory.Box("Banner",root.transform,new Vector3(0,2.24f,-0.20f),
+                new Vector3(0.72f,0.309f,0.012f),bannerMat);
+            foreach (float hx in new[]{-0.30f,0.30f})
+                MeshFactory.Cylinder("BannerHanger",root.transform,new Vector3(hx,2.48f,-0.24f),
+                    0.006f,0.12f,MaterialFactory.Lit(new Color(0.35f,0.38f,0.44f),0.35f,0.85f),null,10);
 
-            // Lighting truss: two chords, cross braces and spot cans.
-            var trussMat = MaterialFactory.Lit(new Color(0.16f,0.18f,0.22f),0.35f,0.85f);
-            foreach (float ty in new[]{2.545f,2.615f})
-                MeshFactory.Cylinder("TrussChord",root.transform,new Vector3(0,ty,-0.02f),
-                    0.016f,1.90f,trussMat,new Vector3(0,0,90),14);
-            for (int i = 0; i < 13; i++)
-            {
-                float tx = -0.90f + i * 0.15f;
-                MeshFactory.Cylinder("TrussBrace",root.transform,new Vector3(tx,2.58f,-0.02f),
-                    0.007f,0.085f,trussMat,new Vector3(0,0,i%2==0?38f:-38f),8);
-            }
-            foreach (float sx in new[]{-0.62f,-0.21f,0.21f,0.62f})
-            {
-                var can = MeshFactory.Cylinder("SpotCan",root.transform,new Vector3(sx,2.50f,0.02f),
-                    0.035f,0.11f,MaterialFactory.Lit(new Color(0.04f,0.045f,0.06f),0.4f,0.7f),
-                    new Vector3(38,0,sx*18f),18);
-                can.transform.localScale = new Vector3(0.070f,0.055f,0.070f);
-                MeshFactory.Circle("SpotLens",root.transform,new Vector3(sx*0.96f,2.462f,0.055f),
-                    0.027f,MaterialFactory.Lit(Color.white,0.2f,0f,null,new Color(1f,0.93f,0.78f),1.5f),24);
-            }
-            foreach (float x in new[]{-1.05f,1.05f})
-            {
-                Color neon = x < 0 ? new Color(0.13f,0.72f,0.81f) : new Color(0.96f,0.72f,0.18f);
-                MeshFactory.Box("NeonStrip",root.transform,new Vector3(x,1.72f,-0.06f),new Vector3(0.035f,1.72f,0.025f),
-                    MaterialFactory.Lit(neon,0.3f,0.1f,null,neon,0.8f));
-                MeshFactory.Box("SidePanel",root.transform,new Vector3(x*1.28f,1.66f,-0.085f),new Vector3(0.62f,1.9f,0.035f),
-                    MaterialFactory.Lit(x<0?new Color(0.02f,0.07f,0.11f):new Color(0.09f,0.06f,0.02f),0.72f,0.08f));
-            }
-            // Broadcast LED boards flanking the stage, angled to camera.
+            // GD PRO side screens and foreground broadcast barriers.
+            var panelTex = TextureFactory.LedPanel(true);
             foreach (float side in new[]{-1f,1f})
             {
-                var ledTex = TextureFactory.LedPanel(side < 0);
-                var screenMat = MaterialFactory.Lit(Color.white,0.92f,0f,ledTex);
+                var screenMat = MaterialFactory.Lit(Color.white,0.92f,0f,panelTex);
                 screenMat.EnableKeyword("_EMISSION");
-                if (screenMat.HasProperty("_EmissionMap")) screenMat.SetTexture("_EmissionMap", ledTex);
-                if (screenMat.HasProperty("_EmissionColor")) screenMat.SetColor("_EmissionColor", new Color(0.55f,0.55f,0.55f));
-                var frame = MeshFactory.Box("LedFrame",root.transform,new Vector3(side*0.67f,1.98f,0.10f),
-                    new Vector3(0.52f,0.38f,0.035f),
-                    MaterialFactory.Lit(new Color(0.04f,0.045f,0.06f),0.4f,0.6f));
-                frame.transform.localEulerAngles = new Vector3(0f,side*-16f,0f);
-                var screen = MeshFactory.Box("LedScreen",root.transform,new Vector3(side*0.665f,1.98f,0.125f),
-                    new Vector3(0.48f,0.34f,0.012f),screenMat);
-                screen.transform.localEulerAngles = new Vector3(0f,side*-16f,0f);
-                // Support leg down to the stage.
-                MeshFactory.Cylinder("LedLeg",root.transform,new Vector3(side*0.62f,0.95f,-0.06f),
-                    0.022f,1.75f,MaterialFactory.Lit(new Color(0.16f,0.18f,0.22f),0.35f,0.85f),null,12);
+                if (screenMat.HasProperty("_EmissionMap")) screenMat.SetTexture("_EmissionMap",panelTex);
+                if (screenMat.HasProperty("_EmissionColor")) screenMat.SetColor("_EmissionColor",new Color(0.72f,0.72f,0.72f));
+                var barrier = MeshFactory.Box("GdProBarrier",root.transform,new Vector3(side*0.52f,0.92f,0.55f),
+                    new Vector3(0.62f,0.30f,0.035f),screenMat);
+                barrier.transform.localEulerAngles = new Vector3(-4f,side*-30f,0f);
+                var rail = MeshFactory.Cylinder("BarrierRail",root.transform,new Vector3(side*0.52f,1.10f,0.55f),
+                    0.012f,0.88f,MaterialFactory.Lit(new Color(0.85f,0.62f,0.16f),0.30f,0.85f),
+                    new Vector3(0f,side*-30f,90f),12);
+                rail.transform.localScale = new Vector3(0.024f,0.44f,0.024f);
             }
-            AddBottles(root.transform);
             AddPeople(root.transform);
             refs.opponent = opponentRef;
             refs.referee = refereeRef;
@@ -1016,7 +943,7 @@ namespace DartsProCareer
                 wire.transform.localEulerAngles = new Vector3(0,0,angle*Mathf.Rad2Deg);
             }
 
-            refs.ledMaterial = MaterialFactory.Lit(Color.white,0.28f,0.05f,null,new Color(1f,0.93f,0.78f),0.55f);
+            refs.ledMaterial = MaterialFactory.Lit(Color.white,0.28f,0.05f,null,new Color(1f,0.78f,0.34f),0.42f);
             MeshFactory.Torus("LedRing",root.transform,new Vector3(0,DartboardDimensions.BullHeight,0.055f),
                 0.309f,0.0048f,refs.ledMaterial,144,12);
             MeshFactory.Torus("LedHousing",root.transform,new Vector3(0,DartboardDimensions.BullHeight,0.038f),
@@ -1024,7 +951,7 @@ namespace DartsProCareer
 
             refs.targetRing = MeshFactory.Torus("TargetRing",root.transform,
                 new Vector3(0,DartboardDimensions.BullHeight+0.1034f,0.006f),0.016f,0.0016f,
-                MaterialFactory.Lit(new Color(1f,0.83f,0.36f),0.3f,0f,null,new Color(1f,0.72f,0.18f),1.4f),64,10).transform;
+                MaterialFactory.Lit(new Color(1f,0.16f,0.20f),0.3f,0f,null,new Color(0.92f,0.08f,0.12f),1.25f),64,10).transform;
             refs.aimRing = MeshFactory.Torus("AimRing",root.transform,
                 new Vector3(0,DartboardDimensions.BullHeight+0.1034f,0.007f),0.0075f,0.0009f,
                 MaterialFactory.Lit(Color.white,0.3f,0f,null,Color.white,1.1f),48,8).transform;
@@ -1118,41 +1045,12 @@ namespace DartsProCareer
         static void AddPeople(Transform parent)
         {
             // Opponent waiting at the side of the oche, referee on the other side.
-            opponentRef = AddCharacter(parent,new Vector3(-1.02f,0f,0.72f),new Color(0.55f,0.06f,0.10f),
+            opponentRef = AddCharacter(parent,new Vector3(-1.08f,0f,0.42f),new Color(0.55f,0.06f,0.10f),
                 new Color(0.80f,0.56f,0.40f),1f,true).transform;
-            refereeRef = AddCharacter(parent,new Vector3(1.02f,0f,0.55f),new Color(0.04f,0.04f,0.06f),
+            refereeRef = AddCharacter(parent,new Vector3(1.08f,0f,0.35f),new Color(0.04f,0.04f,0.06f),
                 new Color(0.62f,0.42f,0.30f),0.98f,false).transform;
-            // Crowd in tiered rows behind barriers on both sides.
-            var rng = new System.Random(7);
-            Color[] shirts = {
-                new Color(0.65f,0.10f,0.12f), new Color(0.08f,0.22f,0.55f), new Color(0.90f,0.75f,0.15f),
-                new Color(0.10f,0.45f,0.25f), new Color(0.85f,0.85f,0.88f), new Color(0.35f,0.12f,0.45f),
-                new Color(0.90f,0.45f,0.08f), new Color(0.06f,0.35f,0.45f) };
-            Color[] skins = {
-                new Color(0.88f,0.66f,0.50f), new Color(0.78f,0.54f,0.38f),
-                new Color(0.60f,0.40f,0.28f), new Color(0.42f,0.28f,0.20f) };
-            foreach (float side in new[]{-1f,1f})
-            {
-                MeshFactory.Box("Barrier",parent,new Vector3(side*1.55f,0.55f,0.95f),
-                    new Vector3(0.06f,1.1f,2.6f),MaterialFactory.Lit(new Color(0.03f,0.05f,0.10f),0.5f,0.2f,
-                    null,new Color(0.02f,0.10f,0.16f),0.6f));
-                for (int row = 0; row < 3; row++)
-                for (int i = 0; i < 6; i++)
-                {
-                    float x = side * (1.85f + row * 0.42f);
-                    float z = 0.05f + i * 0.38f + (float)rng.NextDouble() * 0.06f;
-                    float y = row * 0.34f;
-                    int before = parent.childCount;
-                    AddCharacter(parent,new Vector3(x,y,z),
-                        shirts[rng.Next(shirts.Length)],skins[rng.Next(skins.Length)],
-                        0.92f + (float)rng.NextDouble() * 0.14f,false,false);
-                    if (parent.childCount > before)
-                    {
-                        crowd.Add(parent.GetChild(parent.childCount - 1));
-                        crowdBaseY.Add(y);
-                    }
-                }
-            }
+            // Crowd, truss and spot beams are in the generated arena
+            // backdrop; only opponent and referee are live 3D characters.
         }
 
         static void AddBottles(Transform parent)
