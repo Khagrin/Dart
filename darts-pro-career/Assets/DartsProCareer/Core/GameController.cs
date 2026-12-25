@@ -921,7 +921,7 @@ namespace DartsProCareer
         {
             // World -x is screen-right: keep the hand low in the right corner,
             // ~0.47 m in front of the camera (z=2.05) so it stays small.
-            return new Vector3(-0.060f - aim.x*0.06f,1.53f + aim.y*0.06f + Mathf.Sin(Time.time*1.8f)*0.003f,1.58f);
+            return new Vector3(-0.048f - aim.x*0.06f,1.56f + aim.y*0.06f + Mathf.Sin(Time.time*1.8f)*0.003f,1.58f);
         }
         void UpdateHandDart()
         {

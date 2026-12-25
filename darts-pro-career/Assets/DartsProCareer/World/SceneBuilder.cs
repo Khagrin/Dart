@@ -115,6 +115,185 @@ namespace DartsProCareer
             return texture;
         }
 
+
+        // Compact 5x7 bitmap font for procedural signage / branding textures.
+        static readonly Dictionary<char,string[]> Font5x7 = new Dictionary<char,string[]> {
+            {'A',new[]{"01110","10001","10001","11111","10001","10001","10001"}},
+            {'B',new[]{"11110","10001","10001","11110","10001","10001","11110"}},
+            {'C',new[]{"01110","10001","10000","10000","10000","10001","01110"}},
+            {'D',new[]{"11100","10010","10001","10001","10001","10010","11100"}},
+            {'E',new[]{"11111","10000","10000","11110","10000","10000","11111"}},
+            {'F',new[]{"11111","10000","10000","11110","10000","10000","10000"}},
+            {'G',new[]{"01110","10001","10000","10111","10001","10001","01111"}},
+            {'H',new[]{"10001","10001","10001","11111","10001","10001","10001"}},
+            {'I',new[]{"01110","00100","00100","00100","00100","00100","01110"}},
+            {'J',new[]{"00111","00010","00010","00010","00010","10010","01100"}},
+            {'K',new[]{"10001","10010","10100","11000","10100","10010","10001"}},
+            {'L',new[]{"10000","10000","10000","10000","10000","10000","11111"}},
+            {'M',new[]{"10001","11011","10101","10101","10001","10001","10001"}},
+            {'N',new[]{"10001","11001","10101","10011","10001","10001","10001"}},
+            {'O',new[]{"01110","10001","10001","10001","10001","10001","01110"}},
+            {'P',new[]{"11110","10001","10001","11110","10000","10000","10000"}},
+            {'Q',new[]{"01110","10001","10001","10001","10101","10010","01101"}},
+            {'R',new[]{"11110","10001","10001","11110","10100","10010","10001"}},
+            {'S',new[]{"01111","10000","10000","01110","00001","00001","11110"}},
+            {'T',new[]{"11111","00100","00100","00100","00100","00100","00100"}},
+            {'U',new[]{"10001","10001","10001","10001","10001","10001","01110"}},
+            {'V',new[]{"10001","10001","10001","10001","10001","01010","00100"}},
+            {'W',new[]{"10001","10001","10001","10101","10101","11011","10001"}},
+            {'X',new[]{"10001","01010","00100","00100","00100","01010","10001"}},
+            {'Y',new[]{"10001","01010","00100","00100","00100","00100","00100"}},
+            {'Z',new[]{"11111","00001","00010","00100","01000","10000","11111"}},
+            {'0',new[]{"01110","10001","10011","10101","11001","10001","01110"}},
+            {'1',new[]{"00100","01100","00100","00100","00100","00100","01110"}},
+            {'2',new[]{"01110","10001","00001","00110","01000","10000","11111"}},
+            {'3',new[]{"11111","00010","00100","00010","00001","10001","01110"}},
+            {'4',new[]{"00010","00110","01010","10010","11111","00010","00010"}},
+            {'5',new[]{"11111","10000","11110","00001","00001","10001","01110"}},
+            {'6',new[]{"00110","01000","10000","11110","10001","10001","01110"}},
+            {'7',new[]{"11111","00001","00010","00100","01000","01000","01000"}},
+            {'8',new[]{"01110","10001","10001","01110","10001","10001","01110"}},
+            {'9',new[]{"01110","10001","10001","01111","00001","00010","01100"}},
+            {'-',new[]{"00000","00000","00000","01110","00000","00000","00000"}},
+            {'.',new[]{"00000","00000","00000","00000","00000","01100","01100"}},
+            {' ',new[]{"00000","00000","00000","00000","00000","00000","00000"}}
+        };
+
+        static void DrawText(Color[] px, int w, int h, string text, int cx, int cy, int cell, Color color, bool bold = false)
+        {
+            int tw = text.Length * 6 * cell - cell;
+            for (int ci = 0; ci < text.Length; ci++)
+            {
+                if (!Font5x7.TryGetValue(char.ToUpperInvariant(text[ci]), out var glyph)) continue;
+                for (int gy = 0; gy < 7; gy++)
+                for (int gx = 0; gx < 5; gx++)
+                {
+                    if (glyph[gy][gx] != '1') continue;
+                    int extra = bold ? Mathf.Max(1, cell / 3) : 0;
+                    for (int py = 0; py < cell + extra; py++)
+                    for (int px2 = 0; px2 < cell + extra; px2++)
+                    {
+                        int ix = cx - tw / 2 + ci * 6 * cell + gx * cell + px2;
+                        int iy = cy + (3 - gy) * cell + py - cell / 2;
+                        if (ix >= 0 && ix < w && iy >= 0 && iy < h) px[iy * w + ix] = color;
+                    }
+                }
+            }
+        }
+
+        static void FillRect(Color[] px, int w, int h, int x0, int y0, int x1, int y1, Color c)
+        {
+            for (int y = Mathf.Max(0,y0); y < Mathf.Min(h,y1); y++)
+            for (int x = Mathf.Max(0,x0); x < Mathf.Min(w,x1); x++) px[y*w+x] = c;
+        }
+
+        static Texture2D MakeTex(Color[] px, int w, int h, bool repeat = false)
+        {
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            t.SetPixels(px); t.Apply(false);
+            t.anisoLevel = 8; t.filterMode = FilterMode.Bilinear;
+            t.wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            return t;
+        }
+
+        // Championship LED banner above the board (fictional branding).
+        public static Texture2D Banner()
+        {
+            const int w = 2048, h = 512;
+            var px = new Color[w*h];
+            Color navy = new Color(0.015f,0.03f,0.09f), navy2 = new Color(0.05f,0.10f,0.26f);
+            Color red = new Color(0.82f,0.07f,0.13f), gold = new Color(1f,0.74f,0.20f);
+            Color white = new Color(0.97f,0.98f,1f);
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float t = x / (float)w;
+                Color c = Color.Lerp(navy, navy2, Mathf.Sin(t * Mathf.PI));
+                // LED dot grid
+                if ((x % 8 == 0) && (y % 8 == 0)) c *= 0.82f;
+                px[y*w+x] = c;
+            }
+            FillRect(px,w,h,0,h-26,w,h,gold);
+            FillRect(px,w,h,0,0,w,26,red);
+            FillRect(px,w,h,0,26,w,34,gold);
+            // side chevrons
+            for (int i = 0; i < 3; i++)
+            {
+                FillRect(px,w,h,36+i*46,120,64+i*46,392,i==1?gold:red);
+                FillRect(px,w,h,w-64-i*46,120,w-36-i*46,392,i==1?gold:red);
+            }
+            DrawText(px,w,h,"DARTS PRO CAREER",w/2,318,15,white,true);
+            DrawText(px,w,h,"MISTRZOSTWA - PRO SERIES",w/2,150,10,gold,true);
+            return MakeTex(px,w,h);
+        }
+
+        // Side LED screen: score / branding panel.
+        public static Texture2D LedPanel(bool left)
+        {
+            const int w = 1024, h = 640;
+            var px = new Color[w*h];
+            Color bg = left ? new Color(0.01f,0.05f,0.14f) : new Color(0.10f,0.02f,0.03f);
+            Color gold = new Color(1f,0.74f,0.20f), white = new Color(0.97f,0.98f,1f);
+            Color red = new Color(0.85f,0.08f,0.14f);
+            for (int i = 0; i < px.Length; i++) px[i] = bg;
+            FillRect(px,w,h,0,h-18,w,h,gold); FillRect(px,w,h,0,0,w,18,red);
+            DrawText(px,w,h,left ? "501" : "PRO",w/2,430,26,white,true);
+            DrawText(px,w,h,left ? "DOUBLE OUT" : "SERIES",w/2,250,11,gold,true);
+            DrawText(px,w,h,"GOSPODARZE DARTA",w/2,120,8,white,false);
+            return MakeTex(px,w,h);
+        }
+
+        // Surround branding strip, repeated around the ring (u = around).
+        public static Texture2D SurroundBrand(Color baseColor)
+        {
+            const int w = 2048, h = 256;
+            var px = new Color[w*h];
+            for (int i = 0; i < px.Length; i++) px[i] = baseColor;
+            Color gold = new Color(1f,0.74f,0.20f), white = new Color(0.95f,0.96f,1f);
+            FillRect(px,w,h,0,h-14,w,h,gold); FillRect(px,w,h,0,0,w,14,gold);
+            for (int k = 0; k < 4; k++)
+                DrawText(px,w,h,"GOSPODARZE DARTA",w/8 + k*w/4,h/2,5,white,true);
+            return MakeTex(px,w,h,true);
+        }
+
+        // Tungsten barrel wrap: grip rings, accent bands, engraved brand.
+        public static Texture2D Barrel(Color baseColor, Color accent)
+        {
+            const int w = 512, h = 512;
+            var px = new Color[w*h];
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float ring = Mathf.Sin(y * 0.55f) * 0.16f + Mathf.Sin(y * 0.13f) * 0.08f;
+                Color c = baseColor * (0.88f + ring);
+                if (y > h*0.80f && y < h*0.88f) c = accent;
+                if (y > h*0.10f && y < h*0.16f) c = accent * 0.9f;
+                px[y*w+x] = c;
+            }
+            DrawText(px,w,h,"GD PRO",w/2,(int)(h*0.52f),7,new Color(0.95f,0.96f,1f),true);
+            DrawText(px,w,h,"90 TUNGSTEN",w/2,(int)(h*0.34f),4,new Color(0.80f,0.83f,0.90f),false);
+            return MakeTex(px,w,h,true);
+        }
+
+        // Printed flight: brand, stripe and dart graphic.
+        public static Texture2D Flight(Color baseColor)
+        {
+            const int w = 512, h = 512;
+            var px = new Color[w*h];
+            Color dark = baseColor * 0.45f, gold = new Color(1f,0.74f,0.20f);
+            Color white = new Color(0.97f,0.98f,1f);
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                Color c = Color.Lerp(dark, baseColor, (x + y) / (float)(w + h));
+                if (Mathf.Abs(x - y) < 26) c = gold;
+                px[y*w+x] = c;
+            }
+            DrawText(px,w,h,"GD",w/2,330,16,white,true);
+            DrawText(px,w,h,"PRO SERIES",w/2,170,7,white,true);
+            return MakeTex(px,w,h);
+        }
+
         static readonly Dictionary<char,string[]> DigitFont = new Dictionary<char,string[]> {
             {'0',new[]{"111","101","101","101","111"}},{'1',new[]{"010","110","010","010","111"}},
             {'2',new[]{"111","001","111","100","111"}},{'3',new[]{"111","001","111","001","111"}},
@@ -350,6 +529,50 @@ namespace DartsProCareer
             go.AddComponent<MeshRenderer>().sharedMaterial = material;
             return go;
         }
+
+        // Tapered cone along local +Y, apex at top.
+        public static GameObject Cone(string name, Transform parent, Vector3 position, float radius, float height, Material material, Vector3? rotation = null, int sides = 24)
+        {
+            var mesh = new Mesh { name = name + "Mesh" };
+            var verts = new List<Vector3>(); var norms = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>();
+            for (int i = 0; i <= sides; i++)
+            {
+                float a = i * Mathf.PI * 2f / sides;
+                var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                verts.Add(dir * radius + Vector3.down * height * 0.5f);
+                norms.Add((dir + Vector3.up * (radius / height)).normalized);
+                uvs.Add(new Vector2(i / (float)sides, 0f));
+                verts.Add(Vector3.up * height * 0.5f);
+                norms.Add((dir + Vector3.up * (radius / height)).normalized);
+                uvs.Add(new Vector2(i / (float)sides, 1f));
+                if (i > 0)
+                {
+                    int b = i * 2;
+                    tris.Add(b-2); tris.Add(b); tris.Add(b-1);
+                }
+            }
+            mesh.SetVertices(verts); mesh.SetNormals(norms); mesh.SetUVs(0, uvs); mesh.SetTriangles(tris, 0);
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false); go.transform.localPosition = position;
+            if (rotation.HasValue) go.transform.localEulerAngles = rotation.Value;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
+            return go;
+        }
+
+        // Rounded limb/finger segment between two local points.
+        public static GameObject Segment(string name, Transform parent, Vector3 from, Vector3 to, float radius, Material material, int sides = 16)
+        {
+            Vector3 mid = (from + to) * 0.5f;
+            float len = Vector3.Distance(from, to);
+            var go = Cylinder(name, parent, mid, radius, len, material, null, sides);
+            go.transform.localRotation = Quaternion.FromToRotation(Vector3.up, (to - from).normalized);
+            var capA = Sphere(name + "Cap", parent, from, radius, material);
+            var capB = Sphere(name + "Cap", parent, to, radius * 0.92f, material);
+            capA.transform.localScale = Vector3.one * radius * 2f;
+            capB.transform.localScale = Vector3.one * radius * 1.84f;
+            return go;
+        }
     }
 
     public static class DartFactory
@@ -365,33 +588,47 @@ namespace DartsProCareer
             float barrelRadius = dart.diameterMm / 2000f;
             float shaftLength = (shaftAcc != null && shaftAcc.lengthMm > 0 ? shaftAcc.lengthMm : 42f) / 1000f;
 
-            var steel = MaterialFactory.Lit(MaterialFactory.Hex(pointAcc != null ? pointAcc.color : "#c7ccd6"), 0.24f, 0.92f);
-            var barrelMat = MaterialFactory.Lit(MaterialFactory.Hex(dart.barrelColor), 0.30f, 0.88f);
-            var accentMat = MaterialFactory.Lit(MaterialFactory.Hex(dart.accentColor), 0.36f, 0.65f);
-            var shaftMat = MaterialFactory.Lit(MaterialFactory.Hex(shaftAcc != null ? shaftAcc.color : "#151923"), 0.42f, 0.35f);
+            var steel = MaterialFactory.Lit(MaterialFactory.Hex(pointAcc != null ? pointAcc.color : "#c7ccd6"), 0.20f, 0.94f);
+            Color barrelColor = MaterialFactory.Hex(dart.barrelColor);
+            Color accentColor = MaterialFactory.Hex(dart.accentColor);
+            // Branded tungsten barrel: grip rings, accent bands, engraved logo.
+            var barrelMat = MaterialFactory.Lit(Color.white, 0.30f, 0.88f,
+                TextureFactory.Barrel(barrelColor, accentColor));
+            var accentMat = MaterialFactory.Lit(accentColor, 0.34f, 0.70f);
+            var shaftMat = MaterialFactory.Lit(MaterialFactory.Hex(shaftAcc != null ? shaftAcc.color : "#151923"), 0.38f, 0.45f);
             Color flightColor = MaterialFactory.Hex(opponent ? "#e8404f" : (flightAcc != null ? flightAcc.color : dart.flightColor));
-            var flightMat = MaterialFactory.Lit(flightColor, 0.52f, 0.02f);
+            var flightMat = MaterialFactory.Lit(Color.white, 0.48f, 0.02f,
+                TextureFactory.Flight(flightColor));
             flightMat.SetFloat("_Cull", (float)CullMode.Off);
 
             // Local +Z is the flight direction and the point tip is at the origin,
             // so the whole body extends along local -Z behind the tip.
-            var point = MeshFactory.Cylinder("Point", root.transform, new Vector3(0,0,-pointLength*0.5f),
-                0.00075f, pointLength, steel, new Vector3(90,0,0), 16);
-            point.transform.localScale = new Vector3(0.0015f, pointLength*0.5f, 0.0015f);
+            // Steel point: tapered, tip at origin, thicker at the barrel.
+            MeshFactory.Cone("Point", root.transform, new Vector3(0,0,-pointLength*0.5f),
+                0.0011f, pointLength, steel, new Vector3(90,0,0), 20);
+            MeshFactory.Cylinder("PointCollar", root.transform, new Vector3(0,0,-pointLength-0.0015f),
+                barrelRadius*0.72f, 0.003f, accentMat, new Vector3(90,0,0), 28);
             float barrelCenter = -(pointLength + barrelLength * 0.5f);
             MeshFactory.Cylinder("Barrel", root.transform, new Vector3(0,0,barrelCenter),
                 barrelRadius, barrelLength, barrelMat, new Vector3(90,0,0), 40);
-            int rings = 7 + dart.grip * 2;
+            int rings = 11 + dart.grip * 2;
             for (int i = 0; i < rings; i++)
             {
                 float z = -(pointLength + barrelLength * (i + 0.5f) / rings);
                 var ring = MeshFactory.Torus("GripRing", root.transform, new Vector3(0,0,z),
-                    barrelRadius * 0.99f, 0.00045f, i % 3 == 0 ? accentMat : steel, 32, 8);
+                    barrelRadius * 0.985f, 0.00038f, i % 3 == 0 ? accentMat : steel, 32, 8);
                 ring.transform.localScale = new Vector3(1f,1f,0.55f);
             }
             float shaftCenter = -(pointLength + barrelLength + shaftLength * 0.5f);
             MeshFactory.Cylinder("Shaft", root.transform, new Vector3(0,0,shaftCenter),
                 0.0019f, shaftLength, shaftMat, new Vector3(90,0,0), 20);
+            for (int i = 0; i < 3; i++)
+            {
+                float rz = -(pointLength + barrelLength + shaftLength * (0.18f + i * 0.30f));
+                var sring = MeshFactory.Torus("ShaftRing", root.transform, new Vector3(0,0,rz),
+                    0.00195f, 0.00035f, i == 1 ? accentMat : steel, 24, 8);
+                sring.transform.localScale = new Vector3(1f,1f,0.6f);
+            }
 
             float flightLength = 0.034f;
             float flightHeight = flightAcc != null && flightAcc.shape == "slim" ? 0.023f : 0.032f;
@@ -410,33 +647,74 @@ namespace DartsProCareer
                     new Vector3(0,-flightHeight*0.5f,flightLength*0.18f)
                 };
                 mesh.triangles = new[] { 0,1,2, 0,2,3, 0,3,4 };
+                mesh.uv = new[] {
+                    new Vector2(1f,0.5f), new Vector2(0.68f,1f), new Vector2(0f,0.84f),
+                    new Vector2(0f,0.16f), new Vector2(0.68f,0f)
+                };
                 mesh.RecalculateNormals();
                 flight.AddComponent<MeshFilter>().sharedMesh = mesh;
                 flight.AddComponent<MeshRenderer>().sharedMaterial = flightMat;
             }
             if (!opponent)
             {
-                var skin = MaterialFactory.Lit(new Color(0.82f,0.58f,0.42f),0.65f);
-                var sleeve = MaterialFactory.Lit(new Color(0.03f,0.06f,0.16f),0.8f);
+                // Realistic throwing hand: pencil grip on the barrel, curled
+                // fingers with nails, tournament shirt sleeve. Local +Z is
+                // toward the board; the hand sits below/right of the dart.
+                var skin = MaterialFactory.Lit(new Color(0.85f,0.62f,0.47f),0.55f);
+                var skinShadow = MaterialFactory.Lit(new Color(0.70f,0.46f,0.32f),0.62f);
+                var nail = MaterialFactory.Lit(new Color(0.92f,0.78f,0.72f),0.35f);
+                var sleeve = MaterialFactory.Lit(new Color(0.55f,0.05f,0.10f),0.82f);
+                var sleeveTrim = MaterialFactory.Lit(new Color(1f,0.74f,0.20f),0.6f);
                 float gripZ = -(pointLength + barrelLength * 0.55f);
-                var palm = MeshFactory.Sphere("Hand",root.transform,new Vector3(0.012f,-0.020f,gripZ-0.018f),0.030f,skin);
-                palm.transform.localScale = new Vector3(0.046f,0.036f,0.066f);
-                for (int f = 0; f < 3; f++)
+                // Palm / back of hand, angled under the barrel.
+                var palm = MeshFactory.Sphere("Hand",root.transform,new Vector3(0.016f,-0.026f,gripZ-0.026f),0.030f,skin);
+                palm.transform.localScale = new Vector3(0.046f,0.036f,0.070f);
+                palm.transform.localEulerAngles = new Vector3(-18f,0f,-14f);
+                var knuckles = MeshFactory.Sphere("Knuckles",root.transform,new Vector3(0.004f,-0.014f,gripZ+0.006f),0.020f,skin);
+                knuckles.transform.localScale = new Vector3(0.048f,0.030f,0.040f);
+                // Index + middle finger: two segments each, fingertips on top
+                // of the barrel (pencil grip), nails visible.
+                for (int f = 0; f < 2; f++)
                 {
-                    var finger = MeshFactory.Cylinder("Finger",root.transform,
-                        new Vector3(-0.006f,-0.008f+f*0.007f,gripZ+0.004f-f*0.009f),
-                        0.0062f,0.034f,skin,new Vector3(90,0,18),12);
-                    finger.transform.localScale = new Vector3(0.0124f,0.017f,0.0124f);
+                    float fx = -0.004f + f * 0.013f;
+                    float fz = gripZ + 0.010f - f * 0.012f;
+                    Vector3 baseP = new Vector3(fx,-0.016f,fz-0.020f);
+                    Vector3 midP = new Vector3(fx-0.002f,-0.004f,fz-0.002f);
+                    Vector3 tipP = new Vector3(fx-0.003f,barrelRadius*0.85f,fz+0.006f);
+                    MeshFactory.Segment("Finger",root.transform,baseP,midP,0.0052f,skin,14);
+                    MeshFactory.Segment("FingerTip",root.transform,midP,tipP,0.0046f,skin,14);
+                    var nailGo = MeshFactory.Sphere("Nail",root.transform,
+                        tipP + new Vector3(0f,0.0035f,-0.002f),0.0042f,nail);
+                    nailGo.transform.localScale = new Vector3(0.0075f,0.0028f,0.009f);
                 }
-                var thumb = MeshFactory.Cylinder("Thumb",root.transform,
-                    new Vector3(0.010f,0.004f,gripZ-0.006f),0.007f,0.036f,skin,new Vector3(70,0,-24),12);
-                thumb.transform.localScale = new Vector3(0.014f,0.018f,0.014f);
-                var forearm = MeshFactory.Cylinder("Forearm",root.transform,
-                    new Vector3(0.045f,-0.070f,gripZ-0.13f),0.025f,0.26f,skin,new Vector3(58,0,-16),20);
-                forearm.transform.localScale = new Vector3(0.05f,0.13f,0.05f);
-                var cuff = MeshFactory.Cylinder("Sleeve",root.transform,
-                    new Vector3(0.065f,-0.103f,gripZ-0.20f),0.033f,0.16f,sleeve,new Vector3(58,0,-16),20);
-                cuff.transform.localScale = new Vector3(0.066f,0.08f,0.066f);
+                // Ring + little finger curled into the palm.
+                for (int f = 0; f < 2; f++)
+                {
+                    float fx = 0.020f + f * 0.011f;
+                    Vector3 a = new Vector3(fx,-0.018f,gripZ-0.014f-f*0.010f);
+                    Vector3 b = new Vector3(fx-0.004f,-0.030f,gripZ-0.002f-f*0.010f);
+                    Vector3 c = new Vector3(fx-0.010f,-0.034f,gripZ-0.016f-f*0.010f);
+                    MeshFactory.Segment("CurledFinger",root.transform,a,b,0.0056f,skinShadow,14);
+                    MeshFactory.Segment("CurledFinger",root.transform,b,c,0.0050f,skinShadow,14);
+                }
+                // Thumb pressing the side of the barrel.
+                Vector3 thumbBase = new Vector3(0.020f,-0.020f,gripZ-0.030f);
+                Vector3 thumbMid = new Vector3(0.013f,-0.006f,gripZ-0.010f);
+                Vector3 thumbTip = new Vector3(barrelRadius*0.9f,0.001f,gripZ+0.004f);
+                MeshFactory.Segment("Thumb",root.transform,thumbBase,thumbMid,0.0072f,skin,16);
+                MeshFactory.Segment("ThumbTip",root.transform,thumbMid,thumbTip,0.0062f,skin,16);
+                var thumbNail = MeshFactory.Sphere("Nail",root.transform,
+                    thumbTip + new Vector3(0.003f,0.003f,-0.002f),0.0046f,nail);
+                thumbNail.transform.localScale = new Vector3(0.008f,0.003f,0.010f);
+                // Wrist, forearm and tournament sleeve with gold cuff.
+                MeshFactory.Segment("Wrist",root.transform,
+                    new Vector3(0.022f,-0.034f,gripZ-0.055f),new Vector3(0.034f,-0.058f,gripZ-0.105f),0.0165f,skin,18);
+                MeshFactory.Segment("Forearm",root.transform,
+                    new Vector3(0.034f,-0.058f,gripZ-0.105f),new Vector3(0.052f,-0.096f,gripZ-0.185f),0.021f,skin,20);
+                MeshFactory.Segment("Sleeve",root.transform,
+                    new Vector3(0.050f,-0.092f,gripZ-0.175f),new Vector3(0.074f,-0.138f,gripZ-0.285f),0.030f,sleeve,20);
+                MeshFactory.Segment("SleeveCuff",root.transform,
+                    new Vector3(0.047f,-0.087f,gripZ-0.162f),new Vector3(0.054f,-0.100f,gripZ-0.192f),0.0315f,sleeveTrim,20);
             }
             root.transform.localScale = Vector3.one * 1.35f;
             return root;
@@ -548,6 +826,9 @@ namespace DartsProCareer
             AddLight(root.transform, "WarmRim", LightType.Point, new Vector3(1.7f,1.55f,0.8f),
                 new Color(0.96f,0.72f,0.18f), 2.5f, 5f, 0f, false);
             refs.keyLight = root.transform.Find("KeySpot").GetComponent<Light>();
+            // Soft fill so the throwing hand reads as skin, not silhouette.
+            AddLight(root.transform, "HandFill", LightType.Point, new Vector3(-0.35f,1.75f,2.0f),
+                new Color(1f,0.88f,0.74f), 0.45f, 1.6f, 0f, false);
 
             var wallTexture = Resources.Load<Texture2D>("Textures/WalnutWall");
             if (wallTexture == null)
@@ -591,24 +872,66 @@ namespace DartsProCareer
                 new Vector3(0.78f,0.04f,0.055f),
                 MaterialFactory.Lit(new Color(0.96f,0.72f,0.18f),0.38f,0.35f,null,new Color(0.35f,0.22f,0f),0.25f));
 
-            // Venue sign and neon strips.
-            var signMat = MaterialFactory.Lit(new Color(0.025f,0.045f,0.10f),0.42f,0.05f,null,
-                new Color(0.02f,0.05f,0.14f),0.35f);
-            MeshFactory.Box("VenueSign",root.transform,new Vector3(0,2.31f,-0.07f),new Vector3(0.66f,0.17f,0.025f),signMat);
-            var signTextGo = new GameObject("SignText");
-            signTextGo.transform.SetParent(root.transform,false);
-            signTextGo.transform.localPosition = new Vector3(0,2.31f,-0.045f);
-            signTextGo.transform.localRotation = Quaternion.Euler(0,180f,0);
-            var signText = signTextGo.AddComponent<TextMesh>();
-            int venueTier = profile != null ? Mathf.Clamp(profile.divisionIndex / 2, 0, 3) : 0;
-            signText.text = venueTier == 0 ? "THE LOCAL PUB" : venueTier == 1 ? "PRO DARTS CLUB" : venueTier == 2 ? "TOURNAMENT HALL" : "GRAND ARENA";
-            signText.fontSize = 64; signText.characterSize = 0.0105f;
-            signText.anchor = TextAnchor.MiddleCenter; signText.alignment = TextAlignment.Center;
-            signText.color = new Color(1f,0.85f,0.40f);
-            MeshFactory.Box("SignTrimTop",root.transform,new Vector3(0,2.425f,-0.052f),new Vector3(0.68f,0.012f,0.012f),
-                MaterialFactory.Lit(Color.white,0.3f,0.2f,null,new Color(1f,0.72f,0.18f),0.9f));
-            MeshFactory.Box("SignTrimBottom",root.transform,new Vector3(0,2.195f,-0.052f),new Vector3(0.68f,0.012f,0.012f),
-                MaterialFactory.Lit(Color.white,0.3f,0.2f,null,new Color(1f,0.72f,0.18f),0.9f));
+            // Championship stage set: dark backdrop wall panels behind the
+            // board, a big LED tournament banner above it and a lighting
+            // truss with spot cans, like a televised final.
+            var backdropMat = MaterialFactory.Lit(new Color(0.012f,0.020f,0.055f),0.9f,0f,null,new Color(0.008f,0.014f,0.040f),0.6f);
+            MeshFactory.Box("Backdrop",root.transform,new Vector3(0,1.78f,-0.065f),
+                new Vector3(1.55f,2.30f,0.04f),backdropMat);
+            foreach (float bx in new[]{-0.43f,0.43f})
+            {
+                MeshFactory.Box("BackdropStripe",root.transform,new Vector3(bx,1.78f,-0.040f),
+                    new Vector3(0.045f,2.30f,0.02f),
+                    MaterialFactory.Lit(new Color(0.82f,0.07f,0.13f),0.5f,0.1f,null,new Color(0.55f,0.04f,0.07f),0.55f));
+                MeshFactory.Box("BackdropStripeGold",root.transform,new Vector3(bx*0.90f,1.78f,-0.040f),
+                    new Vector3(0.016f,2.30f,0.02f),
+                    MaterialFactory.Lit(new Color(1f,0.74f,0.20f),0.45f,0.2f,null,new Color(0.60f,0.42f,0.08f),0.55f));
+            }
+            // Raised stage platform under the board.
+            var stage = MeshFactory.Box("Stage",root.transform,new Vector3(0,0.045f,0.28f),
+                new Vector3(2.4f,0.09f,1.15f),
+                MaterialFactory.Lit(new Color(0.030f,0.040f,0.075f),0.55f,0.15f));
+            stage.GetComponent<Renderer>().receiveShadows = true;
+            MeshFactory.Box("StageEdge",root.transform,new Vector3(0,0.092f,0.86f),
+                new Vector3(2.4f,0.012f,0.02f),
+                MaterialFactory.Lit(Color.white,0.3f,0.2f,null,new Color(1f,0.72f,0.18f),0.85f));
+
+            // LED tournament banner (fictional branding texture).
+            var bannerTex = TextureFactory.Banner();
+            var bannerMat = MaterialFactory.Lit(Color.white,0.92f,0f,bannerTex);
+            bannerMat.EnableKeyword("_EMISSION");
+            if (bannerMat.HasProperty("_EmissionMap")) bannerMat.SetTexture("_EmissionMap", bannerTex);
+            if (bannerMat.HasProperty("_EmissionColor")) bannerMat.SetColor("_EmissionColor", new Color(0.85f,0.85f,0.85f));
+            MeshFactory.Box("BannerFrame",root.transform,new Vector3(0,2.335f,-0.035f),
+                new Vector3(0.84f,0.255f,0.035f),
+                MaterialFactory.Lit(new Color(0.05f,0.055f,0.07f),0.4f,0.6f));
+            MeshFactory.Box("Banner",root.transform,new Vector3(0,2.335f,-0.015f),
+                new Vector3(0.80f,0.22f,0.012f),bannerMat);
+            // Banner hangers up to the truss.
+            foreach (float hx in new[]{-0.36f,0.36f})
+                MeshFactory.Cylinder("BannerHanger",root.transform,new Vector3(hx,2.50f,-0.07f),
+                    0.006f,0.09f,MaterialFactory.Lit(new Color(0.35f,0.38f,0.44f),0.35f,0.85f),null,10);
+
+            // Lighting truss: two chords, cross braces and spot cans.
+            var trussMat = MaterialFactory.Lit(new Color(0.16f,0.18f,0.22f),0.35f,0.85f);
+            foreach (float ty in new[]{2.545f,2.615f})
+                MeshFactory.Cylinder("TrussChord",root.transform,new Vector3(0,ty,-0.02f),
+                    0.016f,1.90f,trussMat,new Vector3(0,0,90),14);
+            for (int i = 0; i < 13; i++)
+            {
+                float tx = -0.90f + i * 0.15f;
+                MeshFactory.Cylinder("TrussBrace",root.transform,new Vector3(tx,2.58f,-0.02f),
+                    0.007f,0.085f,trussMat,new Vector3(0,0,i%2==0?38f:-38f),8);
+            }
+            foreach (float sx in new[]{-0.62f,-0.21f,0.21f,0.62f})
+            {
+                var can = MeshFactory.Cylinder("SpotCan",root.transform,new Vector3(sx,2.50f,0.02f),
+                    0.035f,0.11f,MaterialFactory.Lit(new Color(0.04f,0.045f,0.06f),0.4f,0.7f),
+                    new Vector3(38,0,sx*18f),18);
+                can.transform.localScale = new Vector3(0.070f,0.055f,0.070f);
+                MeshFactory.Circle("SpotLens",root.transform,new Vector3(sx*0.96f,2.462f,0.055f),
+                    0.027f,MaterialFactory.Lit(Color.white,0.2f,0f,null,new Color(1f,0.93f,0.78f),1.5f),24);
+            }
             foreach (float x in new[]{-1.05f,1.05f})
             {
                 Color neon = x < 0 ? new Color(0.13f,0.72f,0.81f) : new Color(0.96f,0.72f,0.18f);
@@ -617,22 +940,24 @@ namespace DartsProCareer
                 MeshFactory.Box("SidePanel",root.transform,new Vector3(x*1.28f,1.66f,-0.085f),new Vector3(0.62f,1.9f,0.035f),
                     MaterialFactory.Lit(x<0?new Color(0.02f,0.07f,0.11f):new Color(0.09f,0.06f,0.02f),0.72f,0.08f));
             }
-            // Broadcast LED boards flanking the stage.
+            // Broadcast LED boards flanking the stage, angled to camera.
             foreach (float side in new[]{-1f,1f})
             {
-                var screenMat = MaterialFactory.Lit(new Color(0.01f,0.03f,0.08f),0.35f,0.1f,null,
-                    side < 0 ? new Color(0.05f,0.35f,0.55f) : new Color(0.55f,0.30f,0.04f), 0.45f);
-                MeshFactory.Box("LedScreen",root.transform,new Vector3(side*1.62f,2.02f,-0.06f),
-                    new Vector3(0.78f,0.46f,0.03f),screenMat);
-                for (int row = 0; row < 4; row++)
-                {
-                    float w = 0.58f - row * 0.09f;
-                    MeshFactory.Box("LedBar",root.transform,
-                        new Vector3(side*1.62f - side*(0.58f-w)*0.5f, 2.16f-row*0.095f, -0.04f),
-                        new Vector3(w,0.035f,0.012f),
-                        MaterialFactory.Lit(Color.white,0.3f,0f,null,
-                            row == 0 ? new Color(1f,0.72f,0.18f) : new Color(0.75f,0.88f,1f), 0.8f));
-                }
+                var ledTex = TextureFactory.LedPanel(side < 0);
+                var screenMat = MaterialFactory.Lit(Color.white,0.92f,0f,ledTex);
+                screenMat.EnableKeyword("_EMISSION");
+                if (screenMat.HasProperty("_EmissionMap")) screenMat.SetTexture("_EmissionMap", ledTex);
+                if (screenMat.HasProperty("_EmissionColor")) screenMat.SetColor("_EmissionColor", new Color(0.55f,0.55f,0.55f));
+                var frame = MeshFactory.Box("LedFrame",root.transform,new Vector3(side*0.67f,1.98f,0.10f),
+                    new Vector3(0.52f,0.38f,0.035f),
+                    MaterialFactory.Lit(new Color(0.04f,0.045f,0.06f),0.4f,0.6f));
+                frame.transform.localEulerAngles = new Vector3(0f,side*-16f,0f);
+                var screen = MeshFactory.Box("LedScreen",root.transform,new Vector3(side*0.665f,1.98f,0.125f),
+                    new Vector3(0.48f,0.34f,0.012f),screenMat);
+                screen.transform.localEulerAngles = new Vector3(0f,side*-16f,0f);
+                // Support leg down to the stage.
+                MeshFactory.Cylinder("LedLeg",root.transform,new Vector3(side*0.62f,0.95f,-0.06f),
+                    0.022f,1.75f,MaterialFactory.Lit(new Color(0.16f,0.18f,0.22f),0.35f,0.85f),null,12);
             }
             AddBottles(root.transform);
             AddPeople(root.transform);
@@ -642,10 +967,11 @@ namespace DartsProCareer
             int division = profile != null ? profile.divisionIndex : 0;
             Color surroundColor = division >= 6 ? new Color(0.05f,0.10f,0.28f)
                 : division >= 3 ? new Color(0.10f,0.05f,0.18f) : new Color(0.055f,0.06f,0.075f);
+            var surroundMat = MaterialFactory.Lit(Color.white,0.92f,0.02f,
+                TextureFactory.SurroundBrand(surroundColor));
+            if (surroundMat.HasProperty("_Cull")) surroundMat.SetFloat("_Cull", (float)CullMode.Off);
             MeshFactory.Ring("Surround",root.transform,new Vector3(0,DartboardDimensions.BullHeight,-0.014f),
-                DartboardDimensions.BoardRadius,0.288f,
-                MaterialFactory.Lit(surroundColor,0.92f,0.02f,null,null,0f,
-                    TextureFactory.NoiseNormal(256, 53, 1.4f, 64), 0.4f));
+                DartboardDimensions.BoardRadius,0.288f,surroundMat);
             MeshFactory.Torus("SurroundEdge",root.transform,new Vector3(0,DartboardDimensions.BullHeight,-0.010f),
                 0.288f,0.010f,MaterialFactory.Lit(new Color(0.025f,0.03f,0.045f),0.62f,0.18f));
 

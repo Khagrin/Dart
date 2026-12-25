@@ -20,7 +20,7 @@ namespace DartsProCareer.Editor
             var dart = Catalog.EquippedDart(profile, out float weight);
             var hand = DartFactory.Create(dart, weight, profile, false);
             hand.transform.localScale = Vector3.one * 0.9f;
-            Vector3 handPos = new Vector3(-0.060f, 1.53f, 1.58f);
+            Vector3 handPos = new Vector3(-0.048f, 1.56f, 1.58f);
             hand.transform.position = handPos;
             Vector3 look = new Vector3(0f, DartboardDimensions.BullHeight + 0.1034f, 0f);
             hand.transform.rotation = Quaternion.LookRotation((look - handPos).normalized, Vector3.up);
