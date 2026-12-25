@@ -498,33 +498,33 @@ namespace DartsProCareer
             var profileAsset = ScriptableObject.CreateInstance<VolumeProfile>();
             int quality = profile != null ? profile.quality : 1;
             var tonemapping = profileAsset.Add<Tonemapping>();
-            tonemapping.mode.value = TonemappingMode.ACES;
+            tonemapping.mode.Override(TonemappingMode.ACES);
             var bloom = profileAsset.Add<Bloom>();
-            bloom.intensity.value = quality == 0 ? 0.35f : 0.55f;
-            bloom.threshold.value = 0.72f; bloom.scatter.value = 0.65f;
-            var vignette = profileAsset.Add<Vignette>(); vignette.intensity.value = 0.30f; vignette.smoothness.value = 0.55f;
+            bloom.intensity.Override(quality == 0 ? 0.35f : 0.55f);
+            bloom.threshold.Override(0.72f); bloom.scatter.Override(0.65f);
+            var vignette = profileAsset.Add<Vignette>(); vignette.intensity.Override(0.30f); vignette.smoothness.Override(0.55f);
             var color = profileAsset.Add<ColorAdjustments>();
-            color.contrast.value = 18f; color.saturation.value = 16f; color.postExposure.value = 0.08f;
+            color.contrast.Override(18f); color.saturation.Override(16f); color.postExposure.Override(0.08f);
             if (quality >= 1)
             {
                 var grain = profileAsset.Add<FilmGrain>();
-                grain.type.value = FilmGrainLookup.Medium1;
-                grain.intensity.value = 0.16f; grain.response.value = 0.75f;
+                grain.type.Override(FilmGrainLookup.Medium1);
+                grain.intensity.Override(0.16f); grain.response.Override(0.75f);
                 var aberration = profileAsset.Add<ChromaticAberration>();
-                aberration.intensity.value = 0.045f;
+                aberration.intensity.Override(0.045f);
             }
             if (quality == 2 && !GameController.IsEmulator)
             {
                 // Cinematic depth of field focused on the board + subtle
                 // motion blur. Ultra only: both cost real GPU time on phones.
                 var dof = profileAsset.Add<DepthOfField>();
-                dof.mode.value = DepthOfFieldMode.Bokeh;
-                dof.focusDistance.value = 1.45f;
-                dof.aperture.value = 5.6f;
-                dof.focalLength.value = 42f;
+                dof.mode.Override(DepthOfFieldMode.Bokeh);
+                dof.focusDistance.Override(1.45f);
+                dof.aperture.Override(5.6f);
+                dof.focalLength.Override(42f);
                 var motionBlur = profileAsset.Add<MotionBlur>();
-                motionBlur.intensity.value = 0.35f;
-                motionBlur.clamp.value = 0.04f;
+                motionBlur.intensity.Override(0.35f);
+                motionBlur.clamp.Override(0.04f);
             }
             volume.profile = profileAsset;
 

@@ -89,7 +89,13 @@ namespace DartsProCareer
             if (remaining == 50) return "Bull";
             if (remaining <= 40 && remaining % 2 == 0) return "D" + (remaining / 2);
             // Common, practical routes. The suggestion never changes the throw.
-            var routes = new System.Collections.Generic.Dictionary<int,string> {
+            if (!CheckoutRoutes.TryGetValue(remaining, out string route)) return "";
+            int needed = route.Split(' ').Length;
+            return needed <= dartsLeft ? route : "";
+        }
+
+        static readonly System.Collections.Generic.Dictionary<int,string> CheckoutRoutes =
+            new System.Collections.Generic.Dictionary<int,string> {
                 {170,"T20 T20 Bull"},{167,"T20 T19 Bull"},{164,"T20 T18 Bull"},{161,"T20 T17 Bull"},
                 {160,"T20 T20 D20"},{158,"T20 T20 D19"},{157,"T20 T19 D20"},{156,"T20 T20 D18"},
                 {155,"T20 T19 D19"},{154,"T20 T18 D20"},{153,"T20 T19 D18"},{152,"T20 T20 D16"},
@@ -119,9 +125,5 @@ namespace DartsProCareer
                 {49,"S9 D20"},{48,"S8 D20"},{47,"S7 D20"},{46,"S6 D20"},{45,"S5 D20"},
                 {44,"S4 D20"},{43,"S3 D20"},{42,"S10 D16"},{41,"S9 D16"}
             };
-            if (!routes.TryGetValue(remaining, out string route)) return "";
-            int needed = route.Split(' ').Length;
-            return needed <= dartsLeft ? route : "";
-        }
     }
 }

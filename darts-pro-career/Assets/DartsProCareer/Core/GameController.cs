@@ -309,7 +309,9 @@ namespace DartsProCareer
 
             var targetPanel = UiFactory.Panel("TargetPanel",hudRoot.transform,new Color(0.01f,0.02f,0.05f,0.60f),
                 new Vector2(0.5f,1),new Vector2(0.5f,1),new Vector2(-150,-170),new Vector2(150,-112));
+            targetPanel.raycastTarget = false;
             hudTarget = UiFactory.Label("Target",targetPanel.transform,"",18,Color.white,TextAnchor.MiddleCenter,FontStyle.Bold);
+            hudTarget.raycastTarget = false;
             UiFactory.SetRect(hudTarget,Vector2.zero,Vector2.one,new Vector2(8,4),new Vector2(-8,-4));
 
             crosshair = new GameObject("Crosshair",typeof(RectTransform),typeof(Image)).GetComponent<RectTransform>();
@@ -931,6 +933,7 @@ namespace DartsProCareer
         {
             if (phase != GamePhase.PowerCharging) return;
             float confirmed = power.Confirm(profile.attributes,fatigue.Value,rng);
+            aimVelocity *= 0.25f;
             phase = GamePhase.ThrowReady;
             SetPowerMeter(confirmed);
             UpdateHud("Moc ustawiona: " + Mathf.RoundToInt(confirmed*100f) + "%. Naciśnij THROW.");
@@ -961,7 +964,7 @@ namespace DartsProCareer
             Vector2 releaseError = new Vector2(CareerLogic.Gaussian(rng),CareerLogic.Gaussian(rng)) * sigma;
             Vector2 aimPoint2D = aim + currentSway + releaseError;
             float speed = power.SpeedFor(power.ConfirmedValue);
-            float lateral = aimVelocity.x*0.10f*(1f-equipmentControl*0.04f);
+            float lateral = -aimVelocity.x*0.10f*(1f-equipmentControl*0.04f);
             fatigue.AddThrowEffort(power.ConfirmedValue);
             phase = GamePhase.Throwing;
             StartCoroutine(ThrowAnimation(aimPoint2D,speed,lateral,sessionGeneration));
@@ -1042,8 +1045,11 @@ namespace DartsProCareer
                     if (projectile.State.age > 1.15f)
                     {
                         Destroy(projectileObject); projectileObject = null; projectile = null;
+                        projectileAccumulator = 0f;
+                        UpdateHud();
+                        return;
                     }
-                    return;
+                    continue;
                 }
                 projectile.Step(DartFlightModel.FixedDelta);
                 Vector3 current = projectile.State.position;
@@ -1076,7 +1082,7 @@ namespace DartsProCareer
             float x = -hit.x;
             float y = hit.y - DartboardDimensions.BullHeight;
             var score = DartboardScoring.ScoreAt(x,y);
-            bool bounce = forcedMiss;
+            bool bounce = forcedMiss || score.radius > 0.288f;
             var dart = projectileIsPlayer ? Catalog.EquippedDart(profile,out _) : Catalog.DartById("winmau-mvg-exact");
             if (!bounce && score.radius <= DartboardDimensions.ScoringRadius && score.wireDistance < 0.00125f)
             {
@@ -1159,7 +1165,8 @@ namespace DartsProCareer
                 {
                     phase = GamePhase.OpponentTurn;
                     UpdateHud(session.opponentName + " przy tarczy.");
-                    aiCoroutine = StartCoroutine(AiTurn(sessionGeneration));
+                    if (aiCoroutine == null)
+                        aiCoroutine = StartCoroutine(AiTurn(sessionGeneration));
                 }
                 else
                 {

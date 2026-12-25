@@ -286,15 +286,25 @@ namespace DartsProCareer
     {
         public Action onDown, onUp;
         bool held;
+        int pointerId = int.MinValue;
         public void OnPointerDown(PointerEventData eventData)
         {
-            if (held) return; held = true; onDown?.Invoke();
+            if (held) return;
+            held = true; pointerId = eventData.pointerId; onDown?.Invoke();
         }
-        public void OnPointerUp(PointerEventData eventData) => Release();
-        public void OnPointerExit(PointerEventData eventData) => Release();
+        public void OnPointerUp(PointerEventData eventData)
+        {
+            if (eventData.pointerId == pointerId) Release();
+        }
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            if (eventData.pointerId == pointerId) Release();
+        }
+        void OnDisable() => Release();
         void Release()
         {
-            if (!held) return; held = false; onUp?.Invoke();
+            if (!held) return;
+            held = false; pointerId = int.MinValue; onUp?.Invoke();
         }
     }
 }
