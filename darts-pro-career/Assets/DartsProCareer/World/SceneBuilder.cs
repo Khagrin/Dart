@@ -129,8 +129,8 @@ namespace DartsProCareer
             var pixels = new Color[size * size];
             float scale = size / (DartboardDimensions.BoardRadius * 2f);
             float center = size * 0.5f;
-            Color black = new Color(0.045f,0.045f,0.055f), cream = new Color(0.94f,0.88f,0.74f);
-            Color red = new Color(0.80f,0.06f,0.10f), green = new Color(0.02f,0.52f,0.26f);
+            Color black = new Color(0.045f,0.045f,0.055f), cream = new Color(0.82f,0.74f,0.58f);
+            Color red = new Color(0.68f,0.05f,0.09f), green = new Color(0.02f,0.42f,0.21f);
             Color outer = new Color(0.035f,0.035f,0.045f);
             for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
@@ -406,10 +406,10 @@ namespace DartsProCareer
             if (!opponent)
             {
                 var skin = MaterialFactory.Lit(new Color(0.82f,0.58f,0.42f),0.65f);
-                var sleeve = MaterialFactory.Lit(new Color(0.05f,0.10f,0.28f),0.8f);
+                var sleeve = MaterialFactory.Lit(new Color(0.03f,0.06f,0.16f),0.8f);
                 float gripZ = -(pointLength + barrelLength * 0.55f);
                 var palm = MeshFactory.Sphere("Hand",root.transform,new Vector3(0.012f,-0.020f,gripZ-0.018f),0.030f,skin);
-                palm.transform.localScale = new Vector3(0.052f,0.040f,0.075f);
+                palm.transform.localScale = new Vector3(0.046f,0.036f,0.066f);
                 for (int f = 0; f < 3; f++)
                 {
                     var finger = MeshFactory.Cylinder("Finger",root.transform,
@@ -421,11 +421,11 @@ namespace DartsProCareer
                     new Vector3(0.010f,0.004f,gripZ-0.006f),0.007f,0.036f,skin,new Vector3(70,0,-24),12);
                 thumb.transform.localScale = new Vector3(0.014f,0.018f,0.014f);
                 var forearm = MeshFactory.Cylinder("Forearm",root.transform,
-                    new Vector3(0.055f,-0.085f,gripZ-0.17f),0.034f,0.34f,skin,new Vector3(58,0,-16),20);
-                forearm.transform.localScale = new Vector3(0.068f,0.17f,0.068f);
+                    new Vector3(0.045f,-0.070f,gripZ-0.13f),0.025f,0.26f,skin,new Vector3(58,0,-16),20);
+                forearm.transform.localScale = new Vector3(0.05f,0.13f,0.05f);
                 var cuff = MeshFactory.Cylinder("Sleeve",root.transform,
-                    new Vector3(0.085f,-0.135f,gripZ-0.27f),0.046f,0.20f,sleeve,new Vector3(58,0,-16),20);
-                cuff.transform.localScale = new Vector3(0.092f,0.10f,0.092f);
+                    new Vector3(0.065f,-0.103f,gripZ-0.20f),0.033f,0.16f,sleeve,new Vector3(58,0,-16),20);
+                cuff.transform.localScale = new Vector3(0.066f,0.08f,0.066f);
             }
             root.transform.localScale = Vector3.one * 1.35f;
             return root;
@@ -474,19 +474,19 @@ namespace DartsProCareer
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = new Color(0.015f,0.02f,0.035f);
-            RenderSettings.fogDensity = 0.055f;
+            RenderSettings.fogDensity = 0.035f;
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.04f,0.05f,0.08f);
+            RenderSettings.ambientLight = new Color(0.055f,0.065f,0.095f);
 
             var cameraGo = new GameObject("Main Camera");
             cameraGo.tag = "MainCamera";
             var camera = cameraGo.AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.01f,0.015f,0.03f);
-            camera.fieldOfView = 42f;
+            camera.fieldOfView = 50f;
             camera.nearClipPlane = 0.03f; camera.farClipPlane = 30f;
-            camera.transform.position = new Vector3(0f,1.62f,1.12f);
-            camera.transform.LookAt(new Vector3(0f,1.70f,0f));
+            camera.transform.position = new Vector3(0f,1.66f,2.05f);
+            camera.transform.LookAt(new Vector3(0f,DartboardDimensions.BullHeight,0f));
             var cameraData = cameraGo.AddComponent<UniversalAdditionalCameraData>();
             cameraData.renderPostProcessing = !GameController.IsEmulator;
             cameraData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
@@ -500,18 +500,18 @@ namespace DartsProCareer
             var tonemapping = profileAsset.Add<Tonemapping>();
             tonemapping.mode.Override(TonemappingMode.ACES);
             var bloom = profileAsset.Add<Bloom>();
-            bloom.intensity.Override(quality == 0 ? 0.35f : 0.55f);
-            bloom.threshold.Override(0.72f); bloom.scatter.Override(0.65f);
-            var vignette = profileAsset.Add<Vignette>(); vignette.intensity.Override(0.30f); vignette.smoothness.Override(0.55f);
+            bloom.intensity.Override(quality == 0 ? 0.15f : 0.22f);
+            bloom.threshold.Override(0.95f); bloom.scatter.Override(0.45f);
+            var vignette = profileAsset.Add<Vignette>(); vignette.intensity.Override(0.22f); vignette.smoothness.Override(0.55f);
             var color = profileAsset.Add<ColorAdjustments>();
-            color.contrast.Override(18f); color.saturation.Override(16f); color.postExposure.Override(0.08f);
+            color.contrast.Override(10f); color.saturation.Override(6f); color.postExposure.Override(-0.15f);
             if (quality >= 1)
             {
                 var grain = profileAsset.Add<FilmGrain>();
                 grain.type.Override(FilmGrainLookup.Medium1);
-                grain.intensity.Override(0.16f); grain.response.Override(0.75f);
+                grain.intensity.Override(0.07f); grain.response.Override(0.75f);
                 var aberration = profileAsset.Add<ChromaticAberration>();
-                aberration.intensity.Override(0.045f);
+                aberration.intensity.Override(0.02f);
             }
             if (quality == 2 && !GameController.IsEmulator)
             {
@@ -519,9 +519,9 @@ namespace DartsProCareer
                 // motion blur. Ultra only: both cost real GPU time on phones.
                 var dof = profileAsset.Add<DepthOfField>();
                 dof.mode.Override(DepthOfFieldMode.Bokeh);
-                dof.focusDistance.Override(1.45f);
+                dof.focusDistance.Override(2.05f);
                 dof.aperture.Override(5.6f);
-                dof.focalLength.Override(42f);
+                dof.focalLength.Override(50f);
                 var motionBlur = profileAsset.Add<MotionBlur>();
                 motionBlur.intensity.Override(0.35f);
                 motionBlur.clamp.Override(0.04f);
@@ -529,13 +529,13 @@ namespace DartsProCareer
             volume.profile = profileAsset;
 
             AddLight(root.transform, "KeySpot", LightType.Spot, new Vector3(0.75f,2.75f,2.25f),
-                new Color(1f,0.96f,0.90f), 34f, 9f, 62f, true);
+                new Color(1f,0.96f,0.90f), 18f, 9f, 62f, true);
             AddLight(root.transform, "BoardSpot", LightType.Spot, new Vector3(-0.85f,2.45f,1.65f),
-                new Color(1f,0.89f,0.68f), 22f, 6f, 52f, false);
+                new Color(1f,0.89f,0.68f), 12f, 6f, 52f, false);
             AddLight(root.transform, "TealRim", LightType.Point, new Vector3(-1.7f,1.9f,0.7f),
-                new Color(0.13f,0.72f,0.81f), 7f, 5f, 0f, false);
+                new Color(0.13f,0.72f,0.81f), 3f, 5f, 0f, false);
             AddLight(root.transform, "WarmRim", LightType.Point, new Vector3(1.7f,1.55f,0.8f),
-                new Color(0.96f,0.72f,0.18f), 6f, 5f, 0f, false);
+                new Color(0.96f,0.72f,0.18f), 2.5f, 5f, 0f, false);
             refs.keyLight = root.transform.Find("KeySpot").GetComponent<Light>();
 
             var wallTexture = Resources.Load<Texture2D>("Textures/WalnutWall");
@@ -545,7 +545,7 @@ namespace DartsProCareer
             wallTexture.filterMode = FilterMode.Trilinear;
             wallTexture.anisoLevel = 8;
             var woodNormal = TextureFactory.NoiseNormal(512, 31, 1.6f, 72);
-            var wallMat = MaterialFactory.Lit(Color.white,0.72f,0.04f,wallTexture,null,0f,woodNormal,0.45f);
+            var wallMat = MaterialFactory.Lit(new Color(0.84f,0.82f,0.80f),0.72f,0.04f,wallTexture,null,0f,woodNormal,0.45f);
             wallMat.mainTextureScale = new Vector2(2.2f,1.35f);
             wallMat.SetTextureScale("_BumpMap", new Vector2(2.2f,1.35f));
             var wall = MeshFactory.Box("BackWall",root.transform,new Vector3(0,1.8f,-0.115f),new Vector3(7.5f,3.6f,0.08f),wallMat);
@@ -555,7 +555,7 @@ namespace DartsProCareer
             floorTexture.repeatScale();
             floorTexture.filterMode = FilterMode.Trilinear;
             floorTexture.anisoLevel = 8;
-            var floorMat = MaterialFactory.Lit(new Color(0.56f,0.47f,0.39f),0.30f,0.10f,floorTexture,null,0f,woodNormal,0.35f);
+            var floorMat = MaterialFactory.Lit(new Color(0.45f,0.38f,0.32f),0.30f,0.10f,floorTexture,null,0f,woodNormal,0.35f);
             floorMat.mainTextureScale = new Vector2(4f,4f);
             floorMat.SetTextureScale("_BumpMap", new Vector2(4f,4f));
             // One realtime reflection probe gives the polished floor, LED
@@ -568,7 +568,7 @@ namespace DartsProCareer
             probe.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.OnAwake;
             probe.resolution = profile != null && profile.quality == 2 ? 256 : 128;
             probe.size = new Vector3(6f, 3.4f, 5f);
-            probe.intensity = 0.65f;
+            probe.intensity = 0.4f;
             probe.boxProjection = true;
             var floor = MeshFactory.Box("Floor",root.transform,new Vector3(0,-0.025f,1.45f),new Vector3(7.5f,0.05f,7f),floorMat);
             floor.GetComponent<Renderer>().receiveShadows = true;
@@ -578,12 +578,12 @@ namespace DartsProCareer
             mat.GetComponent<Renderer>().receiveShadows = true;
             MeshFactory.Box("Oche",root.transform,new Vector3(0,0.022f,DartboardDimensions.OcheDistance),
                 new Vector3(0.78f,0.04f,0.055f),
-                MaterialFactory.Lit(new Color(0.96f,0.72f,0.18f),0.38f,0.35f,null,new Color(0.35f,0.22f,0f),0.5f));
+                MaterialFactory.Lit(new Color(0.96f,0.72f,0.18f),0.38f,0.35f,null,new Color(0.35f,0.22f,0f),0.25f));
 
             // Venue sign and neon strips.
             var signMat = MaterialFactory.Lit(new Color(0.025f,0.045f,0.10f),0.42f,0.05f,null,
                 new Color(0.02f,0.05f,0.14f),0.35f);
-            MeshFactory.Box("VenueSign",root.transform,new Vector3(0,2.31f,-0.07f),new Vector3(0.82f,0.21f,0.025f),signMat);
+            MeshFactory.Box("VenueSign",root.transform,new Vector3(0,2.31f,-0.07f),new Vector3(0.66f,0.17f,0.025f),signMat);
             var signTextGo = new GameObject("SignText");
             signTextGo.transform.SetParent(root.transform,false);
             signTextGo.transform.localPosition = new Vector3(0,2.31f,-0.045f);
@@ -591,18 +591,18 @@ namespace DartsProCareer
             var signText = signTextGo.AddComponent<TextMesh>();
             int venueTier = profile != null ? Mathf.Clamp(profile.divisionIndex / 2, 0, 3) : 0;
             signText.text = venueTier == 0 ? "THE LOCAL PUB" : venueTier == 1 ? "PRO DARTS CLUB" : venueTier == 2 ? "TOURNAMENT HALL" : "GRAND ARENA";
-            signText.fontSize = 64; signText.characterSize = 0.013f;
+            signText.fontSize = 64; signText.characterSize = 0.0105f;
             signText.anchor = TextAnchor.MiddleCenter; signText.alignment = TextAlignment.Center;
             signText.color = new Color(1f,0.85f,0.40f);
-            MeshFactory.Box("SignTrimTop",root.transform,new Vector3(0,2.425f,-0.052f),new Vector3(0.84f,0.012f,0.012f),
-                MaterialFactory.Lit(Color.white,0.3f,0.2f,null,new Color(1f,0.72f,0.18f),2.2f));
-            MeshFactory.Box("SignTrimBottom",root.transform,new Vector3(0,2.195f,-0.052f),new Vector3(0.84f,0.012f,0.012f),
-                MaterialFactory.Lit(Color.white,0.3f,0.2f,null,new Color(1f,0.72f,0.18f),2.2f));
+            MeshFactory.Box("SignTrimTop",root.transform,new Vector3(0,2.425f,-0.052f),new Vector3(0.68f,0.012f,0.012f),
+                MaterialFactory.Lit(Color.white,0.3f,0.2f,null,new Color(1f,0.72f,0.18f),0.9f));
+            MeshFactory.Box("SignTrimBottom",root.transform,new Vector3(0,2.195f,-0.052f),new Vector3(0.68f,0.012f,0.012f),
+                MaterialFactory.Lit(Color.white,0.3f,0.2f,null,new Color(1f,0.72f,0.18f),0.9f));
             foreach (float x in new[]{-1.05f,1.05f})
             {
                 Color neon = x < 0 ? new Color(0.13f,0.72f,0.81f) : new Color(0.96f,0.72f,0.18f);
                 MeshFactory.Box("NeonStrip",root.transform,new Vector3(x,1.72f,-0.06f),new Vector3(0.035f,1.72f,0.025f),
-                    MaterialFactory.Lit(neon,0.3f,0.1f,null,neon,1.8f));
+                    MaterialFactory.Lit(neon,0.3f,0.1f,null,neon,0.8f));
                 MeshFactory.Box("SidePanel",root.transform,new Vector3(x*1.28f,1.66f,-0.085f),new Vector3(0.62f,1.9f,0.035f),
                     MaterialFactory.Lit(x<0?new Color(0.02f,0.07f,0.11f):new Color(0.09f,0.06f,0.02f),0.72f,0.08f));
             }
@@ -610,7 +610,7 @@ namespace DartsProCareer
             foreach (float side in new[]{-1f,1f})
             {
                 var screenMat = MaterialFactory.Lit(new Color(0.01f,0.03f,0.08f),0.35f,0.1f,null,
-                    side < 0 ? new Color(0.05f,0.35f,0.55f) : new Color(0.55f,0.30f,0.04f), 0.9f);
+                    side < 0 ? new Color(0.05f,0.35f,0.55f) : new Color(0.55f,0.30f,0.04f), 0.45f);
                 MeshFactory.Box("LedScreen",root.transform,new Vector3(side*1.62f,2.02f,-0.06f),
                     new Vector3(0.78f,0.46f,0.03f),screenMat);
                 for (int row = 0; row < 4; row++)
@@ -620,7 +620,7 @@ namespace DartsProCareer
                         new Vector3(side*1.62f - side*(0.58f-w)*0.5f, 2.16f-row*0.095f, -0.04f),
                         new Vector3(w,0.035f,0.012f),
                         MaterialFactory.Lit(Color.white,0.3f,0f,null,
-                            row == 0 ? new Color(1f,0.72f,0.18f) : new Color(0.75f,0.88f,1f), 1.6f));
+                            row == 0 ? new Color(1f,0.72f,0.18f) : new Color(0.75f,0.88f,1f), 0.8f));
                 }
             }
             AddBottles(root.transform);
@@ -671,7 +671,7 @@ namespace DartsProCareer
                 wire.transform.localEulerAngles = new Vector3(0,0,angle*Mathf.Rad2Deg);
             }
 
-            refs.ledMaterial = MaterialFactory.Lit(Color.white,0.28f,0.05f,null,new Color(1f,0.93f,0.78f),1.7f);
+            refs.ledMaterial = MaterialFactory.Lit(Color.white,0.28f,0.05f,null,new Color(1f,0.93f,0.78f),0.55f);
             MeshFactory.Torus("LedRing",root.transform,new Vector3(0,DartboardDimensions.BullHeight,0.055f),
                 0.309f,0.0048f,refs.ledMaterial,144,12);
             MeshFactory.Torus("LedHousing",root.transform,new Vector3(0,DartboardDimensions.BullHeight,0.038f),

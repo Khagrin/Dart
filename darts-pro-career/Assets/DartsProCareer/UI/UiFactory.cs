@@ -7,16 +7,17 @@ namespace DartsProCareer
 {
     public static class UiFactory
     {
-        public static readonly Color Background = new Color(0.03f,0.03f,0.035f,0.97f);
-        public static readonly Color Card = new Color(0.07f,0.07f,0.08f,0.97f);
-        public static readonly Color CardLight = new Color(0.11f,0.11f,0.12f,0.98f);
+        public static readonly Color Background = new Color(0.008f,0.012f,0.03f,0.97f);
+        public static readonly Color Card = new Color(0.015f,0.025f,0.055f,0.94f);
+        public static readonly Color CardLight = new Color(0.03f,0.05f,0.10f,0.96f);
         public static readonly Color Gold = new Color(0.98f,0.70f,0.14f);
         public static readonly Color GoldLight = new Color(1f,0.85f,0.40f);
         public static readonly Color Accent = new Color(0.78f,0.62f,0.28f);
         public static readonly Color TextColor = new Color(0.96f,0.98f,1f);
         public static readonly Color Muted = new Color(0.72f,0.70f,0.66f);
         public static readonly Color Green = new Color(0.16f,0.90f,0.55f);
-        public static readonly Color Red = new Color(0.94f,0.24f,0.32f);
+        public static readonly Color Red = new Color(0.85f,0.05f,0.10f);
+        public static readonly Color Crimson = new Color(0.72f,0.03f,0.08f);
         static Sprite roundedSprite;
         public static Sprite Rounded
         {
@@ -70,6 +71,26 @@ namespace DartsProCareer
             get
             {
                 if (heroSprite != null) return heroSprite;
+                // Menu arena art ships as base64 text so it can travel
+                // through text-only repository pushes.
+                var artText = Resources.Load<TextAsset>("Textures/MenuBackgroundB64");
+                if (artText != null)
+                {
+                    var art = new Texture2D(2, 2, TextureFormat.RGB24, false);
+                    // ImageConversion module is not referenced by default
+                    // assemblies here, so call LoadImage via reflection.
+                    var loadImage = Type.GetType("UnityEngine.ImageConversion, UnityEngine.ImageConversionModule")
+                        ?.GetMethod("LoadImage", new[] { typeof(Texture2D), typeof(byte[]) });
+                    bool loaded = loadImage != null && (bool)loadImage.Invoke(null,
+                        new object[] { art, Convert.FromBase64String(artText.text) });
+                    if (loaded)
+                    {
+                        art.wrapMode = TextureWrapMode.Clamp;
+                        heroSprite = Sprite.Create(art, new Rect(0,0,art.width,art.height),
+                            new Vector2(0.5f,0.5f), 100f);
+                        return heroSprite;
+                    }
+                }
                 const int w = 512, h = 1024;
                 var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
                 var boardC = new Vector2(w * 0.78f, h * 0.80f);
