@@ -1,0 +1,64 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Darts Pro Career (Android ARM64 IL2CPP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: darts-pro-career/Library
+          key: Library-DartsProCareer-Android-${{ hashFiles('darts-pro-career/Assets/**', 'darts-pro-career/Packages/**', 'darts-pro-career/ProjectSettings/**') }}
+          restore-keys: |
+            Library-DartsProCareer-Android-
+
+      - name: Build APK with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: darts-pro-career
+          unityVersion: 6000.3.31f1
+          targetPlatform: Android
+          androidExportType: androidPackage
+          buildMethod: DartsProCareer.Editor.BuildScript.BuildAndroidCi
+          versioning: None
+          allowDirtyBuild: true
+
+      - name: Verify APK exists
+        shell: bash
+          run: |
+          set -euo pipefail
+          apk="darts-pro-career/Builds/DartsProCareer.apk"
+          test -s "$apk"
+          ls -lh "$apk"
+          python3 -m zipfile -t "$apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DartsProCareer-APK
+          path: darts-pro-career/Builds/DartsProCareer.apk
+          if-no-files-found: error
+          retention-days: 30
