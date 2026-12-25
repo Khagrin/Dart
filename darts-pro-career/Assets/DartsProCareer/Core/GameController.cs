@@ -131,7 +131,7 @@ namespace DartsProCareer
             var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             if (IsEmulator)
             {
-                QualitySettings.shadows = ShadowQuality.Disable;
+                QualitySettings.shadows = UnityEngine.ShadowQuality.Disable;
                 QualitySettings.antiAliasing = 0;
                 Application.targetFrameRate = 30;
                 if (urp != null)
@@ -141,11 +141,11 @@ namespace DartsProCareer
                 }
                 return;
             }
-            QualitySettings.shadows = ShadowQuality.All;
+            QualitySettings.shadows = UnityEngine.ShadowQuality.All;
             QualitySettings.shadowDistance = 14f;
             if (profile.quality == 0)
             {
-                QualitySettings.shadowResolution = ShadowResolution.Medium;
+                QualitySettings.shadowResolution = UnityEngine.ShadowResolution.Medium;
                 Application.targetFrameRate = 60;
                 if (urp != null)
                 {
@@ -156,7 +156,7 @@ namespace DartsProCareer
             }
             else if (profile.quality == 2)
             {
-                QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
+                QualitySettings.shadowResolution = UnityEngine.ShadowResolution.VeryHigh;
                 Application.targetFrameRate = 120;
                 if (urp != null)
                 {
@@ -168,7 +168,7 @@ namespace DartsProCareer
             else
             {
                 // Balanced/high default tuned for mid-range phones (e.g. A34).
-                QualitySettings.shadowResolution = ShadowResolution.High;
+                QualitySettings.shadowResolution = UnityEngine.ShadowResolution.High;
                 Application.targetFrameRate = 60;
                 if (urp != null)
                 {
