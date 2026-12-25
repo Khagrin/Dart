@@ -95,19 +95,19 @@ namespace DartsProCareer
 
         public int TrainingCount(string id)
         {
-            foreach (var s in trainingCounts) { var p = s.Split(':'); if (p.Length == 2 && p[0] == id && int.TryParse(p[1], out int v)) return v; }
+            foreach (var s in trainingCounts) { if (string.IsNullOrEmpty(s)) continue; var p = s.Split(':'); if (p.Length == 2 && p[0] == id && int.TryParse(p[1], out int v)) return v; }
             return 0;
         }
         public void SetTrainingCount(string id, int value) => SetPair(trainingCounts, id, value);
         public int TrainingBest(string id)
         {
-            foreach (var s in trainingBest) { var p = s.Split(':'); if (p.Length == 2 && p[0] == id && int.TryParse(p[1], out int v)) return v; }
+            foreach (var s in trainingBest) { if (string.IsNullOrEmpty(s)) continue; var p = s.Split(':'); if (p.Length == 2 && p[0] == id && int.TryParse(p[1], out int v)) return v; }
             return -1;
         }
         public void SetTrainingBest(string id, int value) => SetPair(trainingBest, id, value);
         static void SetPair(List<string> list, string id, int value)
         {
-            for (int i = 0; i < list.Count; i++) if (list[i].StartsWith(id + ":")) { list[i] = id + ":" + value; return; }
+            for (int i = 0; i < list.Count; i++) if (!string.IsNullOrEmpty(list[i]) && list[i].StartsWith(id + ":")) { list[i] = id + ":" + value; return; }
             list.Add(id + ":" + value);
         }
         public void Normalize()
@@ -121,10 +121,42 @@ namespace DartsProCareer
             if (history == null) history = new List<string>();
             if (trainingCounts == null) trainingCounts = new List<string>();
             if (trainingBest == null) trainingBest = new List<string>();
-            level = Mathf.Max(1, level); credits = Mathf.Max(0, credits);
+            level = Mathf.Clamp(level, 1, 999);
+            xp = Mathf.Max(0, xp);
+            skillPoints = Mathf.Max(0, skillPoints);
+            credits = Mathf.Max(0, credits);
+            season = Mathf.Max(1, season);
+            divisionPoints = Mathf.Max(0, divisionPoints);
             divisionIndex = Mathf.Clamp(divisionIndex, 0, Catalog.Divisions.Count - 1);
+            quality = Mathf.Clamp(quality, 0, 2);
             sensitivity = Mathf.Clamp(sensitivity <= 0 ? 1f : sensitivity, 0.45f, 1.8f);
             fatigue = Mathf.Clamp01(fatigue);
+            float Safe(float v, float fallback) =>
+                float.IsNaN(v) || float.IsInfinity(v) ? fallback : v;
+            attributes.accuracy = Safe(attributes.accuracy, 38f);
+            attributes.stability = Safe(attributes.stability, 38f);
+            attributes.control = Safe(attributes.control, 38f);
+            attributes.consistency = Safe(attributes.consistency, 36f);
+            attributes.focus = Safe(attributes.focus, 36f);
+            attributes.powerControl = Safe(attributes.powerControl, 36f);
+            sensitivity = Safe(sensitivity, 1f);
+            fatigue = Safe(fatigue, 0f);
+            attributes.accuracy = Mathf.Clamp(attributes.accuracy, 0f, 100f);
+            attributes.stability = Mathf.Clamp(attributes.stability, 0f, 100f);
+            attributes.control = Mathf.Clamp(attributes.control, 0f, 100f);
+            attributes.consistency = Mathf.Clamp(attributes.consistency, 0f, 100f);
+            attributes.focus = Mathf.Clamp(attributes.focus, 0f, 100f);
+            attributes.powerControl = Mathf.Clamp(attributes.powerControl, 0f, 100f);
+            // Equipped gear must exist and be owned; otherwise fall back to
+            // the starter set instead of granting unowned premium darts.
+            if (string.IsNullOrEmpty(equippedDartKey) || !ownedDarts.Contains(equippedDartKey))
+                equippedDartKey = ownedDarts[0];
+            foreach (string starter in new[] { "flight-standard", "shaft-nylon", "point-standard" })
+                if (!ownedAccessories.Contains(starter)) ownedAccessories.Add(starter);
+            if (!ownedAccessories.Contains(equippedFlight)) equippedFlight = "flight-standard";
+            if (!ownedAccessories.Contains(equippedShaft)) equippedShaft = "shaft-nylon";
+            if (!ownedAccessories.Contains(equippedPoint)) equippedPoint = "point-standard";
+            if (dailyDate == null) dailyDate = "";
         }
     }
 
@@ -197,6 +229,7 @@ namespace DartsProCareer
         public List<string> visitLabels = new List<string>();
         public List<int> visitValues = new List<int>();
         public int playerDarts, playerPoints, opponentDarts, opponentPoints;
+        public int playerLegDarts, opponentLegDarts;
         public int dartsThrown, maxDarts, trainingScore, trainingHits, targetIndex;
         public bool finished, playerWon, rewardsGranted;
         public string lastMessage = "";

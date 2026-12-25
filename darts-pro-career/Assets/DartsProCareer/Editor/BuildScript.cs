@@ -18,8 +18,8 @@ namespace DartsProCareer.Editor
             PlayerSettings.companyName = "Gospodarze Darta";
             PlayerSettings.productName = "Darts Pro Career";
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, "pl.gospodarzedarta.dartsprocareer");
-            PlayerSettings.bundleVersion = "2.1.0";
-            PlayerSettings.Android.bundleVersionCode = 8;
+            PlayerSettings.bundleVersion = "2.2.0";
+            PlayerSettings.Android.bundleVersionCode = 9;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel25;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel35;
             PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
@@ -36,6 +36,13 @@ namespace DartsProCareer.Editor
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android,
                 new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });
             PlayerSettings.Android.forceInternetPermission = false;
+            PlayerSettings.Android.forceSDCardPermission = false;
+            // Single universal APK (not per-architecture splits / AAB), signed
+            // with the debug keystore so it installs directly on a phone.
+            // A Play Store release would need a private release keystore.
+            EditorUserBuildSettings.buildAppBundle = false;
+            PlayerSettings.Android.buildApkPerCpuArchitecture = false;
+            PlayerSettings.Android.useCustomKeystore = false;
             // Legacy Input for uGUI StandaloneInputModule on Android.
             var playerSettings = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset");
             if (playerSettings != null && playerSettings.Length > 0)
@@ -45,10 +52,16 @@ namespace DartsProCareer.Editor
                 if (activeInput != null) activeInput.intValue = 0; // Legacy Input (uGUI); Both is unsupported on Android
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
+            // Only point Unity at bundled Android tools when they actually
+            // exist (GameCI image layout can differ); otherwise keep the
+            // editor's own configured SDK/NDK/JDK paths.
             string androidPlayer = Path.Combine(EditorApplication.applicationContentsPath, "PlaybackEngines", "AndroidPlayer");
-            EditorPrefs.SetString("AndroidSdkRoot", Path.Combine(androidPlayer, "SDK"));
-            EditorPrefs.SetString("AndroidNdkRoot", Path.Combine(androidPlayer, "NDK"));
-            EditorPrefs.SetString("JdkPath", Path.Combine(androidPlayer, "OpenJDK"));
+            string sdk = Path.Combine(androidPlayer, "SDK");
+            string ndk = Path.Combine(androidPlayer, "NDK");
+            string jdk = Path.Combine(androidPlayer, "OpenJDK");
+            if (Directory.Exists(sdk)) EditorPrefs.SetString("AndroidSdkRoot", sdk);
+            if (Directory.Exists(ndk)) EditorPrefs.SetString("AndroidNdkRoot", ndk);
+            if (Directory.Exists(jdk)) EditorPrefs.SetString("JdkPath", jdk);
             Debug.Log("Android tools: SDK=" + EditorPrefs.GetString("AndroidSdkRoot") +
                       " NDK=" + EditorPrefs.GetString("AndroidNdkRoot") +
                       " JDK=" + EditorPrefs.GetString("JdkPath"));
@@ -71,7 +84,19 @@ namespace DartsProCareer.Editor
         }
 
         [MenuItem("Darts Pro Career/Build Android APK")]
-        public static void BuildAndroidCi() { BuildAndroid(); }
+        public static void BuildAndroidCi()
+        {
+            // GameCI treats a custom build method as successful when Unity
+            // exits with code 0, so fail explicitly and loudly in CI.
+            try { BuildAndroid(); }
+            catch (Exception e)
+            {
+                Debug.LogError("CI Android build failed: " + e);
+                if (Application.isBatchMode) EditorApplication.Exit(1);
+                throw;
+            }
+            if (Application.isBatchMode) EditorApplication.Exit(0);
+        }
         public static void BuildAndroid()
         {
             ConfigureProject();
@@ -91,6 +116,10 @@ namespace DartsProCareer.Editor
                       " output=" + output);
             if (report.summary.result != BuildResult.Succeeded)
                 throw new Exception("Android build failed: " + report.summary.result);
+            var apk = new FileInfo(output);
+            if (!apk.Exists || apk.Length < 1024 * 1024)
+                throw new Exception("Android build reported success but APK is missing/tiny: " + output);
+            Debug.Log("APK ready: " + output + " (" + apk.Length + " bytes)");
         }
 
         // Lekka wersja tylko do testu na emulatorze x86_64 (Mono, bez IL2CPP).

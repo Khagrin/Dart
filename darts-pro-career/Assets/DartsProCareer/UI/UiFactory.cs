@@ -210,7 +210,37 @@ namespace DartsProCareer
         }
     }
 
-    public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
+    // Keeps a full-screen UI root inside the display safe area (notch /
+    // punch-hole camera / gesture bar on modern Android phones).
+    public class SafeAreaFitter : MonoBehaviour
+    {
+        RectTransform rect;
+        Rect lastSafeArea;
+        Vector2Int lastScreen;
+        void Awake() { rect = transform as RectTransform; Apply(); }
+        void Update()
+        {
+            if (Screen.safeArea != lastSafeArea ||
+                lastScreen.x != Screen.width || lastScreen.y != Screen.height)
+                Apply();
+        }
+        void Apply()
+        {
+            if (rect == null || Screen.width <= 0 || Screen.height <= 0) return;
+            lastSafeArea = Screen.safeArea;
+            lastScreen = new Vector2Int(Screen.width, Screen.height);
+            Vector2 min = lastSafeArea.position;
+            Vector2 max = lastSafeArea.position + lastSafeArea.size;
+            min.x /= Screen.width; min.y /= Screen.height;
+            max.x /= Screen.width; max.y /= Screen.height;
+            rect.anchorMin = min;
+            rect.anchorMax = max;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+        }
+    }
+
+    public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler, IPointerExitHandler
     {
         public Vector2 Value { get; private set; }
         public RectTransform knob;
@@ -237,6 +267,16 @@ namespace DartsProCareer
         public void OnPointerUp(PointerEventData eventData)
         {
             if (eventData.pointerId != pointerId) return;
+            Reset();
+        }
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            // Keep tracking while dragging outside the base (IDrag still
+            // fires); only a cancel/up resets. Exit alone must not stick.
+        }
+        void OnDisable() => Reset();
+        public void Reset()
+        {
             pointerId = int.MinValue; Value = Vector2.zero;
             if (knob != null) knob.anchoredPosition = Vector2.zero;
         }

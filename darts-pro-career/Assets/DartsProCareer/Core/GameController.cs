@@ -5,6 +5,8 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace DartsProCareer
 {
@@ -53,6 +55,10 @@ namespace DartsProCareer
         GameObject projectileObject;
         DartFlightModel projectile;
         bool projectileIsPlayer;
+        float projectilePower = 0.68f;
+        bool throwAnimating;
+        int sessionGeneration;
+        CareerStats statsSnapshot;
         float projectileAccumulator;
         float impactTimer;
         Vector3 cameraLookTarget = new Vector3(0f,1.70f,0f);
@@ -117,34 +123,61 @@ namespace DartsProCareer
 
         void ApplyQuality()
         {
+            // Quality level 0 is the Android/Mobile URP profile. Level 1 is the
+            // PC profile (excluded on Android), so never select it on a phone:
+            // tune the active Mobile pipeline asset instead. This keeps the
+            // default profile fluid on a Galaxy A34 while Ultra pushes detail.
+            QualitySettings.SetQualityLevel(0, true);
+            var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             if (IsEmulator)
             {
-                QualitySettings.SetQualityLevel(0, true);
                 QualitySettings.shadows = ShadowQuality.Disable;
                 QualitySettings.antiAliasing = 0;
                 Application.targetFrameRate = 30;
+                if (urp != null)
+                {
+                    urp.renderScale = 0.75f;
+                    urp.msaaSampleCount = 1;
+                }
                 return;
             }
+            QualitySettings.shadows = ShadowQuality.All;
+            QualitySettings.shadowDistance = 14f;
             if (profile.quality == 0)
             {
-                QualitySettings.SetQualityLevel(1, true);
-                QualitySettings.shadows = ShadowQuality.Disable;
+                QualitySettings.shadowResolution = ShadowResolution.Medium;
                 Application.targetFrameRate = 60;
+                if (urp != null)
+                {
+                    urp.renderScale = 0.8f;
+                    urp.msaaSampleCount = 1;
+                    urp.mainLightShadowmapResolution = 1024;
+                }
             }
             else if (profile.quality == 2)
             {
-                QualitySettings.SetQualityLevel(QualitySettings.names.Length - 1, true);
-                QualitySettings.shadows = ShadowQuality.All;
                 QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
                 Application.targetFrameRate = 120;
+                if (urp != null)
+                {
+                    urp.renderScale = 1f;
+                    urp.msaaSampleCount = 4;
+                    urp.mainLightShadowmapResolution = 2048;
+                }
             }
             else
             {
-                QualitySettings.SetQualityLevel(Mathf.Min(3, QualitySettings.names.Length - 1), true);
-                QualitySettings.shadows = ShadowQuality.All;
+                // Balanced/high default tuned for mid-range phones (e.g. A34).
                 QualitySettings.shadowResolution = ShadowResolution.High;
-                Application.targetFrameRate = 90;
+                Application.targetFrameRate = 60;
+                if (urp != null)
+                {
+                    urp.renderScale = 0.92f;
+                    urp.msaaSampleCount = 2;
+                    urp.mainLightShadowmapResolution = 2048;
+                }
             }
+            if (urp != null) urp.shadowDistance = 14f;
         }
 
         void BuildAudio()
@@ -197,6 +230,8 @@ namespace DartsProCareer
 
             BuildMenu(canvasGo.transform);
             BuildHud(canvasGo.transform);
+            menuRoot.AddComponent<SafeAreaFitter>();
+            hudRoot.AddComponent<SafeAreaFitter>();
             modalRoot = new GameObject("Modal", typeof(RectTransform));
             UiFactory.Rect(modalRoot, canvasGo.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             modalRoot.SetActive(false);
@@ -215,7 +250,7 @@ namespace DartsProCareer
             UiFactory.SetRect(menuTitle,new Vector2(0,0.30f),new Vector2(0.72f,1),new Vector2(18,0),Vector2.zero);
             var versionBadge = UiFactory.Panel("VersionBadge",header.transform,UiFactory.Gold,
                 new Vector2(0,0),new Vector2(0,0),new Vector2(18,14),new Vector2(238,48));
-            var versionLabel = UiFactory.Label("Version",versionBadge.transform,"WERSJA 2.1.0 · NOWY WYGLĄD",15,new Color(0.08f,0.05f,0f),TextAnchor.MiddleCenter,FontStyle.Bold);
+            var versionLabel = UiFactory.Label("Version",versionBadge.transform,"WERSJA " + Application.version + " · ARENA 3D",15,new Color(0.08f,0.05f,0f),TextAnchor.MiddleCenter,FontStyle.Bold);
             UiFactory.SetRect(versionLabel,Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero);
             menuSubtitle = UiFactory.Label("Subtitle",header.transform,"",16,UiFactory.TextColor,TextAnchor.MiddleLeft,FontStyle.Bold);
             UiFactory.SetRect(menuSubtitle,new Vector2(0,0),new Vector2(0.60f,0.30f),new Vector2(252,10),Vector2.zero);
@@ -381,6 +416,12 @@ namespace DartsProCareer
 
         void ShowMenu(string tab)
         {
+            sessionGeneration++;
+            throwAnimating = false;
+            StopAllCoroutines();
+            aiCoroutine = null;
+            if (projectileObject != null) { Destroy(projectileObject); projectileObject = null; }
+            projectile = null;
             menuTab = tab;
             phase = GamePhase.Idle;
             if (aiCoroutine != null) { StopCoroutine(aiCoroutine); aiCoroutine = null; }
@@ -530,7 +571,7 @@ namespace DartsProCareer
             brands.AddRange(Catalog.Darts.Select(d => d.brand).Distinct());
             var brandRow = new GameObject("Brands",typeof(RectTransform),typeof(GridLayoutGroup));
             brandRow.transform.SetParent(menuContent,false);
-            UiFactory.Layout(brandRow.GetComponent<RectTransform>(),76,1f);
+            UiFactory.Layout(brandRow.GetComponent<RectTransform>(),112,1f);
             var brandGrid = brandRow.GetComponent<GridLayoutGroup>();
             brandGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount; brandGrid.constraintCount = 4;
             brandGrid.cellSize = new Vector2(92,34); brandGrid.spacing = new Vector2(5,5);
@@ -596,12 +637,14 @@ namespace DartsProCareer
             {
                 if (profile.credits < dart.price) { ShowModal("Za mało kredytów","Brakuje Ci " + (dart.price-profile.credits) + " kredytów. Wygraj mecz albo ukończ trening."); return; }
                 ShowModal("Kupić zestaw?",dart.brand+" "+dart.model+" · "+weight.ToString("0.#")+" g\nCena: "+dart.price+" kredytów",() => {
+                    if (profile.ownedDarts.Contains(key) || profile.credits < dart.price) { RenderMenu(); return; }
                     profile.credits -= dart.price;
                     profile.ownedDarts.Add(key);
                     profile.equippedDartKey = key;
                     var notes = new List<string>();
                     CareerLogic.Unlock(profile,"collector",profile.ownedDarts.Count>=6,notes);
                     SaveProfile(); SpawnHandDart(); RenderMenu();
+                    if (notes.Count > 0) ShowModal("Osiągnięcie", string.Join("\n", notes));
                 });
                 return;
             }
@@ -613,6 +656,7 @@ namespace DartsProCareer
             {
                 if (profile.credits < acc.price) { ShowModal("Za mało kredytów","Brakuje Ci " + (acc.price-profile.credits) + " kredytów."); return; }
                 ShowModal("Kupić akcesorium?",acc.brand+" "+acc.name+"\nCena: "+acc.price+" kredytów",() => {
+                    if (profile.ownedAccessories.Contains(acc.id) || profile.credits < acc.price) { RenderMenu(); return; }
                     profile.credits -= acc.price; profile.ownedAccessories.Add(acc.id);
                     EquipAccessory(acc); SaveProfile(); SpawnHandDart(); RenderMenu();
                 });
@@ -671,7 +715,9 @@ namespace DartsProCareer
             MenuButton(menuContent,"Resetuj karierę",() => ShowModal("Resetować karierę?",
                 "Usunie poziom, kredyty, sprzęt i statystyki tej gry. Tej operacji nie można cofnąć.",() => {
                     SaveSystem.Delete(); profile = new CareerProfile(); profile.Normalize();
-                    fatigue.Reset(); SaveProfile(); SpawnHandDart(); RenderMenu();
+                    fatigue.Reset(); selectedWeights.Clear(); shopBrand = "Wszystkie"; shopType = "darts";
+                    session = CareerLogic.NewCareerMatch(profile); statsSnapshot = null;
+                    SaveProfile(); SpawnHandDart(); RenderMenu();
                 }));
         }
 
@@ -726,7 +772,15 @@ namespace DartsProCareer
 
         void StartSession(MatchSession newSession)
         {
+            sessionGeneration++;
+            throwAnimating = false;
+            StopAllCoroutines();
+            aiCoroutine = null;
+            if (projectileObject != null) { Destroy(projectileObject); projectileObject = null; }
+            projectile = null;
             session = newSession;
+            // Snapshot career stats so abandoning a match cannot farm them.
+            statsSnapshot = JsonUtility.FromJson<CareerStats>(JsonUtility.ToJson(profile.stats));
             ClearBoardDarts();
             menuRoot.SetActive(false);
             hudRoot.SetActive(true);
@@ -738,14 +792,19 @@ namespace DartsProCareer
             SpawnHandDart();
             UpdateHud(session.lastMessage);
             if (session.kind != SessionKind.Training && !session.playerTurn)
-                aiCoroutine = StartCoroutine(AiTurn());
+                aiCoroutine = StartCoroutine(AiTurn(sessionGeneration));
         }
 
         void ExitToMenu()
         {
             if (phase == GamePhase.Throwing) return;
             ShowModal("Wyjść z rozgrywki?","Bieżąca rozgrywka zostanie porzucona bez nagrody. Postęp kariery i zmęczenie ręki są zapisane.",
-                () => { SaveProfile(); ShowMenu(menuTab); });
+                () => {
+                    if (statsSnapshot != null && session != null && !session.finished)
+                        profile.stats = statsSnapshot;
+                    statsSnapshot = null;
+                    SaveProfile(); ShowMenu(menuTab);
+                });
         }
 
         string CurrentTargetLabel()
@@ -781,7 +840,7 @@ namespace DartsProCareer
                 (session.kind == SessionKind.Training || session.playerTurn) &&
                 (phase == GamePhase.Aiming || phase == GamePhase.PowerCharging || phase == GamePhase.ThrowReady);
             fatigue.Update(dt,playerAiming,profile.attributes,pressure);
-            Catalog.EquipmentEffect(profile,out float equipmentStability,out float equipmentControl);
+            Catalog.EquipmentEffect(profile,out float equipmentStability,out _);
             currentSway = sway.Evaluate(Time.time,profile.attributes,fatigue.Value,pressure,equipmentStability);
 
             if (playerAiming && phase != GamePhase.ThrowReady)
@@ -795,7 +854,6 @@ namespace DartsProCareer
                 if (input.sqrMagnitude < 0.001f) aimVelocity *= Mathf.Exp(-dt*Mathf.Lerp(3f,8f,control));
                 aim += aimVelocity * dt;
                 aim = Vector2.ClampMagnitude(aim,0.285f);
-                if (phase == GamePhase.Aiming && input.sqrMagnitude > 0.001f) phase = GamePhase.Aiming;
             }
 
             if (phase == GamePhase.PowerCharging)
@@ -810,6 +868,8 @@ namespace DartsProCareer
             UpdateCamera(dt);
             if (hudRoot.activeSelf) UpdateMeters();
             SceneBuilder.AnimateCrowd(Time.time);
+            SceneBuilder.AnimatePeople(Time.time,
+                session != null && !session.playerTurn && session.kind != SessionKind.Training);
             if (refs.ledMaterial != null && refs.ledMaterial.HasProperty("_EmissionColor"))
                 refs.ledMaterial.SetColor("_EmissionColor",new Color(1f,0.93f,0.78f)*(1.55f+Mathf.Sin(Time.time*2.2f)*0.16f));
         }
@@ -849,9 +909,9 @@ namespace DartsProCareer
             if (refs == null || refs.handDart == null) return;
             bool visible = hudRoot.activeSelf && session != null && !session.finished &&
                 (session.kind == SessionKind.Training || session.playerTurn) &&
-                phase != GamePhase.Throwing && phase != GamePhase.Scoring;
+                (throwAnimating || (phase != GamePhase.Throwing && phase != GamePhase.Scoring));
             refs.handDart.SetActive(visible);
-            if (!visible) return;
+            if (!visible || throwAnimating) return;
             Vector3 hand = HandPosition();
             refs.handDart.transform.position = hand;
             Vector2 shownAim = aim + currentSway;
@@ -861,7 +921,7 @@ namespace DartsProCareer
 
         void BeginPower()
         {
-            if (!CanPlayerAct() || phase == GamePhase.PowerCharging) return;
+            if (!CanPlayerAct() || phase != GamePhase.Aiming) return;
             phase = GamePhase.PowerCharging;
             power.Begin();
             SetPowerMeter(power.Value);
@@ -901,14 +961,52 @@ namespace DartsProCareer
             Vector2 releaseError = new Vector2(CareerLogic.Gaussian(rng),CareerLogic.Gaussian(rng)) * sigma;
             Vector2 aimPoint2D = aim + currentSway + releaseError;
             float speed = power.SpeedFor(power.ConfirmedValue);
-            LaunchDart(true,aimPoint2D,speed,aimVelocity.x*0.10f*(1f-equipmentControl*0.04f));
+            float lateral = aimVelocity.x*0.10f*(1f-equipmentControl*0.04f);
             fatigue.AddThrowEffort(power.ConfirmedValue);
+            phase = GamePhase.Throwing;
+            StartCoroutine(ThrowAnimation(aimPoint2D,speed,lateral,sessionGeneration));
+        }
+
+        // Short, readable throwing motion: draw back, drive forward and
+        // release. The launch itself uses the aim/power captured at THROW,
+        // so the animation never changes where the dart goes.
+        IEnumerator ThrowAnimation(Vector2 aimPoint2D,float speed,float lateral,int generation)
+        {
+            throwAnimating = true;
+            Vector3 startHand = HandPosition();
+            float duration = 0.24f;
+            for (float t = 0f; t < duration; t += Time.deltaTime)
+            {
+                if (generation != sessionGeneration) { throwAnimating = false; yield break; }
+                float k = t / duration;
+                float back = Mathf.Sin(Mathf.Clamp01(k / 0.45f) * Mathf.PI * 0.5f);
+                float forward = Mathf.Clamp01((k - 0.45f) / 0.55f);
+                forward = forward * forward * (3f - 2f * forward);
+                if (refs != null && refs.handDart != null)
+                {
+                    refs.handDart.SetActive(true);
+                    refs.handDart.transform.position = startHand +
+                        new Vector3(0f, back * 0.035f - forward * 0.055f,
+                            back * 0.075f - forward * 0.34f);
+                    Vector3 look = new Vector3(-aimPoint2D.x,
+                        DartboardDimensions.BullHeight + aimPoint2D.y, 0f);
+                    refs.handDart.transform.rotation = Quaternion.LookRotation(
+                        (look - refs.handDart.transform.position).normalized, Vector3.up) *
+                        Quaternion.Euler(-forward * 38f, 0f, 0f);
+                }
+                yield return null;
+            }
+            throwAnimating = false;
+            if (generation != sessionGeneration) yield break;
+            LaunchDart(true,aimPoint2D,speed,lateral);
         }
 
         void LaunchDart(bool isPlayer,Vector2 aimPoint2D,float speed,float lateralVelocity = 0f)
         {
             phase = GamePhase.Throwing;
             projectileIsPlayer = isPlayer;
+            projectilePower = Mathf.Clamp01((speed - config.minimumSpeed) /
+                Mathf.Max(0.01f, config.maximumSpeed - config.minimumSpeed));
             Vector3 start = isPlayer ? HandPosition() : new Vector3(0.055f,1.46f,1.52f);
             Vector3 aimPoint = new Vector3(-aimPoint2D.x,DartboardDimensions.BullHeight+aimPoint2D.y,0f);
             Vector3 velocity = DartFlightModel.LaunchVelocity(start,aimPoint,speed,config,lateralVelocity);
@@ -958,7 +1056,7 @@ namespace DartsProCareer
                 }
                 if (projectile.State.age > 2.2f)
                 {
-                    FinalizeImpact(new Vector3(-current.x,current.y,0f),true);
+                    FinalizeImpact(new Vector3(current.x,current.y,0f),true);
                     return;
                 }
             }
@@ -971,7 +1069,11 @@ namespace DartsProCareer
 
         void FinalizeImpact(Vector3 hit,bool forcedMiss = false)
         {
-            float x = hit.x;
+            // Board coordinates are seen by the player (positive x = right,
+            // sector 1 right of 20). The camera looks along -Z, so a point on
+            // the player's right has negative world x: convert, do not mirror
+            // the score. Visual placement below converts back with -x.
+            float x = -hit.x;
             float y = hit.y - DartboardDimensions.BullHeight;
             var score = DartboardScoring.ScoreAt(x,y);
             bool bounce = forcedMiss;
@@ -999,7 +1101,7 @@ namespace DartsProCareer
                     score = DartboardScoring.ScoreAt(x,y);
                 }
             }
-            if (!bounce && score.radius <= DartboardDimensions.ScoringRadius && power.ConfirmedValue < 0.30f && rng.NextDouble() < 0.35)
+            if (!bounce && score.radius <= DartboardDimensions.ScoringRadius && projectilePower < 0.30f && rng.NextDouble() < 0.35)
                 bounce = true;
 
             phase = GamePhase.Scoring;
@@ -1013,9 +1115,9 @@ namespace DartsProCareer
             }
             else
             {
-                float penetration = Mathf.Clamp(0.007f + power.ConfirmedValue*0.010f,0.008f,0.019f);
+                float penetration = Mathf.Clamp(0.007f + projectilePower*0.010f,0.008f,0.019f);
                 projectileObject.transform.position = new Vector3(-x,DartboardDimensions.BullHeight+y,-penetration);
-                float droop = Mathf.Clamp(0.055f + (dart.weights[0])*0.0016f - power.ConfirmedValue*0.025f,0.035f,0.11f);
+                float droop = Mathf.Clamp(0.055f + (dart.weights[0])*0.0016f - projectilePower*0.025f,0.035f,0.11f);
                 Vector3 dir = new Vector3(projectile.State.velocity.x*0.018f,-droop,-1f).normalized;
                 projectileObject.transform.rotation = Quaternion.LookRotation(dir,Vector3.up);
                 projectileObject.transform.SetParent(refs.boardDartsRoot,true);
@@ -1026,10 +1128,10 @@ namespace DartsProCareer
                 PlaySound("thud");
                 if (projectileIsPlayer && score.value >= 50) Handheld.Vibrate();
             }
-            StartCoroutine(AfterDart(projectileIsPlayer,score));
+            StartCoroutine(AfterDart(projectileIsPlayer,score,sessionGeneration));
         }
 
-        IEnumerator AfterDart(bool isPlayer,DartScore score)
+        IEnumerator AfterDart(bool isPlayer,DartScore score,int generation)
         {
             var outcome = CareerLogic.ApplyDart(profile,session,isPlayer,score);
             session.lastMessage = outcome.message;
@@ -1037,12 +1139,13 @@ namespace DartsProCareer
             if (score.value >= 100 || outcome.legEnded) PlaySound("cheer");
             else if (score.value >= 40) PlaySound("good");
             UpdateHud(outcome.message);
-            SaveProfile();
             yield return new WaitForSeconds(outcome.visitEnded || outcome.legEnded ? 1.05f : 0.48f);
+            if (generation != sessionGeneration) yield break;
 
             if (outcome.matchEnded)
             {
                 yield return new WaitForSeconds(0.45f);
+                if (generation != sessionGeneration) yield break;
                 FinishCurrentSession();
                 yield break;
             }
@@ -1056,7 +1159,7 @@ namespace DartsProCareer
                 {
                     phase = GamePhase.OpponentTurn;
                     UpdateHud(session.opponentName + " przy tarczy.");
-                    aiCoroutine = StartCoroutine(AiTurn());
+                    aiCoroutine = StartCoroutine(AiTurn(sessionGeneration));
                 }
                 else
                 {
@@ -1073,10 +1176,11 @@ namespace DartsProCareer
             }
         }
 
-        IEnumerator AiTurn()
+        IEnumerator AiTurn(int generation)
         {
             yield return new WaitForSeconds(0.65f);
-            while (session != null && !session.finished && !session.playerTurn && hudRoot.activeSelf)
+            if (generation != sessionGeneration) yield break;
+            while (generation == sessionGeneration && session != null && !session.finished && !session.playerTurn && hudRoot.activeSelf)
             {
                 Vector2 target = CareerLogic.AiTarget(session,rng,out _);
                 float aiPower = Mathf.Clamp01(config.idealPower + CareerLogic.Gaussian(rng)*0.025f);
@@ -1173,7 +1277,9 @@ namespace DartsProCareer
             else
             {
                 hudLeft.text = "TY\n" + session.playerScore + "\nLegi " + session.playerLegs + " / " + session.legsToWin;
-                hudCenter.text = session.title.ToUpperInvariant() + "\n501 · double out";
+                hudCenter.text = session.title.ToUpperInvariant() + "\n" + session.startScore +
+                    " · double out" + (session.setsToWin > 1
+                        ? " · sety " + session.playerSets + ":" + session.opponentSets : "");
                 hudRight.text = session.opponentName.ToUpperInvariant() + "\n" + session.opponentScore +
                     "\nLegi " + session.opponentLegs + " / " + session.legsToWin;
             }

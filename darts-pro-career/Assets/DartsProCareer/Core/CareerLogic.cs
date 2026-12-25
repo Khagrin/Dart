@@ -8,34 +8,63 @@ namespace DartsProCareer
     public static class SaveSystem
     {
         static string PathFile => Path.Combine(Application.persistentDataPath, "darts-pro-career.json");
+        static string BackupFile => PathFile + ".bak";
+
+        static CareerProfile TryLoad(string path)
+        {
+            if (!File.Exists(path)) return null;
+            string json = File.ReadAllText(path);
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            var profile = JsonUtility.FromJson<CareerProfile>(json);
+            if (profile == null) return null;
+            profile.Normalize();
+            return profile;
+        }
+
         public static CareerProfile Load()
         {
-            try
+            // Main save first, then the last known-good backup, so a crash or
+            // a truncated write never wipes a career.
+            foreach (string path in new[] { PathFile, BackupFile })
             {
-                if (File.Exists(PathFile))
+                try
                 {
-                    var profile = JsonUtility.FromJson<CareerProfile>(File.ReadAllText(PathFile));
-                    if (profile != null) { profile.Normalize(); return profile; }
+                    var profile = TryLoad(path);
+                    if (profile != null) return profile;
                 }
+                catch (Exception e) { Debug.LogWarning("Save load failed (" + path + "): " + e.Message); }
             }
-            catch (Exception e) { Debug.LogWarning("Save load failed: " + e.Message); }
             var fresh = new CareerProfile(); fresh.Normalize(); return fresh;
         }
+
         public static void Save(CareerProfile profile)
         {
+            if (profile == null) return;
             try
             {
                 profile.Normalize();
+                Directory.CreateDirectory(Application.persistentDataPath);
                 string tmp = PathFile + ".tmp";
                 File.WriteAllText(tmp, JsonUtility.ToJson(profile, true));
-                if (File.Exists(PathFile)) File.Delete(PathFile);
+                if (File.Exists(PathFile))
+                {
+                    // Atomic replace keeps the previous save as .bak.
+                    try { File.Replace(tmp, PathFile, BackupFile); return; }
+                    catch (Exception) { /* fall through to the portable path */ }
+                    File.Copy(PathFile, BackupFile, true);
+                    File.Delete(PathFile);
+                }
                 File.Move(tmp, PathFile);
             }
             catch (Exception e) { Debug.LogWarning("Save failed: " + e.Message); }
         }
+
         public static void Delete()
         {
-            try { if (File.Exists(PathFile)) File.Delete(PathFile); } catch { }
+            foreach (string path in new[] { PathFile, BackupFile, PathFile + ".tmp" })
+            {
+                try { if (File.Exists(path)) File.Delete(path); } catch { }
+            }
         }
     }
 
@@ -156,6 +185,8 @@ namespace DartsProCareer
 
         public static DartOutcome ApplyDart(CareerProfile profile, MatchSession session, bool isPlayer, DartScore score)
         {
+            if (session == null || session.finished)
+                return new DartOutcome { message = "", visitEnded = true };
             return session.kind == SessionKind.Training
                 ? ApplyTrainingDart(profile, session, score)
                 : ApplyMatchDart(profile, session, isPlayer, score);
@@ -171,13 +202,15 @@ namespace DartsProCareer
 
             if (isPlayer)
             {
-                profile.stats.darts++; session.playerDarts++;
-                if (session.playerDarts <= 9) { profile.stats.first9Darts++; if (!bust) profile.stats.first9Points += score.value; }
-                if (remaining <= 170 && DartboardScoring.CheckoutSuggestion(remaining, 3 - session.visitValues.Count) != "")
+                profile.stats.darts++; session.playerDarts++; session.playerLegDarts++;
+                if (session.playerLegDarts <= 9) { profile.stats.first9Darts++; if (!bust) profile.stats.first9Points += score.value; }
+                // One checkout attempt per visit, not per dart.
+                if (session.visitValues.Count == 0 && remaining <= 170 &&
+                    DartboardScoring.CheckoutSuggestion(remaining, 3) != "")
                     profile.stats.checkoutAttempts++;
                 if (score.bounce) profile.stats.bounceOuts++;
             }
-            else session.opponentDarts++;
+            else { session.opponentDarts++; session.opponentLegDarts++; }
 
             session.visitLabels.Add(bust ? "BUST" : score.label);
             session.visitValues.Add(bust ? 0 : score.value);
@@ -192,6 +225,11 @@ namespace DartsProCareer
                     session.playerScore = restored;
                     session.playerPoints -= visitBefore;
                     profile.stats.points -= visitBefore;
+                    // First-9 points from this cancelled visit must not count.
+                    int visitDartsBefore = session.visitValues.Count - 1;
+                    if (session.playerLegDarts - visitDartsBefore <= 9)
+                        profile.stats.first9Points = Mathf.Max(0, profile.stats.first9Points - visitBefore);
+                    RecordVisitStats(profile, session);
                 }
                 else { session.opponentScore = restored; session.opponentPoints -= visitBefore; }
                 outcome.bust = true; outcome.visitEnded = true;
@@ -207,7 +245,8 @@ namespace DartsProCareer
             {
                 outcome.checkout = true; outcome.legEnded = true; outcome.visitEnded = true;
                 outcome.checkoutValue = remaining;
-                int legDarts = isPlayer ? CountLegDarts(session, true) : 0;
+                int legDarts = isPlayer ? session.playerLegDarts : 0;
+                if (isPlayer) RecordVisitStats(profile, session);
                 if (isPlayer)
                 {
                     session.playerLegs++; profile.stats.legsWon++; profile.stats.checkoutHits++;
@@ -242,10 +281,7 @@ namespace DartsProCareer
                 int total = session.VisitTotal;
                 if (isPlayer)
                 {
-                    profile.stats.visits++;
-                    if (total >= 100) profile.stats.visits100++;
-                    if (total >= 140) profile.stats.visits140++;
-                    if (total == 180) profile.stats.count180++;
+                    RecordVisitStats(profile, session);
                     outcome.message = "Wizyta " + total + ".";
                 }
                 EndVisit(session, isPlayer);
@@ -253,12 +289,13 @@ namespace DartsProCareer
             return outcome;
         }
 
-        static int CountLegDarts(MatchSession session, bool player)
+        static void RecordVisitStats(CareerProfile profile, MatchSession session)
         {
-            // Approximate from points is not used for scoring; the controller
-            // stores exact leg darts in playerDarts across the match, so this
-            // is only a best-leg indicator for the first leg.
-            return player && session.playerLegs == 0 ? session.playerDarts : 0;
+            int total = session.VisitTotal;
+            profile.stats.visits++;
+            if (total >= 100) profile.stats.visits100++;
+            if (total >= 140) profile.stats.visits140++;
+            if (total == 180) profile.stats.count180++;
         }
 
         static void EndVisit(MatchSession session, bool wasPlayer)
@@ -271,6 +308,7 @@ namespace DartsProCareer
         static void ResetLeg(MatchSession session)
         {
             session.playerScore = session.startScore; session.opponentScore = session.startScore;
+            session.playerLegDarts = 0; session.opponentLegDarts = 0;
             session.legStarterPlayer = !session.legStarterPlayer;
             session.playerTurn = session.legStarterPlayer;
             session.visitLabels.Clear(); session.visitValues.Clear();
@@ -316,9 +354,15 @@ namespace DartsProCareer
                     bool bust = after < 0 || after == 1 || (after == 0 && !score.isDouble);
                     if (bust)
                     {
+                        // Bust cancels the whole visit (double-out rules):
+                        // revert this visit's training points and end it.
+                        int visitGained = 0;
+                        for (int i = 0; i < session.visitValues.Count - 1; i++)
+                            visitGained += session.visitValues[i];
+                        session.trainingScore = Mathf.Max(0, session.trainingScore - visitGained);
                         session.playerScore = session.visitStartScore;
-                        gained = 0; outcome.bust = true;
-                        outcome.message = "Bust. Wracasz do " + session.playerScore + ".";
+                        gained = 0; outcome.bust = true; outcome.visitEnded = true;
+                        outcome.message = "Bust. Wizyta anulowana, wracasz do " + session.playerScore + ".";
                     }
                     else
                     {
@@ -344,7 +388,7 @@ namespace DartsProCareer
                 session.finished = true; session.playerWon = true;
                 outcome.matchEnded = true; outcome.visitEnded = true;
             }
-            else if (session.visitValues.Count >= 3)
+            else if (session.visitValues.Count >= 3 || outcome.bust)
             {
                 outcome.visitEnded = true;
                 session.visitLabels.Clear(); session.visitValues.Clear();
@@ -356,7 +400,7 @@ namespace DartsProCareer
         public static List<string> FinishSession(CareerProfile profile, MatchSession session)
         {
             var notes = new List<string>();
-            if (session.rewardsGranted) return notes;
+            if (session == null || !session.finished || session.rewardsGranted) return notes;
             session.rewardsGranted = true;
             if (session.kind == SessionKind.Training)
             {

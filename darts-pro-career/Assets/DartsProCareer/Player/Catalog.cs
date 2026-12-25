@@ -91,7 +91,14 @@ namespace DartsProCareer
             var dart = DartById(parts[0]);
             if (parts.Length > 1) float.TryParse(parts[1], System.Globalization.NumberStyles.Float,
                 System.Globalization.CultureInfo.InvariantCulture, out weight);
-            if (weight <= 0f) weight = dart.weights[0];
+            // Snap to a real catalogue weight for this model.
+            float best = dart.weights[0], bestDiff = float.MaxValue;
+            foreach (float w in dart.weights)
+            {
+                float diff = System.Math.Abs(w - weight);
+                if (diff < bestDiff) { bestDiff = diff; best = w; }
+            }
+            weight = best;
             return dart;
         }
 
@@ -100,6 +107,7 @@ namespace DartsProCareer
             var dart = EquippedDart(profile, out _);
             stability = (dart.grip - 3) * 0.45f + (dart.tungsten >= 90 ? 0.35f : dart.tungsten >= 80 ? 0.15f : -0.35f);
             control = (dart.grip - 3) * 0.30f;
+            if (profile == null) return;
             foreach (string id in new[] { profile.equippedFlight, profile.equippedShaft, profile.equippedPoint })
             {
                 var acc = AccessoryById(id);
