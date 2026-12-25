@@ -1,0 +1,14 @@
+{
+  "name": "DartsProCareer.Editor",
+  "rootNamespace": "DartsProCareer.Editor",
+  "references": ["DartsProCareer"],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,644 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace DartsProCareer
+{
+    public class SceneRefs
+    {
+        public Camera camera;
+        public Transform boardDartsRoot;
+        public GameObject handDart;
+        public Transform targetRing, aimRing;
+        public Material ledMaterial;
+        public Light keyLight;
+    }
+
+    public static class MaterialFactory
+    {
+        static Shader litShader;
+        public static Material Lit(Color color, float roughness = 0.75f, float metallic = 0f, Texture texture = null, Color? emission = null, float emissionIntensity = 0f)
+        {
+            if (litShader == null)
+                litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var material = new Material(litShader);
+            material.color = color;
+            if (texture != null) material.mainTexture = texture;
+            if (material.HasProperty("_Roughness")) material.SetFloat("_Roughness", roughness);
+            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 1f - roughness);
+            if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
+            if (emission.HasValue)
+            {
+                material.EnableKeyword("_EMISSION");
+                if (material.HasProperty("_EmissionColor"))
+                    material.SetColor("_EmissionColor", emission.Value * emissionIntensity);
+            }
+            return material;
+        }
+        public static Color Hex(string hex)
+        {
+            return ColorUtility.TryParseHtmlString(hex, out Color c) ? c : Color.white;
+        }
+    }
+
+    public static class TextureFactory
+    {
+        public static Texture2D Wood(int width, int height, Color baseColor, int planks, int seed)
+        {
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, true);
+            var rng = new System.Random(seed);
+            var pixels = new Color[width * height];
+            float[] plankShade = new float[planks];
+            for (int i = 0; i < planks; i++) plankShade[i] = 0.82f + (float)rng.NextDouble() * 0.36f;
+            for (int y = 0; y < height; y++)
+            {
+                int plank = Mathf.Clamp(y * planks / height, 0, planks - 1);
+                for (int x = 0; x < width; x++)
+                {
+                    float grain = Mathf.Sin((y + Mathf.Sin(x * 0.018f + plank * 2.7f) * 3f) * 0.55f) * 0.05f
+                                + Mathf.Sin(x * 0.006f + y * 0.11f) * 0.025f;
+                    float noise = ((x * 73856093 ^ y * 19349663 ^ seed) & 255) / 255f * 0.055f;
+                    Color c = baseColor * (plankShade[plank] + grain + noise);
+                    if (y % (height / planks) < 3) c *= 0.38f;
+                    pixels[y * width + x] = c;
+                }
+            }
+            texture.SetPixels(pixels); texture.Apply(true);
+            texture.wrapMode = TextureWrapMode.Repeat;
+            texture.anisoLevel = 8;
+            return texture;
+        }
+
+        static readonly Dictionary<char,string[]> DigitFont = new Dictionary<char,string[]> {
+            {'0',new[]{"111","101","101","101","111"}},{'1',new[]{"010","110","010","010","111"}},
+            {'2',new[]{"111","001","111","100","111"}},{'3',new[]{"111","001","111","001","111"}},
+            {'4',new[]{"101","101","111","001","001"}},{'5',new[]{"111","100","111","001","111"}},
+            {'6',new[]{"111","100","111","101","111"}},{'7',new[]{"111","001","010","010","010"}},
+            {'8',new[]{"111","101","111","101","111"}},{'9',new[]{"111","101","111","001","111"}}
+        };
+
+        public static Texture2D Board(int size)
+        {
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, true);
+            var pixels = new Color[size * size];
+            float scale = size / (DartboardDimensions.BoardRadius * 2f);
+            float center = size * 0.5f;
+            Color black = new Color(0.045f,0.045f,0.055f), cream = new Color(0.94f,0.88f,0.74f);
+            Color red = new Color(0.80f,0.06f,0.10f), green = new Color(0.02f,0.52f,0.26f);
+            Color outer = new Color(0.035f,0.035f,0.045f);
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float dx = -(x - center) / scale; // camera looks along -Z: flip so board is not mirrored
+                float dy = (y - center) / scale;
+                float r = Mathf.Sqrt(dx*dx + dy*dy);
+                Color c = outer;
+                if (r <= DartboardDimensions.ScoringRadius)
+                {
+                    if (r <= DartboardDimensions.InnerBullRadius) c = red;
+                    else if (r <= DartboardDimensions.OuterBullRadius) c = green;
+                    else
+                    {
+                        float degrees = Mathf.Atan2(dx, dy) * Mathf.Rad2Deg;
+                        if (degrees < 0) degrees += 360f;
+                        int index = Mathf.FloorToInt((degrees + 9f) / 18f) % 20;
+                        bool dark = index % 2 == 0;
+                        bool ring = (r >= DartboardDimensions.TrebleInner && r <= DartboardDimensions.TrebleOuter)
+                                 || (r >= DartboardDimensions.DoubleInner && r <= DartboardDimensions.DoubleOuter);
+                        c = ring ? (dark ? red : green) : (dark ? black : cream);
+                    }
+                    // Sisal fibres and old dart holes.
+                    int hash = (x * 73856093) ^ (y * 19349663);
+                    float fibre = ((hash & 255) / 255f - 0.5f) * 0.10f;
+                    if ((hash & 1023) < 3) fibre -= 0.16f;
+                    c = new Color(Mathf.Clamp01(c.r + fibre), Mathf.Clamp01(c.g + fibre), Mathf.Clamp01(c.b + fibre), 1f);
+                }
+                pixels[y * size + x] = c;
+            }
+            // Number ring, drawn with a compact bitmap font and rotated upright
+            // relative to each sector.
+            for (int i = 0; i < 20; i++)
+            {
+                string text = DartboardDimensions.Order[i].ToString();
+                float angle = i * 18f * Mathf.Deg2Rad;
+                float radius = 0.198f * scale;
+                float cx = center - Mathf.Sin(angle) * radius;
+                float cy = center + Mathf.Cos(angle) * radius;
+                int cell = Mathf.Max(3, size / 220);
+                int textWidth = text.Length * 4 * cell - cell;
+                for (int ci = 0; ci < text.Length; ci++)
+                {
+                    var glyph = DigitFont[text[ci]];
+                    for (int gy = 0; gy < 5; gy++)
+                    for (int gx = 0; gx < 3; gx++)
+                    {
+                        if (glyph[gy][gx] != '1') continue;
+                        for (int py = 0; py < cell; py++)
+                        for (int px = 0; px < cell; px++)
+                        {
+                            float localX = -textWidth * 0.5f + ci * 4 * cell + gx * cell + px;
+                            float localY = (2 - gy) * cell + py - cell * 0.5f;
+                            float rx = -(localX * Mathf.Cos(angle) + localY * Mathf.Sin(angle));
+                            float ry = -localX * Mathf.Sin(angle) + localY * Mathf.Cos(angle);
+                            int ix = Mathf.RoundToInt(cx + rx), iy = Mathf.RoundToInt(cy + ry);
+                            if (ix >= 0 && ix < size && iy >= 0 && iy < size)
+                                pixels[iy * size + ix] = new Color(0.96f,0.97f,1f);
+                        }
+                    }
+                }
+            }
+            texture.SetPixels(pixels); texture.Apply(true);
+            texture.anisoLevel = 16;
+            return texture;
+        }
+    }
+
+    public static class MeshFactory
+    {
+        public static GameObject Box(string name, Transform parent, Vector3 position, Vector3 scale, Material material, Vector3? rotation = null)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name; go.transform.SetParent(parent, false);
+            go.transform.localPosition = position; go.transform.localScale = scale;
+            if (rotation.HasValue) go.transform.localEulerAngles = rotation.Value;
+            go.GetComponent<Renderer>().sharedMaterial = material;
+            Object.Destroy(go.GetComponent<Collider>());
+            return go;
+        }
+        public static GameObject Cylinder(string name, Transform parent, Vector3 position, float radius, float height, Material material, Vector3? rotation = null, int sides = 32)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            go.name = name; go.transform.SetParent(parent, false);
+            go.transform.localPosition = position;
+            go.transform.localScale = new Vector3(radius * 2f, height * 0.5f, radius * 2f);
+            if (rotation.HasValue) go.transform.localEulerAngles = rotation.Value;
+            go.GetComponent<Renderer>().sharedMaterial = material;
+            Object.Destroy(go.GetComponent<Collider>());
+            return go;
+        }
+        public static GameObject Sphere(string name, Transform parent, Vector3 position, float radius, Material material)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            go.name = name; go.transform.SetParent(parent, false);
+            go.transform.localPosition = position;
+            go.transform.localScale = Vector3.one * radius * 2f;
+            go.GetComponent<Renderer>().sharedMaterial = material;
+            Object.Destroy(go.GetComponent<Collider>());
+            return go;
+        }
+        public static GameObject Circle(string name, Transform parent, Vector3 position, float radius, Material material, int segments = 128)
+        {
+            var mesh = new Mesh { name = name + "Mesh" };
+            var vertices = new List<Vector3> { Vector3.zero };
+            var uvs = new List<Vector2> { new Vector2(0.5f,0.5f) };
+            var triangles = new List<int>();
+            for (int i = 0; i <= segments; i++)
+            {
+                float a = i * Mathf.PI * 2f / segments;
+                vertices.Add(new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius, 0f));
+                uvs.Add(new Vector2(0.5f + Mathf.Cos(a) * 0.5f, 0.5f + Mathf.Sin(a) * 0.5f));
+                if (i > 0) { triangles.Add(0); triangles.Add(i); triangles.Add(i + 1); }
+            }
+            mesh.SetVertices(vertices); mesh.SetUVs(0, uvs); mesh.SetTriangles(triangles, 0); mesh.RecalculateNormals();
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false); go.transform.localPosition = position;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
+            return go;
+        }
+        public static GameObject Ring(string name, Transform parent, Vector3 position, float inner, float outer, Material material, int segments = 128)
+        {
+            var mesh = new Mesh { name = name + "Mesh" };
+            var vertices = new List<Vector3>(); var uvs = new List<Vector2>(); var triangles = new List<int>();
+            for (int i = 0; i <= segments; i++)
+            {
+                float a = i * Mathf.PI * 2f / segments;
+                vertices.Add(new Vector3(Mathf.Cos(a)*inner, Mathf.Sin(a)*inner, 0f));
+                vertices.Add(new Vector3(Mathf.Cos(a)*outer, Mathf.Sin(a)*outer, 0f));
+                uvs.Add(new Vector2(i/(float)segments,0f)); uvs.Add(new Vector2(i/(float)segments,1f));
+                if (i > 0)
+                {
+                    int b = i * 2;
+                    triangles.Add(b-2); triangles.Add(b); triangles.Add(b-1);
+                    triangles.Add(b-1); triangles.Add(b); triangles.Add(b+1);
+                }
+            }
+            mesh.SetVertices(vertices); mesh.SetUVs(0,uvs); mesh.SetTriangles(triangles,0); mesh.RecalculateNormals();
+            var go = new GameObject(name);
+            go.transform.SetParent(parent,false); go.transform.localPosition = position;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
+            return go;
+        }
+        public static GameObject Torus(string name, Transform parent, Vector3 position, float radius, float tube, Material material, int radial = 96, int tubular = 12)
+        {
+            var mesh = new Mesh { name = name + "Mesh" };
+            var vertices = new List<Vector3>(); var normals = new List<Vector3>(); var uvs = new List<Vector2>(); var triangles = new List<int>();
+            for (int i = 0; i <= radial; i++)
+            {
+                float a = i * Mathf.PI * 2f / radial;
+                Vector3 center = new Vector3(Mathf.Cos(a)*radius, Mathf.Sin(a)*radius, 0f);
+                for (int j = 0; j <= tubular; j++)
+                {
+                    float b = j * Mathf.PI * 2f / tubular;
+                    Vector3 normal = new Vector3(Mathf.Cos(a)*Mathf.Cos(b), Mathf.Sin(a)*Mathf.Cos(b), Mathf.Sin(b));
+                    vertices.Add(center + normal * tube); normals.Add(normal);
+                    uvs.Add(new Vector2(i/(float)radial, j/(float)tubular));
+                }
+            }
+            int stride = tubular + 1;
+            for (int i = 0; i < radial; i++)
+            for (int j = 0; j < tubular; j++)
+            {
+                int a = i*stride+j, b = a+stride;
+                triangles.Add(a); triangles.Add(b); triangles.Add(a+1);
+                triangles.Add(a+1); triangles.Add(b); triangles.Add(b+1);
+            }
+            mesh.SetVertices(vertices); mesh.SetNormals(normals); mesh.SetUVs(0,uvs); mesh.SetTriangles(triangles,0);
+            var go = new GameObject(name);
+            go.transform.SetParent(parent,false); go.transform.localPosition = position;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
+            return go;
+        }
+    }
+
+    public static class DartFactory
+    {
+        public static GameObject Create(DartItem dart, float weight, CareerProfile profile, bool opponent = false)
+        {
+            var root = new GameObject(opponent ? "OpponentDart" : "PlayerDart");
+            var flightAcc = opponent ? null : Catalog.AccessoryById(profile.equippedFlight);
+            var shaftAcc = opponent ? null : Catalog.AccessoryById(profile.equippedShaft);
+            var pointAcc = opponent ? null : Catalog.AccessoryById(profile.equippedPoint);
+            float pointLength = (pointAcc != null && pointAcc.lengthMm > 0 ? pointAcc.lengthMm : 32f) / 1000f;
+            float barrelLength = dart.lengthMm / 1000f;
+            float barrelRadius = dart.diameterMm / 2000f;
+            float shaftLength = (shaftAcc != null && shaftAcc.lengthMm > 0 ? shaftAcc.lengthMm : 42f) / 1000f;
+
+            var steel = MaterialFactory.Lit(MaterialFactory.Hex(pointAcc != null ? pointAcc.color : "#c7ccd6"), 0.24f, 0.92f);
+            var barrelMat = MaterialFactory.Lit(MaterialFactory.Hex(dart.barrelColor), 0.30f, 0.88f);
+            var accentMat = MaterialFactory.Lit(MaterialFactory.Hex(dart.accentColor), 0.36f, 0.65f);
+            var shaftMat = MaterialFactory.Lit(MaterialFactory.Hex(shaftAcc != null ? shaftAcc.color : "#151923"), 0.42f, 0.35f);
+            Color flightColor = MaterialFactory.Hex(opponent ? "#e8404f" : (flightAcc != null ? flightAcc.color : dart.flightColor));
+            var flightMat = MaterialFactory.Lit(flightColor, 0.52f, 0.02f);
+            flightMat.SetFloat("_Cull", (float)CullMode.Off);
+
+            // Local +Z is the flight direction; the point tip is at the origin.
+            var point = MeshFactory.Cylinder("Point", root.transform, new Vector3(0,0,pointLength*0.5f),
+                0.00075f, pointLength, steel, new Vector3(90,0,0), 16);
+            point.transform.localScale = new Vector3(0.0015f, pointLength*0.5f, 0.0015f);
+            float barrelCenter = pointLength + barrelLength * 0.5f;
+            MeshFactory.Cylinder("Barrel", root.transform, new Vector3(0,0,barrelCenter),
+                barrelRadius, barrelLength, barrelMat, new Vector3(90,0,0), 40);
+            int rings = 7 + dart.grip * 2;
+            for (int i = 0; i < rings; i++)
+            {
+                float z = pointLength + barrelLength * (i + 0.5f) / rings;
+                var ring = MeshFactory.Torus("GripRing", root.transform, new Vector3(0,0,z),
+                    barrelRadius * 0.99f, 0.00045f, i % 3 == 0 ? accentMat : steel, 32, 8);
+                ring.transform.localScale = new Vector3(1f,1f,0.55f);
+            }
+            float shaftCenter = pointLength + barrelLength + shaftLength * 0.5f;
+            MeshFactory.Cylinder("Shaft", root.transform, new Vector3(0,0,shaftCenter),
+                0.0019f, shaftLength, shaftMat, new Vector3(90,0,0), 20);
+
+            float flightLength = 0.034f;
+            float flightHeight = flightAcc != null && flightAcc.shape == "slim" ? 0.023f : 0.032f;
+            float flightZ = pointLength + barrelLength + shaftLength - flightLength * 0.45f;
+            for (int i = 0; i < 2; i++)
+            {
+                var flight = new GameObject("Flight");
+                flight.transform.SetParent(root.transform, false);
+                flight.transform.localPosition = new Vector3(0,0,flightZ);
+                flight.transform.localEulerAngles = new Vector3(0,0,i*90f);
+                var mesh = new Mesh();
+                mesh.vertices = new[] {
+                    new Vector3(0,0,-flightLength*0.5f), new Vector3(0,flightHeight*0.5f,-flightLength*0.18f),
+                    new Vector3(0,flightHeight*0.34f,flightLength*0.5f), new Vector3(0,-flightHeight*0.34f,flightLength*0.5f),
+                    new Vector3(0,-flightHeight*0.5f,-flightLength*0.18f)
+                };
+                mesh.triangles = new[] { 0,1,2, 0,2,3, 0,3,4 };
+                mesh.RecalculateNormals();
+                flight.AddComponent<MeshFilter>().sharedMesh = mesh;
+                flight.AddComponent<MeshRenderer>().sharedMaterial = flightMat;
+            }
+            if (!opponent)
+            {
+                var skin = MaterialFactory.Lit(new Color(0.82f,0.58f,0.42f),0.65f);
+                var sleeve = MaterialFactory.Lit(new Color(0.05f,0.10f,0.28f),0.8f);
+                float gripZ = pointLength + barrelLength * 0.55f;
+                var palm = MeshFactory.Sphere("Hand",root.transform,new Vector3(0.012f,-0.020f,gripZ+0.018f),0.030f,skin);
+                palm.transform.localScale = new Vector3(0.052f,0.040f,0.075f);
+                for (int f = 0; f < 3; f++)
+                {
+                    var finger = MeshFactory.Cylinder("Finger",root.transform,
+                        new Vector3(-0.006f,-0.008f+f*0.007f,gripZ-0.004f+f*0.009f),
+                        0.0062f,0.034f,skin,new Vector3(90,0,18),12);
+                    finger.transform.localScale = new Vector3(0.0124f,0.017f,0.0124f);
+                }
+                var thumb = MeshFactory.Cylinder("Thumb",root.transform,
+                    new Vector3(0.010f,0.004f,gripZ+0.006f),0.007f,0.036f,skin,new Vector3(70,0,-24),12);
+                thumb.transform.localScale = new Vector3(0.014f,0.018f,0.014f);
+                var forearm = MeshFactory.Cylinder("Forearm",root.transform,
+                    new Vector3(0.055f,-0.085f,gripZ+0.17f),0.034f,0.34f,skin,new Vector3(58,0,-16),20);
+                forearm.transform.localScale = new Vector3(0.068f,0.17f,0.068f);
+                var cuff = MeshFactory.Cylinder("Sleeve",root.transform,
+                    new Vector3(0.085f,-0.135f,gripZ+0.27f),0.046f,0.20f,sleeve,new Vector3(58,0,-16),20);
+                cuff.transform.localScale = new Vector3(0.092f,0.10f,0.092f);
+            }
+            root.transform.localScale = Vector3.one * 1.35f;
+            return root;
+        }
+    }
+
+    public static class SceneBuilder
+    {
+        static readonly List<Transform> crowd = new List<Transform>();
+        static readonly List<float> crowdBaseY = new List<float>();
+        public static void AnimateCrowd(float time)
+        {
+            for (int i = 0; i < crowd.Count; i++)
+            {
+                if (crowd[i] == null) continue;
+                var pos = crowd[i].localPosition;
+                pos.y = crowdBaseY[i] + Mathf.Abs(Mathf.Sin(time * 2.2f + i * 1.7f)) * 0.035f;
+                crowd[i].localPosition = pos;
+            }
+        }
+        public static SceneRefs Build(MatchSession session, CareerProfile profile)
+        {
+            crowd.Clear(); crowdBaseY.Clear();
+            var refs = new SceneRefs();
+            var root = new GameObject("DartsWorld");
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = new Color(0.015f,0.02f,0.035f);
+            RenderSettings.fogDensity = 0.055f;
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.04f,0.05f,0.08f);
+
+            var cameraGo = new GameObject("Main Camera");
+            cameraGo.tag = "MainCamera";
+            var camera = cameraGo.AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.01f,0.015f,0.03f);
+            camera.fieldOfView = 42f;
+            camera.nearClipPlane = 0.03f; camera.farClipPlane = 30f;
+            camera.transform.position = new Vector3(0f,1.62f,1.12f);
+            camera.transform.LookAt(new Vector3(0f,1.70f,0f));
+            var cameraData = cameraGo.AddComponent<UniversalAdditionalCameraData>();
+            cameraData.renderPostProcessing = !GameController.IsEmulator;
+            cameraData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            refs.camera = camera;
+
+            var volumeGo = new GameObject("PostProcessing");
+            var volume = volumeGo.AddComponent<Volume>();
+            volume.isGlobal = true; volume.priority = 10f;
+            var profileAsset = ScriptableObject.CreateInstance<VolumeProfile>();
+            var bloom = profileAsset.Add<Bloom>(); bloom.intensity.value = 0.45f; bloom.threshold.value = 0.75f;
+            var vignette = profileAsset.Add<Vignette>(); vignette.intensity.value = 0.28f; vignette.smoothness.value = 0.55f;
+            var color = profileAsset.Add<ColorAdjustments>();
+            color.contrast.value = 16f; color.saturation.value = 14f; color.postExposure.value = -0.05f;
+            volume.profile = profileAsset;
+
+            AddLight(root.transform, "KeySpot", LightType.Spot, new Vector3(0.75f,2.75f,2.25f),
+                new Color(1f,0.96f,0.90f), 34f, 9f, 62f, true);
+            AddLight(root.transform, "BoardSpot", LightType.Spot, new Vector3(-0.85f,2.45f,1.65f),
+                new Color(1f,0.89f,0.68f), 22f, 6f, 52f, false);
+            AddLight(root.transform, "TealRim", LightType.Point, new Vector3(-1.7f,1.9f,0.7f),
+                new Color(0.13f,0.72f,0.81f), 7f, 5f, 0f, false);
+            AddLight(root.transform, "WarmRim", LightType.Point, new Vector3(1.7f,1.55f,0.8f),
+                new Color(0.96f,0.72f,0.18f), 6f, 5f, 0f, false);
+            refs.keyLight = root.transform.Find("KeySpot").GetComponent<Light>();
+
+            var wallTexture = Resources.Load<Texture2D>("Textures/WalnutWall");
+            if (wallTexture == null)
+                wallTexture = TextureFactory.Wood(1024,512,new Color(0.23f,0.13f,0.07f),7,11);
+            wallTexture.wrapMode = TextureWrapMode.Repeat;
+            wallTexture.filterMode = FilterMode.Trilinear;
+            wallTexture.anisoLevel = 8;
+            var wallMat = MaterialFactory.Lit(Color.white,0.78f,0.04f,wallTexture);
+            wallMat.mainTextureScale = new Vector2(2.2f,1.35f);
+            var wall = MeshFactory.Box("BackWall",root.transform,new Vector3(0,1.8f,-0.115f),new Vector3(7.5f,3.6f,0.08f),wallMat);
+            wall.GetComponent<Renderer>().receiveShadows = true;
+
+            var floorTexture = TextureFactory.Wood(1024,1024,new Color(0.17f,0.10f,0.055f),10,23);
+            floorTexture.repeatScale();
+            floorTexture.filterMode = FilterMode.Trilinear;
+            floorTexture.anisoLevel = 8;
+            var floorMat = MaterialFactory.Lit(new Color(0.50f,0.42f,0.35f),0.38f,0.08f,floorTexture);
+            floorMat.mainTextureScale = new Vector2(4f,4f);
+            var floor = MeshFactory.Box("Floor",root.transform,new Vector3(0,-0.025f,1.45f),new Vector3(7.5f,0.05f,7f),floorMat);
+            floor.GetComponent<Renderer>().receiveShadows = true;
+
+            var mat = MeshFactory.Box("ThrowMat",root.transform,new Vector3(0,0.006f,1.18f),new Vector3(0.92f,0.012f,3.05f),
+                MaterialFactory.Lit(new Color(0.035f,0.055f,0.10f),0.94f));
+            mat.GetComponent<Renderer>().receiveShadows = true;
+            MeshFactory.Box("Oche",root.transform,new Vector3(0,0.022f,DartboardDimensions.OcheDistance),
+                new Vector3(0.78f,0.04f,0.055f),
+                MaterialFactory.Lit(new Color(0.96f,0.72f,0.18f),0.38f,0.35f,null,new Color(0.35f,0.22f,0f),0.5f));
+
+            // Venue sign and neon strips.
+            var signMat = MaterialFactory.Lit(new Color(0.025f,0.045f,0.10f),0.42f,0.05f,null,
+                new Color(0.02f,0.05f,0.14f),0.35f);
+            MeshFactory.Box("VenueSign",root.transform,new Vector3(0,2.31f,-0.07f),new Vector3(0.82f,0.21f,0.025f),signMat);
+            var signTextGo = new GameObject("SignText");
+            signTextGo.transform.SetParent(root.transform,false);
+            signTextGo.transform.localPosition = new Vector3(0,2.31f,-0.045f);
+            signTextGo.transform.localRotation = Quaternion.Euler(0,180f,0);
+            var signText = signTextGo.AddComponent<TextMesh>();
+            int venueTier = profile != null ? Mathf.Clamp(profile.divisionIndex / 2, 0, 3) : 0;
+            signText.text = venueTier == 0 ? "THE LOCAL PUB" : venueTier == 1 ? "PRO DARTS CLUB" : venueTier == 2 ? "TOURNAMENT HALL" : "GRAND ARENA";
+            signText.fontSize = 64; signText.characterSize = 0.013f;
+            signText.anchor = TextAnchor.MiddleCenter; signText.alignment = TextAlignment.Center;
+            signText.color = new Color(1f,0.85f,0.40f);
+            MeshFactory.Box("SignTrimTop",root.transform,new Vector3(0,2.425f,-0.052f),new Vector3(0.84f,0.012f,0.012f),
+                MaterialFactory.Lit(Color.white,0.3f,0.2f,null,new Color(1f,0.72f,0.18f),2.2f));
+            MeshFactory.Box("SignTrimBottom",root.transform,new Vector3(0,2.195f,-0.052f),new Vector3(0.84f,0.012f,0.012f),
+                MaterialFactory.Lit(Color.white,0.3f,0.2f,null,new Color(1f,0.72f,0.18f),2.2f));
+            foreach (float x in new[]{-1.05f,1.05f})
+            {
+                Color neon = x < 0 ? new Color(0.13f,0.72f,0.81f) : new Color(0.96f,0.72f,0.18f);
+                MeshFactory.Box("NeonStrip",root.transform,new Vector3(x,1.72f,-0.06f),new Vector3(0.035f,1.72f,0.025f),
+                    MaterialFactory.Lit(neon,0.3f,0.1f,null,neon,1.8f));
+                MeshFactory.Box("SidePanel",root.transform,new Vector3(x*1.28f,1.66f,-0.085f),new Vector3(0.62f,1.9f,0.035f),
+                    MaterialFactory.Lit(x<0?new Color(0.02f,0.07f,0.11f):new Color(0.09f,0.06f,0.02f),0.72f,0.08f));
+            }
+            AddBottles(root.transform);
+            AddPeople(root.transform);
+
+            int division = profile != null ? profile.divisionIndex : 0;
+            Color surroundColor = division >= 6 ? new Color(0.05f,0.10f,0.28f)
+                : division >= 3 ? new Color(0.10f,0.05f,0.18f) : new Color(0.055f,0.06f,0.075f);
+            MeshFactory.Ring("Surround",root.transform,new Vector3(0,DartboardDimensions.BullHeight,-0.014f),
+                DartboardDimensions.BoardRadius,0.288f,MaterialFactory.Lit(surroundColor,0.96f,0.02f));
+            MeshFactory.Torus("SurroundEdge",root.transform,new Vector3(0,DartboardDimensions.BullHeight,-0.010f),
+                0.288f,0.010f,MaterialFactory.Lit(new Color(0.025f,0.03f,0.045f),0.62f,0.18f));
+
+            var body = MeshFactory.Cylinder("BoardBody",root.transform,
+                new Vector3(0,DartboardDimensions.BullHeight,-DartboardDimensions.BoardDepth*0.5f),
+                DartboardDimensions.BoardRadius,DartboardDimensions.BoardDepth,
+                MaterialFactory.Lit(new Color(0.06f,0.06f,0.075f),0.94f),new Vector3(90,0,0),96);
+            body.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            body.GetComponent<Renderer>().receiveShadows = true;
+
+            int boardTextureSize = profile != null && profile.quality == 0 ? 1024 : 2048;
+            var boardTexture = TextureFactory.Board(boardTextureSize);
+            var boardMat = MaterialFactory.Lit(Color.white,0.96f,0f,boardTexture);
+            var face = MeshFactory.Circle("BoardFace",root.transform,
+                new Vector3(0,DartboardDimensions.BullHeight,0.0007f),DartboardDimensions.BoardRadius,boardMat,160);
+            face.GetComponent<Renderer>().receiveShadows = true;
+
+            var wireMat = MaterialFactory.Lit(new Color(0.82f,0.87f,0.93f),0.22f,0.94f);
+            float[] rings = { DartboardDimensions.InnerBullRadius,DartboardDimensions.OuterBullRadius,
+                DartboardDimensions.TrebleInner,DartboardDimensions.TrebleOuter,
+                DartboardDimensions.DoubleInner,DartboardDimensions.DoubleOuter };
+            foreach (float ring in rings)
+                MeshFactory.Torus("WireRing",root.transform,new Vector3(0,DartboardDimensions.BullHeight,0.0024f),
+                    ring,0.00072f,wireMat,128,8);
+            for (int i = 0; i < 20; i++)
+            {
+                float angle = (i * 18f + 9f) * Mathf.Deg2Rad;
+                float length = DartboardDimensions.DoubleOuter - DartboardDimensions.OuterBullRadius;
+                float mid = (DartboardDimensions.DoubleOuter + DartboardDimensions.OuterBullRadius) * 0.5f;
+                var wire = MeshFactory.Box("WireRadial",root.transform,
+                    new Vector3(-Mathf.Sin(angle)*mid,DartboardDimensions.BullHeight+Mathf.Cos(angle)*mid,0.0024f),
+                    new Vector3(0.00135f,length,0.00135f),wireMat);
+                wire.transform.localEulerAngles = new Vector3(0,0,angle*Mathf.Rad2Deg);
+            }
+
+            refs.ledMaterial = MaterialFactory.Lit(Color.white,0.28f,0.05f,null,new Color(1f,0.93f,0.78f),1.7f);
+            MeshFactory.Torus("LedRing",root.transform,new Vector3(0,DartboardDimensions.BullHeight,0.055f),
+                0.309f,0.0048f,refs.ledMaterial,144,12);
+            MeshFactory.Torus("LedHousing",root.transform,new Vector3(0,DartboardDimensions.BullHeight,0.038f),
+                0.320f,0.008f,MaterialFactory.Lit(new Color(0.035f,0.045f,0.065f),0.38f,0.55f),144,10);
+
+            refs.targetRing = MeshFactory.Torus("TargetRing",root.transform,
+                new Vector3(0,DartboardDimensions.BullHeight+0.1034f,0.006f),0.016f,0.0016f,
+                MaterialFactory.Lit(new Color(1f,0.83f,0.36f),0.3f,0f,null,new Color(1f,0.72f,0.18f),1.4f),64,10).transform;
+            refs.aimRing = MeshFactory.Torus("AimRing",root.transform,
+                new Vector3(0,DartboardDimensions.BullHeight+0.1034f,0.007f),0.0075f,0.0009f,
+                MaterialFactory.Lit(Color.white,0.3f,0f,null,Color.white,1.1f),48,8).transform;
+
+            var dartsRoot = new GameObject("BoardDarts");
+            dartsRoot.transform.SetParent(root.transform,false);
+            refs.boardDartsRoot = dartsRoot.transform;
+            return refs;
+        }
+
+        static void AddLight(Transform parent,string name,LightType type,Vector3 position,Color color,float intensity,float range,float spotAngle,bool shadows)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent,false); go.transform.position = position;
+            go.transform.LookAt(new Vector3(0,DartboardDimensions.BullHeight,0));
+            var light = go.AddComponent<Light>();
+            light.type = type; light.color = color; light.intensity = intensity; light.range = range;
+            if (type == LightType.Spot) light.spotAngle = spotAngle;
+            light.shadows = shadows && !GameController.IsEmulator ? LightShadows.Soft : LightShadows.None;
+            light.shadowBias = 0.02f; light.shadowNormalBias = 0.02f;
+        }
+
+        static void AddCharacter(Transform parent, Vector3 pos, Color shirt, Color skinTone, float scale = 1f, bool holdingDart = false)
+        {
+            var person = new GameObject("Person");
+            person.transform.SetParent(parent,false);
+            person.transform.localPosition = pos;
+            person.transform.localScale = Vector3.one * scale;
+            var shirtMat = MaterialFactory.Lit(shirt,0.85f);
+            var skinMat = MaterialFactory.Lit(skinTone,0.65f);
+            var pantsMat = MaterialFactory.Lit(new Color(0.05f,0.05f,0.08f),0.9f);
+            var torso = MeshFactory.Cylinder("Torso",person.transform,new Vector3(0,1.08f,0),0.17f,0.62f,shirtMat,null,20);
+            torso.transform.localScale = new Vector3(0.36f,0.31f,0.24f);
+            var head = MeshFactory.Sphere("Head",person.transform,new Vector3(0,1.58f,0),0.115f,skinMat);
+            head.transform.localScale = new Vector3(0.21f,0.25f,0.22f);
+            var hair = MeshFactory.Sphere("Hair",person.transform,new Vector3(0,1.65f,-0.012f),0.118f,
+                MaterialFactory.Lit(new Color(0.08f,0.05f,0.03f),0.95f));
+            hair.transform.localScale = new Vector3(0.22f,0.17f,0.23f);
+            foreach (float side in new[]{-1f,1f})
+            {
+                var leg = MeshFactory.Cylinder("Leg",person.transform,new Vector3(side*0.09f,0.38f,0),0.065f,0.76f,pantsMat,null,14);
+                leg.transform.localScale = new Vector3(0.13f,0.38f,0.13f);
+                var arm = MeshFactory.Cylinder("Arm",person.transform,
+                    new Vector3(side*0.24f,holdingDart && side > 0 ? 1.22f : 1.02f,holdingDart && side > 0 ? 0.10f : 0f),
+                    0.048f,0.58f,shirtMat,new Vector3(holdingDart && side > 0 ? 55f : 8f,0,side*14f),14);
+                arm.transform.localScale = new Vector3(0.096f,0.29f,0.096f);
+                var hand = MeshFactory.Sphere("Hand",person.transform,
+                    new Vector3(side*0.30f,holdingDart && side > 0 ? 1.38f : 0.74f,holdingDart && side > 0 ? 0.24f : 0.02f),0.05f,skinMat);
+                hand.transform.localScale = new Vector3(0.09f,0.10f,0.09f);
+            }
+            if (holdingDart)
+            {
+                var dartMat = MaterialFactory.Lit(new Color(0.85f,0.10f,0.14f),0.4f,0.3f);
+                MeshFactory.Cylinder("HeldDart",person.transform,new Vector3(0.30f,1.42f,0.30f),
+                    0.006f,0.16f,dartMat,new Vector3(90,0,0),10);
+            }
+        }
+
+        static void AddPeople(Transform parent)
+        {
+            // Opponent waiting at the side of the oche, referee on the other side.
+            AddCharacter(parent,new Vector3(-1.02f,0f,0.72f),new Color(0.55f,0.06f,0.10f),
+                new Color(0.80f,0.56f,0.40f),1f,true);
+            AddCharacter(parent,new Vector3(1.02f,0f,0.55f),new Color(0.04f,0.04f,0.06f),
+                new Color(0.62f,0.42f,0.30f),0.98f,false);
+            // Crowd in tiered rows behind barriers on both sides.
+            var rng = new System.Random(7);
+            Color[] shirts = {
+                new Color(0.65f,0.10f,0.12f), new Color(0.08f,0.22f,0.55f), new Color(0.90f,0.75f,0.15f),
+                new Color(0.10f,0.45f,0.25f), new Color(0.85f,0.85f,0.88f), new Color(0.35f,0.12f,0.45f),
+                new Color(0.90f,0.45f,0.08f), new Color(0.06f,0.35f,0.45f) };
+            Color[] skins = {
+                new Color(0.88f,0.66f,0.50f), new Color(0.78f,0.54f,0.38f),
+                new Color(0.60f,0.40f,0.28f), new Color(0.42f,0.28f,0.20f) };
+            foreach (float side in new[]{-1f,1f})
+            {
+                MeshFactory.Box("Barrier",parent,new Vector3(side*1.55f,0.55f,0.95f),
+                    new Vector3(0.06f,1.1f,2.6f),MaterialFactory.Lit(new Color(0.03f,0.05f,0.10f),0.5f,0.2f,
+                    null,new Color(0.02f,0.10f,0.16f),0.6f));
+                for (int row = 0; row < 3; row++)
+                for (int i = 0; i < 6; i++)
+                {
+                    float x = side * (1.85f + row * 0.42f);
+                    float z = 0.05f + i * 0.38f + (float)rng.NextDouble() * 0.06f;
+                    float y = row * 0.34f;
+                    int before = parent.childCount;
+                    AddCharacter(parent,new Vector3(x,y,z),
+                        shirts[rng.Next(shirts.Length)],skins[rng.Next(skins.Length)],
+                        0.92f + (float)rng.NextDouble() * 0.14f,false);
+                    if (parent.childCount > before)
+                    {
+                        crowd.Add(parent.GetChild(parent.childCount - 1));
+                        crowdBaseY.Add(y);
+                    }
+                }
+            }
+        }
+
+        static void AddBottles(Transform parent)
+        {
+            var rng = new System.Random(42);
+            foreach (float side in new[]{-1.55f,1.55f})
+            {
+                MeshFactory.Box("Shelf",parent,new Vector3(side,1.18f,-0.055f),new Vector3(0.72f,0.035f,0.16f),
+                    MaterialFactory.Lit(new Color(0.12f,0.07f,0.035f),0.8f));
+                for (int i = 0; i < 7; i++)
+                {
+                    float x = side - 0.27f + i * 0.09f;
+                    float h = 0.20f + (float)rng.NextDouble() * 0.10f;
+                    Color c = Color.HSVToRGB((float)rng.NextDouble(),0.55f,0.38f);
+                    MeshFactory.Cylinder("Bottle",parent,new Vector3(x,1.20f+h*0.5f,-0.055f),0.026f,h,
+                        MaterialFactory.Lit(c,0.18f,0.05f),null,20);
+                    MeshFactory.Cylinder("BottleNeck",parent,new Vector3(x,1.20f+h+0.035f,-0.055f),0.010f,0.07f,
+                        MaterialFactory.Lit(c,0.18f,0.05f),null,16);
+                }
+            }
+        }
+    }
+
+    static class TextureExtensions
+    {
+        public static void repeatScale(this Texture2D texture) { }
+    }
+}
