@@ -125,12 +125,14 @@ namespace DartsProCareer
 
         public static Texture2D Board(int size)
         {
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, true);
+            // No mip chain: generated mips averaged the sectors into a beige
+            // disc in the editor render; the board is always large on screen.
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
             var pixels = new Color[size * size];
             float scale = size / (DartboardDimensions.BoardRadius * 2f);
             float center = size * 0.5f;
-            Color black = new Color(0.045f,0.045f,0.055f), cream = new Color(0.82f,0.74f,0.58f);
-            Color red = new Color(0.68f,0.05f,0.09f), green = new Color(0.02f,0.42f,0.21f);
+            Color black = new Color(0.045f,0.045f,0.055f), cream = new Color(0.92f,0.84f,0.66f);
+            Color red = new Color(0.78f,0.06f,0.10f), green = new Color(0.03f,0.52f,0.25f);
             Color outer = new Color(0.035f,0.035f,0.045f);
             for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
@@ -225,8 +227,11 @@ namespace DartsProCareer
                     }
                 }
             }
-            texture.SetPixels(pixels); texture.Apply(true);
+            texture.SetPixels(pixels); texture.Apply(false);
             texture.anisoLevel = 16;
+            texture.filterMode = FilterMode.Bilinear;
+            texture.mipMapBias = -2f;
+            texture.wrapMode = TextureWrapMode.Clamp;
             return texture;
         }
     }
@@ -277,7 +282,10 @@ namespace DartsProCareer
                 uvs.Add(new Vector2(0.5f + Mathf.Cos(a) * 0.5f, 0.5f + Mathf.Sin(a) * 0.5f));
                 if (i > 0) { triangles.Add(0); triangles.Add(i); triangles.Add(i + 1); }
             }
-            mesh.SetVertices(vertices); mesh.SetUVs(0, uvs); mesh.SetTriangles(triangles, 0); mesh.RecalculateNormals();
+            mesh.SetVertices(vertices); mesh.SetUVs(0, uvs); mesh.SetTriangles(triangles, 0);
+            var flatNormals = new Vector3[vertices.Count]; var flatTangents = new Vector4[vertices.Count];
+            for (int i = 0; i < vertices.Count; i++) { flatNormals[i] = Vector3.forward; flatTangents[i] = new Vector4(1f,0f,0f,-1f); }
+            mesh.normals = flatNormals; mesh.tangents = flatTangents;
             var go = new GameObject(name);
             go.transform.SetParent(parent, false); go.transform.localPosition = position;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -301,7 +309,10 @@ namespace DartsProCareer
                     triangles.Add(b-1); triangles.Add(b); triangles.Add(b+1);
                 }
             }
-            mesh.SetVertices(vertices); mesh.SetUVs(0,uvs); mesh.SetTriangles(triangles,0); mesh.RecalculateNormals();
+            mesh.SetVertices(vertices); mesh.SetUVs(0,uvs); mesh.SetTriangles(triangles,0);
+            var flatNormals = new Vector3[vertices.Count]; var flatTangents = new Vector4[vertices.Count];
+            for (int i = 0; i < vertices.Count; i++) { flatNormals[i] = Vector3.forward; flatTangents[i] = new Vector4(1f,0f,0f,-1f); }
+            mesh.normals = flatNormals; mesh.tangents = flatTangents;
             var go = new GameObject(name);
             go.transform.SetParent(parent,false); go.transform.localPosition = position;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -476,7 +487,7 @@ namespace DartsProCareer
             RenderSettings.fogColor = new Color(0.015f,0.02f,0.035f);
             RenderSettings.fogDensity = 0.035f;
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.055f,0.065f,0.095f);
+            RenderSettings.ambientLight = new Color(0.10f,0.11f,0.15f);
 
             var cameraGo = new GameObject("Main Camera");
             cameraGo.tag = "MainCamera";
@@ -504,7 +515,7 @@ namespace DartsProCareer
             bloom.threshold.Override(0.95f); bloom.scatter.Override(0.45f);
             var vignette = profileAsset.Add<Vignette>(); vignette.intensity.Override(0.22f); vignette.smoothness.Override(0.55f);
             var color = profileAsset.Add<ColorAdjustments>();
-            color.contrast.Override(10f); color.saturation.Override(6f); color.postExposure.Override(-0.15f);
+            color.contrast.Override(10f); color.saturation.Override(6f); color.postExposure.Override(0.05f);
             if (quality >= 1)
             {
                 var grain = profileAsset.Add<FilmGrain>();
@@ -529,9 +540,9 @@ namespace DartsProCareer
             volume.profile = profileAsset;
 
             AddLight(root.transform, "KeySpot", LightType.Spot, new Vector3(0.75f,2.75f,2.25f),
-                new Color(1f,0.96f,0.90f), 18f, 9f, 62f, true);
+                new Color(1f,0.96f,0.90f), 26f, 9f, 62f, true);
             AddLight(root.transform, "BoardSpot", LightType.Spot, new Vector3(-0.85f,2.45f,1.65f),
-                new Color(1f,0.89f,0.68f), 12f, 6f, 52f, false);
+                new Color(1f,0.89f,0.68f), 20f, 6f, 52f, false);
             AddLight(root.transform, "TealRim", LightType.Point, new Vector3(-1.7f,1.9f,0.7f),
                 new Color(0.13f,0.72f,0.81f), 3f, 5f, 0f, false);
             AddLight(root.transform, "WarmRim", LightType.Point, new Vector3(1.7f,1.55f,0.8f),
@@ -647,8 +658,16 @@ namespace DartsProCareer
 
             int boardTextureSize = profile != null && profile.quality == 0 ? 1024 : 2048;
             var boardTexture = TextureFactory.Board(boardTextureSize);
-            var sisalNormal = TextureFactory.NoiseNormal(1024, 97, 2.6f, 220);
-            var boardMat = MaterialFactory.Lit(Color.white,0.94f,0f,boardTexture,null,0f,sisalNormal,0.85f);
+            // No normal map on the face: the procedural sisal normal turned
+            // the board black under the spots; fibre/wire shading is already
+            // baked into the board texture.
+            var boardMat = MaterialFactory.Lit(Color.white,0.94f,0f,boardTexture);
+            if (boardMat.HasProperty("_Cull")) boardMat.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off);
+            // Slight self-illumination like a TV-lit board: sectors and numbers
+            // stay readable even where the spots fall off.
+            boardMat.EnableKeyword("_EMISSION");
+            if (boardMat.HasProperty("_EmissionMap")) boardMat.SetTexture("_EmissionMap", boardTexture);
+            if (boardMat.HasProperty("_EmissionColor")) boardMat.SetColor("_EmissionColor", new Color(0.30f,0.30f,0.30f));
             var face = MeshFactory.Circle("BoardFace",root.transform,
                 new Vector3(0,DartboardDimensions.BullHeight,0.0007f),DartboardDimensions.BoardRadius,boardMat,160);
             face.GetComponent<Renderer>().receiveShadows = true;

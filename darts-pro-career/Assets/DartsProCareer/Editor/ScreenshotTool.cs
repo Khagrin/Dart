@@ -28,9 +28,12 @@ namespace DartsProCareer.Editor
             refs.targetRing.position = refs.aimRing.position;
 
             const int width = 1080, height = 2340;
-            var rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+            var rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             refs.camera.targetTexture = rt;
             refs.camera.aspect = (float)width / height;
+            // Render twice: on the first pass the procedural textures and
+            // lights are not uploaded yet and the board comes out black.
+            refs.camera.Render();
             refs.camera.Render();
             RenderTexture.active = rt;
             var tex = new Texture2D(width, height, TextureFormat.RGB24, false);

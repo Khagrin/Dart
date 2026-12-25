@@ -18,8 +18,8 @@ namespace DartsProCareer.Editor
             PlayerSettings.companyName = "Gospodarze Darta";
             PlayerSettings.productName = "Darts Pro Career";
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, "pl.gospodarzedarta.dartsprocareer");
-            PlayerSettings.bundleVersion = "2.2.1";
-            PlayerSettings.Android.bundleVersionCode = 10;
+            PlayerSettings.bundleVersion = "2.2.2";
+            PlayerSettings.Android.bundleVersionCode = 11;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel25;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel35;
             PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
